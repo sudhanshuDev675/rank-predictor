@@ -17,3 +17,6 @@ frontend/tsconfig.tsbuildinfo
 !.env.example
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*

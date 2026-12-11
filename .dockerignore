@@ -1,0 +1,10 @@
+.git
+.venv
+.vercel
+.env*
+frontend
+backend/tests
+**/__pycache__
+.pytest_cache
+.agent
+.agents

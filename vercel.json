@@ -6,15 +6,9 @@
       "framework": "nextjs"
     },
     "backend": {
+      "runtime": "container",
       "root": ".",
-      "framework": "fastapi",
-      "entrypoint": "backend/app/main.py",
-      "functions": {
-        "backend/app/main.py": {
-          "maxDuration": 120,
-          "excludeFiles": "{frontend/**,.venv/**,backend/tests/**,.agent/**,.agents/**}"
-        }
-      }
+      "entrypoint": "Dockerfile.vercel"
     }
   },
   "rewrites": [
