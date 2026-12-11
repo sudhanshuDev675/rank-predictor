@@ -1,0 +1,25 @@
+const rawProductionUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "https://rank-predictor-umber.vercel.app");
+
+export const SITE_URL = rawProductionUrl.replace(/\/$/, "");
+
+export const SITE_NAME = "Rank Predictor";
+export const SITE_TITLE =
+  "Rank Predictor — JEE Main, NEET UG, UPSC, CUET, CAT & SSC CGL Rank & Percentile";
+export const SITE_DESCRIPTION =
+  "Predict All-India Rank (P10/P50/P90 quantile intervals), category ranks, and equipercentile shift-normalized scores for JEE Main, NEET UG, UPSC Prelims, CUET UG, CAT, and SSC CGL.";
+export const SITE_KEYWORDS = [
+  "rank predictor",
+  "JEE Main rank predictor",
+  "NEET UG rank predictor",
+  "UPSC Prelims rank predictor",
+  "CUET UG percentile predictor",
+  "CAT percentile predictor",
+  "SSC CGL rank predictor",
+  "shift normalization calculator",
+  "marks vs percentile vs rank",
+  "quantile LightGBM rank estimator",
+];
