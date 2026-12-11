@@ -1,0 +1,154 @@
+{
+  "exam_id": "cuet_ug",
+  "display_name": "CUET UG (4-Paper 800-Mark Composite)",
+  "short_name": "CUET UG",
+  "conducting_body": "NTA",
+  "academic_year": 2026,
+  "total_candidates": 1350000,
+  "description": "Common University Entrance Test UG composite estimator across Language and three Domain papers (+5 / -1 marking) with multi-slot equipercentile normalization.",
+  "theme_accent": "#0284c7",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 800,
+    "min_possible_marks": -160,
+    "correct_marks": 5,
+    "incorrect_marks": -1,
+    "rank_scale": "PERCENTILE_FIRST"
+  },
+  "subjects": [
+    {
+      "id": "language",
+      "label": "Language Paper",
+      "max_marks": 200,
+      "min_marks": -40,
+      "weight": 0.25,
+      "difficulty_sensitivity": 0.85,
+      "tie_breaker_priority": 4
+    },
+    {
+      "id": "domain_1",
+      "label": "Domain Subject 1",
+      "max_marks": 200,
+      "min_marks": -40,
+      "weight": 0.25,
+      "difficulty_sensitivity": 1.05,
+      "tie_breaker_priority": 1
+    },
+    {
+      "id": "domain_2",
+      "label": "Domain Subject 2",
+      "max_marks": 200,
+      "min_marks": -40,
+      "weight": 0.25,
+      "difficulty_sensitivity": 1.05,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "domain_3",
+      "label": "Domain Subject 3",
+      "max_marks": 200,
+      "min_marks": -40,
+      "weight": 0.25,
+      "difficulty_sensitivity": 1.05,
+      "tie_breaker_priority": 3
+    }
+  ],
+  "shifts": [
+    {
+      "id": "slot_easy",
+      "label": "Morning Slot — Easy (High Scoring)",
+      "difficulty_index": -0.65,
+      "mean_shift_offset": 32.0,
+      "std_scale": 1.04,
+      "candidate_share": 0.25
+    },
+    {
+      "id": "slot_moderate",
+      "label": "Afternoon Slot — Moderate (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.35
+    },
+    {
+      "id": "slot_hard_1",
+      "label": "Morning Slot — Challenging",
+      "difficulty_index": 0.45,
+      "mean_shift_offset": -24.0,
+      "std_scale": 0.96,
+      "candidate_share": 0.25
+    },
+    {
+      "id": "slot_hard_2",
+      "label": "Evening Slot — Tough Normalization",
+      "difficulty_index": 0.8,
+      "mean_shift_offset": -42.0,
+      "std_scale": 0.91,
+      "candidate_share": 0.15
+    }
+  ],
+  "categories": [
+    {
+      "id": "GEN",
+      "label": "General (UR)",
+      "population_share": 0.38,
+      "cutoff_percentile": 94.0,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "EWS",
+      "population_share": 0.1,
+      "cutoff_percentile": 88.0,
+      "rank_ratio_multiplier": 0.13
+    },
+    {
+      "id": "OBC_NCL",
+      "label": "OBC-NCL",
+      "population_share": 0.35,
+      "cutoff_percentile": 85.0,
+      "rank_ratio_multiplier": 0.35
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.11,
+      "cutoff_percentile": 72.0,
+      "rank_ratio_multiplier": 0.1
+    },
+    {
+      "id": "ST",
+      "label": "ST",
+      "population_share": 0.05,
+      "cutoff_percentile": 62.0,
+      "rank_ratio_multiplier": 0.045
+    },
+    {
+      "id": "PWD",
+      "label": "PwBD",
+      "population_share": 0.01,
+      "cutoff_percentile": 40.0,
+      "rank_ratio_multiplier": 0.01
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "power_tail",
+    "top_0_1_percent_marks": 778,
+    "top_1_percent_marks": 728,
+    "top_10_percent_marks": 595,
+    "median_marks": 345,
+    "noise_std_marks": 7.5
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

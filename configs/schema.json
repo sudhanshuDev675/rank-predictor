@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rank-predictor.local/configs/schema.json",
+  "title": "ExamBlueprintConfig",
+  "description": "Canonical declarative JSON blueprint schema for competitive exams in Rank Predictor.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exam_id",
+    "display_name",
+    "short_name",
+    "conducting_body",
+    "academic_year",
+    "total_candidates",
+    "scoring",
+    "subjects",
+    "shifts",
+    "categories",
+    "distribution_profile",
+    "training_config"
+  ],
+  "properties": {
+    "exam_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,48}$",
+      "description": "Unique snake_case identifier matching filename configs/<exam_id>.json and models/<exam_id>.joblib."
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100
+    },
+    "short_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 32
+    },
+    "conducting_body": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "academic_year": {
+      "type": "integer",
+      "minimum": 2020,
+      "maximum": 2035
+    },
+    "total_candidates": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 20000000
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500,
+      "default": ""
+    },
+    "theme_accent": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "default": "#2563eb"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_max_marks",
+        "min_possible_marks",
+        "correct_marks",
+        "incorrect_marks",
+        "rank_scale"
+      ],
+      "properties": {
+        "total_max_marks": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "min_possible_marks": {
+          "type": "number"
+        },
+        "correct_marks": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "incorrect_marks": {
+          "type": "number",
+          "maximum": 0
+        },
+        "rank_scale": {
+          "type": "string",
+          "enum": ["AIR", "PERCENTILE_FIRST"]
+        }
+      }
+    },
+    "subjects": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "max_marks",
+          "min_marks",
+          "weight",
+          "difficulty_sensitivity",
+          "tie_breaker_priority"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
+          "max_marks": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "min_marks": {
+            "type": "number"
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "difficulty_sensitivity": {
+            "type": "number",
+            "minimum": 0.2,
+            "maximum": 2.5
+          },
+          "tie_breaker_priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        }
+      }
+    },
+    "shifts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "difficulty_index",
+          "mean_shift_offset",
+          "std_scale",
+          "candidate_share"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "difficulty_index": {
+            "type": "number",
+            "minimum": -2.0,
+            "maximum": 2.0
+          },
+          "mean_shift_offset": {
+            "type": "number"
+          },
+          "std_scale": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 1.8
+          },
+          "candidate_share": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "population_share",
+          "cutoff_percentile",
+          "rank_ratio_multiplier"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,23}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
+          "population_share": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "cutoff_percentile": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "rank_ratio_multiplier": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "distribution_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "score_curve",
+        "top_0_1_percent_marks",
+        "top_1_percent_marks",
+        "top_10_percent_marks",
+        "median_marks",
+        "noise_std_marks"
+      ],
+      "properties": {
+        "score_curve": {
+          "type": "string",
+          "enum": ["power_tail", "skewed_normal", "bimodal_competitive"]
+        },
+        "top_0_1_percent_marks": {
+          "type": "number"
+        },
+        "top_1_percent_marks": {
+          "type": "number"
+        },
+        "top_10_percent_marks": {
+          "type": "number"
+        },
+        "median_marks": {
+          "type": "number"
+        },
+        "noise_std_marks": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30.0
+        }
+      }
+    },
+    "training_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "synthetic_samples",
+        "quantiles",
+        "random_seed",
+        "lgbm_params"
+      ],
+      "properties": {
+        "synthetic_samples": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 200000
+        },
+        "quantiles": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "exclusiveMaximum": 1
+          }
+        },
+        "random_seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lgbm_params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "n_estimators",
+            "learning_rate",
+            "num_leaves",
+            "max_depth",
+            "min_child_samples"
+          ],
+          "properties": {
+            "n_estimators": {
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 1000
+            },
+            "learning_rate": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 0.3
+            },
+            "num_leaves": {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 127
+            },
+            "max_depth": {
+              "type": "integer",
+              "minimum": -1,
+              "maximum": 16
+            },
+            "min_child_samples": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 200
+            }
+          }
+        }
+      }
+    }
+  }
+}

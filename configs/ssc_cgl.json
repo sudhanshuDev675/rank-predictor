@@ -1,0 +1,154 @@
+{
+  "exam_id": "ssc_cgl",
+  "display_name": "SSC CGL (Tier-I Combined Graduate Level)",
+  "short_name": "SSC CGL",
+  "conducting_body": "SSC",
+  "academic_year": 2026,
+  "total_candidates": 1800000,
+  "description": "Staff Selection Commission Combined Graduate Level Tier-I examination out of 200 marks across Reasoning, General Awareness, Quantitative Aptitude, and English with multi-shift normalization.",
+  "theme_accent": "#dc2626",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 200,
+    "min_possible_marks": -50,
+    "correct_marks": 2,
+    "incorrect_marks": -0.5,
+    "rank_scale": "AIR"
+  },
+  "subjects": [
+    {
+      "id": "reasoning",
+      "label": "General Intelligence & Reasoning",
+      "max_marks": 50,
+      "min_marks": -12.5,
+      "weight": 0.25,
+      "difficulty_sensitivity": 0.9,
+      "tie_breaker_priority": 3
+    },
+    {
+      "id": "general_awareness",
+      "label": "General Awareness",
+      "max_marks": 50,
+      "min_marks": -12.5,
+      "weight": 0.25,
+      "difficulty_sensitivity": 1.2,
+      "tie_breaker_priority": 4
+    },
+    {
+      "id": "quant_aptitude",
+      "label": "Quantitative Aptitude",
+      "max_marks": 50,
+      "min_marks": -12.5,
+      "weight": 0.25,
+      "difficulty_sensitivity": 1.15,
+      "tie_breaker_priority": 1
+    },
+    {
+      "id": "english",
+      "label": "English Comprehension",
+      "max_marks": 50,
+      "min_marks": -12.5,
+      "weight": 0.25,
+      "difficulty_sensitivity": 0.85,
+      "tie_breaker_priority": 2
+    }
+  ],
+  "shifts": [
+    {
+      "id": "shift_easy",
+      "label": "Morning Shift — Easy (High Raw Average)",
+      "difficulty_index": -0.75,
+      "mean_shift_offset": 13.5,
+      "std_scale": 1.03,
+      "candidate_share": 0.25
+    },
+    {
+      "id": "shift_moderate",
+      "label": "Afternoon Shift — Moderate (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.35
+    },
+    {
+      "id": "shift_hard_1",
+      "label": "Morning Shift — Hard Quant & GA",
+      "difficulty_index": 0.55,
+      "mean_shift_offset": -9.5,
+      "std_scale": 0.95,
+      "candidate_share": 0.25
+    },
+    {
+      "id": "shift_hard_2",
+      "label": "Evening Shift — Toughest Normalization",
+      "difficulty_index": 0.95,
+      "mean_shift_offset": -17.0,
+      "std_scale": 0.91,
+      "candidate_share": 0.15
+    }
+  ],
+  "categories": [
+    {
+      "id": "UR",
+      "label": "UR (General)",
+      "population_share": 0.35,
+      "cutoff_percentile": 92.5,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "EWS",
+      "label": "EWS",
+      "population_share": 0.1,
+      "cutoff_percentile": 89.0,
+      "rank_ratio_multiplier": 0.13
+    },
+    {
+      "id": "OBC",
+      "label": "OBC",
+      "population_share": 0.37,
+      "cutoff_percentile": 90.0,
+      "rank_ratio_multiplier": 0.37
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.12,
+      "cutoff_percentile": 81.5,
+      "rank_ratio_multiplier": 0.12
+    },
+    {
+      "id": "ST",
+      "label": "ST",
+      "population_share": 0.05,
+      "cutoff_percentile": 74.0,
+      "rank_ratio_multiplier": 0.05
+    },
+    {
+      "id": "ESM_PWD",
+      "label": "ESM / PwBD",
+      "population_share": 0.01,
+      "cutoff_percentile": 45.0,
+      "rank_ratio_multiplier": 0.012
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "bimodal_competitive",
+    "top_0_1_percent_marks": 184,
+    "top_1_percent_marks": 168,
+    "top_10_percent_marks": 142,
+    "median_marks": 84,
+    "noise_std_marks": 2.8
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

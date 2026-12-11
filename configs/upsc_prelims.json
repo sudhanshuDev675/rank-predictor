@@ -1,0 +1,155 @@
+{
+  "exam_id": "upsc_prelims",
+  "display_name": "UPSC CSE Prelims (GS Paper I Merit)",
+  "short_name": "UPSC Prelims",
+  "conducting_body": "UPSC",
+  "academic_year": 2026,
+  "total_candidates": 650000,
+  "description": "Civil Services Preliminary Examination General Studies Paper I merit rank & Mains qualification estimator across five core syllabus domains (assumes CSAT 33% qualifying cleared).",
+  "theme_accent": "#b45309",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 200,
+    "min_possible_marks": -66,
+    "correct_marks": 2,
+    "incorrect_marks": -0.66,
+    "rank_scale": "AIR"
+  },
+  "subjects": [
+    {
+      "id": "polity_governance",
+      "label": "Polity & Governance",
+      "max_marks": 40,
+      "min_marks": -13,
+      "weight": 0.2,
+      "difficulty_sensitivity": 0.9,
+      "tie_breaker_priority": 1
+    },
+    {
+      "id": "economy_current",
+      "label": "Economy & Current Affairs",
+      "max_marks": 50,
+      "min_marks": -17,
+      "weight": 0.25,
+      "difficulty_sensitivity": 1.1,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "history_culture",
+      "label": "History, Art & Culture",
+      "max_marks": 40,
+      "min_marks": -13,
+      "weight": 0.2,
+      "difficulty_sensitivity": 1.15,
+      "tie_breaker_priority": 4
+    },
+    {
+      "id": "geography_env",
+      "label": "Geography & Environment",
+      "max_marks": 44,
+      "min_marks": -15,
+      "weight": 0.22,
+      "difficulty_sensitivity": 1.0,
+      "tie_breaker_priority": 3
+    },
+    {
+      "id": "science_tech",
+      "label": "Science & Technology",
+      "max_marks": 26,
+      "min_marks": -8,
+      "weight": 0.13,
+      "difficulty_sensitivity": 1.05,
+      "tie_breaker_priority": 5
+    }
+  ],
+  "shifts": [
+    {
+      "id": "gs1_standard",
+      "label": "GS Paper I — Standard UPSC Difficulty (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.6
+    },
+    {
+      "id": "gs1_tough",
+      "label": "GS Paper I — Tough Elimination-Pattern Paper",
+      "difficulty_index": 0.7,
+      "mean_shift_offset": -11.0,
+      "std_scale": 0.92,
+      "candidate_share": 0.25
+    },
+    {
+      "id": "gs1_moderate_easy",
+      "label": "GS Paper I — Higher-Scoring Paper Variant",
+      "difficulty_index": -0.45,
+      "mean_shift_offset": 8.5,
+      "std_scale": 1.05,
+      "candidate_share": 0.15
+    }
+  ],
+  "categories": [
+    {
+      "id": "GEN",
+      "label": "General (UR)",
+      "population_share": 0.34,
+      "cutoff_percentile": 97.8,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "EWS",
+      "population_share": 0.1,
+      "cutoff_percentile": 96.5,
+      "rank_ratio_multiplier": 0.14
+    },
+    {
+      "id": "OBC_NCL",
+      "label": "OBC-NCL",
+      "population_share": 0.35,
+      "cutoff_percentile": 97.0,
+      "rank_ratio_multiplier": 0.34
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.14,
+      "cutoff_percentile": 94.0,
+      "rank_ratio_multiplier": 0.13
+    },
+    {
+      "id": "ST",
+      "label": "ST",
+      "population_share": 0.06,
+      "cutoff_percentile": 92.5,
+      "rank_ratio_multiplier": 0.055
+    },
+    {
+      "id": "PWD",
+      "label": "PwBD",
+      "population_share": 0.01,
+      "cutoff_percentile": 80.0,
+      "rank_ratio_multiplier": 0.01
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "skewed_normal",
+    "top_0_1_percent_marks": 128,
+    "top_1_percent_marks": 104,
+    "top_10_percent_marks": 79,
+    "median_marks": 52,
+    "noise_std_marks": 3.2
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

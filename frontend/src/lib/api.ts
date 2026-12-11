@@ -1,0 +1,109 @@
+import type {
+  ExamBlueprintConfig,
+  ExamDetailResponse,
+  ExamSummary,
+  PredictRequest,
+  PredictResponse,
+  TrainResponse,
+} from "./types";
+
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
+
+export class ApiError extends Error {
+  status: number;
+  detail: string;
+
+  constructor(status: number, detail: string) {
+    super(detail);
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const payload = (await response.json()) as { detail?: unknown };
+      if (typeof payload.detail === "string") {
+        detail = payload.detail;
+      } else if (payload.detail !== undefined) {
+        detail = JSON.stringify(payload.detail);
+      }
+    } catch {
+      const text = await response.text().catch(() => "");
+      if (text) detail = text;
+    }
+    throw new ApiError(response.status, detail);
+  }
+
+  return (await response.json()) as T;
+}
+
+export function fetchActiveExams(): Promise<ExamSummary[]> {
+  return requestJson<ExamSummary[]>("/api/exams");
+}
+
+export function fetchExamDetail(examId: string): Promise<ExamDetailResponse> {
+  return requestJson<ExamDetailResponse>(`/api/exams/${encodeURIComponent(examId)}`);
+}
+
+export function predictExamRank(examId: string, body: PredictRequest): Promise<PredictResponse> {
+  return requestJson<PredictResponse>(`/api/predict/${encodeURIComponent(examId)}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function adminListExams(): Promise<ExamSummary[]> {
+  return requestJson<ExamSummary[]>("/api/admin/exams");
+}
+
+export function adminCreateExam(
+  blueprint: ExamBlueprintConfig,
+  autoTrain = false
+): Promise<ExamDetailResponse> {
+  return requestJson<ExamDetailResponse>(
+    `/api/admin/exams?auto_train=${autoTrain ? "true" : "false"}`,
+    {
+      method: "POST",
+      body: JSON.stringify(blueprint),
+    }
+  );
+}
+
+export function adminUpdateExam(
+  examId: string,
+  blueprint: ExamBlueprintConfig,
+  autoTrain = false
+): Promise<ExamDetailResponse> {
+  return requestJson<ExamDetailResponse>(
+    `/api/admin/exams/${encodeURIComponent(examId)}?auto_train=${autoTrain ? "true" : "false"}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(blueprint),
+    }
+  );
+}
+
+export function adminDeleteExam(
+  examId: string
+): Promise<{ exam_id: string; deleted_config: boolean; deleted_model: boolean }> {
+  return requestJson(`/api/admin/exams/${encodeURIComponent(examId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function adminTrainExam(examId: string): Promise<TrainResponse> {
+  return requestJson<TrainResponse>(`/api/admin/exams/${encodeURIComponent(examId)}/train`, {
+    method: "POST",
+  });
+}

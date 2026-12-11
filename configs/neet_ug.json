@@ -1,0 +1,146 @@
+{
+  "exam_id": "neet_ug",
+  "display_name": "NEET UG (Medical & Dental Entrance)",
+  "short_name": "NEET UG",
+  "conducting_body": "NTA",
+  "academic_year": 2026,
+  "total_candidates": 2350000,
+  "description": "Single-tier national medical entrance test scored out of 720 across Physics, Chemistry, Botany, and Zoology with biology-first tie-breaking.",
+  "theme_accent": "#059669",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 720,
+    "min_possible_marks": -180,
+    "correct_marks": 4,
+    "incorrect_marks": -1,
+    "rank_scale": "AIR"
+  },
+  "subjects": [
+    {
+      "id": "physics",
+      "label": "Physics",
+      "max_marks": 180,
+      "min_marks": -45,
+      "weight": 0.25,
+      "difficulty_sensitivity": 1.2,
+      "tie_breaker_priority": 3
+    },
+    {
+      "id": "chemistry",
+      "label": "Chemistry",
+      "max_marks": 180,
+      "min_marks": -45,
+      "weight": 0.25,
+      "difficulty_sensitivity": 1.0,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "botany",
+      "label": "Botany",
+      "max_marks": 180,
+      "min_marks": -45,
+      "weight": 0.25,
+      "difficulty_sensitivity": 0.85,
+      "tie_breaker_priority": 1
+    },
+    {
+      "id": "zoology",
+      "label": "Zoology",
+      "max_marks": 180,
+      "min_marks": -45,
+      "weight": 0.25,
+      "difficulty_sensitivity": 0.85,
+      "tie_breaker_priority": 1
+    }
+  ],
+  "shifts": [
+    {
+      "id": "single_standard",
+      "label": "Main Paper — Standard Difficulty (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.7
+    },
+    {
+      "id": "paper_tough",
+      "label": "Main Paper — Tough Physics/Chem Variant",
+      "difficulty_index": 0.55,
+      "mean_shift_offset": -24.0,
+      "std_scale": 0.94,
+      "candidate_share": 0.15
+    },
+    {
+      "id": "paper_easy",
+      "label": "Main Paper — High-Scoring Variant",
+      "difficulty_index": -0.55,
+      "mean_shift_offset": 26.0,
+      "std_scale": 1.05,
+      "candidate_share": 0.15
+    }
+  ],
+  "categories": [
+    {
+      "id": "GEN",
+      "label": "General (UR)",
+      "population_share": 0.3,
+      "cutoff_percentile": 50.0,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "General-EWS",
+      "population_share": 0.1,
+      "cutoff_percentile": 50.0,
+      "rank_ratio_multiplier": 0.13
+    },
+    {
+      "id": "OBC_NCL",
+      "label": "OBC-NCL",
+      "population_share": 0.41,
+      "cutoff_percentile": 40.0,
+      "rank_ratio_multiplier": 0.42
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.13,
+      "cutoff_percentile": 40.0,
+      "rank_ratio_multiplier": 0.11
+    },
+    {
+      "id": "ST",
+      "label": "ST",
+      "population_share": 0.05,
+      "cutoff_percentile": 40.0,
+      "rank_ratio_multiplier": 0.042
+    },
+    {
+      "id": "PWD",
+      "label": "PwD",
+      "population_share": 0.01,
+      "cutoff_percentile": 45.0,
+      "rank_ratio_multiplier": 0.01
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "skewed_normal",
+    "top_0_1_percent_marks": 696,
+    "top_1_percent_marks": 650,
+    "top_10_percent_marks": 470,
+    "median_marks": 164,
+    "noise_std_marks": 5.5
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

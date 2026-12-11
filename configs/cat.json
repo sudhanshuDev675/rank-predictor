@@ -1,0 +1,137 @@
+{
+  "exam_id": "cat",
+  "display_name": "CAT (Common Admission Test — IIM MBA)",
+  "short_name": "CAT",
+  "conducting_body": "IIM",
+  "academic_year": 2026,
+  "total_candidates": 330000,
+  "description": "National management entrance examination scored out of 198 across VARC, DILR, and QA with 3-slot difficulty scaling and percentile-first ranking.",
+  "theme_accent": "#7c3aed",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 198,
+    "min_possible_marks": -66,
+    "correct_marks": 3,
+    "incorrect_marks": -1,
+    "rank_scale": "PERCENTILE_FIRST"
+  },
+  "subjects": [
+    {
+      "id": "varc",
+      "label": "VARC (Verbal Ability & RC)",
+      "max_marks": 72,
+      "min_marks": -24,
+      "weight": 0.3636,
+      "difficulty_sensitivity": 1.0,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "dilr",
+      "label": "DILR (Data Interpretation & LR)",
+      "max_marks": 60,
+      "min_marks": -20,
+      "weight": 0.303,
+      "difficulty_sensitivity": 1.25,
+      "tie_breaker_priority": 1
+    },
+    {
+      "id": "qa",
+      "label": "QA (Quantitative Ability)",
+      "max_marks": 66,
+      "min_marks": -22,
+      "weight": 0.3334,
+      "difficulty_sensitivity": 1.15,
+      "tie_breaker_priority": 3
+    }
+  ],
+  "shifts": [
+    {
+      "id": "slot_1",
+      "label": "Slot 1 (Morning) — Moderate (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.34
+    },
+    {
+      "id": "slot_2",
+      "label": "Slot 2 (Afternoon) — Higher Scoring",
+      "difficulty_index": -0.35,
+      "mean_shift_offset": 5.5,
+      "std_scale": 1.04,
+      "candidate_share": 0.33
+    },
+    {
+      "id": "slot_3",
+      "label": "Slot 3 (Evening) — Tough Quant & DILR",
+      "difficulty_index": 0.55,
+      "mean_shift_offset": -7.5,
+      "std_scale": 0.94,
+      "candidate_share": 0.33
+    }
+  ],
+  "categories": [
+    {
+      "id": "GEN",
+      "label": "General",
+      "population_share": 0.56,
+      "cutoff_percentile": 95.0,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "EWS",
+      "population_share": 0.09,
+      "cutoff_percentile": 85.0,
+      "rank_ratio_multiplier": 0.14
+    },
+    {
+      "id": "NC_OBC",
+      "label": "NC-OBC",
+      "population_share": 0.24,
+      "cutoff_percentile": 83.0,
+      "rank_ratio_multiplier": 0.28
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.07,
+      "cutoff_percentile": 65.0,
+      "rank_ratio_multiplier": 0.08
+    },
+    {
+      "id": "ST",
+      "label": "ST",
+      "population_share": 0.03,
+      "cutoff_percentile": 55.0,
+      "rank_ratio_multiplier": 0.035
+    },
+    {
+      "id": "PWD",
+      "label": "PwD",
+      "population_share": 0.01,
+      "cutoff_percentile": 50.0,
+      "rank_ratio_multiplier": 0.01
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "skewed_normal",
+    "top_0_1_percent_marks": 115,
+    "top_1_percent_marks": 84,
+    "top_10_percent_marks": 49,
+    "median_marks": 18,
+    "noise_std_marks": 2.6
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

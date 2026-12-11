@@ -1,0 +1,153 @@
+{
+  "exam_id": "jee_main",
+  "display_name": "JEE Main (Paper 1 — B.E./B.Tech)",
+  "short_name": "JEE Main",
+  "conducting_body": "NTA",
+  "academic_year": 2026,
+  "total_candidates": 1420000,
+  "description": "National engineering entrance exam featuring 300-mark multi-shift testing across Physics, Chemistry, and Mathematics with NTA equipercentile normalization.",
+  "theme_accent": "#2563eb",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 300,
+    "min_possible_marks": -75,
+    "correct_marks": 4,
+    "incorrect_marks": -1,
+    "rank_scale": "PERCENTILE_FIRST"
+  },
+  "subjects": [
+    {
+      "id": "physics",
+      "label": "Physics",
+      "max_marks": 100,
+      "min_marks": -25,
+      "weight": 0.3333,
+      "difficulty_sensitivity": 1.0,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "chemistry",
+      "label": "Chemistry",
+      "max_marks": 100,
+      "min_marks": -25,
+      "weight": 0.3333,
+      "difficulty_sensitivity": 0.85,
+      "tie_breaker_priority": 3
+    },
+    {
+      "id": "mathematics",
+      "label": "Mathematics",
+      "max_marks": 100,
+      "min_marks": -25,
+      "weight": 0.3334,
+      "difficulty_sensitivity": 1.2,
+      "tie_breaker_priority": 1
+    }
+  ],
+  "shifts": [
+    {
+      "id": "shift_easy_1",
+      "label": "Session Shift — Easy (High Scoring)",
+      "difficulty_index": -0.75,
+      "mean_shift_offset": 18.0,
+      "std_scale": 1.06,
+      "candidate_share": 0.2
+    },
+    {
+      "id": "shift_easy_2",
+      "label": "Session Shift — Slightly Easy",
+      "difficulty_index": -0.35,
+      "mean_shift_offset": 8.5,
+      "std_scale": 1.03,
+      "candidate_share": 0.2
+    },
+    {
+      "id": "shift_moderate",
+      "label": "Session Shift — Moderate (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.25
+    },
+    {
+      "id": "shift_hard_1",
+      "label": "Session Shift — Challenging",
+      "difficulty_index": 0.45,
+      "mean_shift_offset": -10.5,
+      "std_scale": 0.95,
+      "candidate_share": 0.2
+    },
+    {
+      "id": "shift_hard_2",
+      "label": "Session Shift — Tough (Low Scoring)",
+      "difficulty_index": 0.85,
+      "mean_shift_offset": -20.0,
+      "std_scale": 0.9,
+      "candidate_share": 0.15
+    }
+  ],
+  "categories": [
+    {
+      "id": "GEN",
+      "label": "General (UR)",
+      "population_share": 0.36,
+      "cutoff_percentile": 93.2,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "General-EWS",
+      "population_share": 0.11,
+      "cutoff_percentile": 81.3,
+      "rank_ratio_multiplier": 0.15
+    },
+    {
+      "id": "OBC_NCL",
+      "label": "OBC-NCL",
+      "population_share": 0.36,
+      "cutoff_percentile": 79.7,
+      "rank_ratio_multiplier": 0.34
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.11,
+      "cutoff_percentile": 60.1,
+      "rank_ratio_multiplier": 0.09
+    },
+    {
+      "id": "ST",
+      "label": "ST",
+      "population_share": 0.05,
+      "cutoff_percentile": 46.9,
+      "rank_ratio_multiplier": 0.038
+    },
+    {
+      "id": "PWD",
+      "label": "PwD",
+      "population_share": 0.01,
+      "cutoff_percentile": 0.05,
+      "rank_ratio_multiplier": 0.01
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "power_tail",
+    "top_0_1_percent_marks": 256,
+    "top_1_percent_marks": 196,
+    "top_10_percent_marks": 118,
+    "median_marks": 52,
+    "noise_std_marks": 3.8
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}
