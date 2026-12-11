@@ -52,9 +52,19 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900">
+      <body className="flex min-h-screen flex-col text-slate-900">
         <Navbar />
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          {children}
+        </main>
+        <footer className="border-t border-slate-200/70 bg-white/60 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-slate-500 sm:px-6 lg:px-8">
+            <span>
+              Rank Predictor · Multi-exam shift normalization &amp; quantile estimation engine
+            </span>
+            <span>Estimates cover Optimistic (P10), Expected (P50), and Safe (P90) bounds.</span>
+          </div>
+        </footer>
       </body>
     </html>
   );

@@ -70,10 +70,15 @@ export function fetchExamDetail(examId: string): Promise<ExamDetailResponse> {
   return requestJson<ExamDetailResponse>(`/api/exams/${encodeURIComponent(examId)}`);
 }
 
-export function predictExamRank(examId: string, body: PredictRequest): Promise<PredictResponse> {
+export function predictExamRank(
+  examId: string,
+  body: PredictRequest,
+  signal?: AbortSignal
+): Promise<PredictResponse> {
   return requestJson<PredictResponse>(`/api/predict/${encodeURIComponent(examId)}`, {
     method: "POST",
     body: JSON.stringify(body),
+    signal,
   });
 }
 

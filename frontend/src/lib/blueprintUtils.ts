@@ -31,6 +31,26 @@ export function allocateSubjectScoresForTarget(
   return scores;
 }
 
+export function adjustSubjectScoresByDelta(
+  blueprint: ExamBlueprintConfig,
+  currentScores: Record<string, number>,
+  deltaMarks: number
+): Record<string, number> {
+  const stepSize = Math.abs(blueprint.scoring.incorrect_marks) % 1 !== 0 ? 0.5 : 1;
+  const next: Record<string, number> = { ...currentScores };
+  const totalWeight = blueprint.subjects.reduce((acc, s) => acc + Math.max(s.weight, 0.01), 0);
+
+  for (const subj of blueprint.subjects) {
+    const share = Math.max(subj.weight, 0.01) / Math.max(totalWeight, 0.01);
+    const current = Number.isFinite(currentScores[subj.id]) ? currentScores[subj.id] : subj.min_marks;
+    const rawNext = current + deltaMarks * share;
+    const rounded =
+      stepSize === 0.5 ? Math.round(rawNext * 2) / 2 : Math.round(rawNext);
+    next[subj.id] = Math.min(subj.max_marks, Math.max(subj.min_marks, rounded));
+  }
+  return next;
+}
+
 export function validateBlueprintInvariants(bp: ExamBlueprintConfig): string[] {
   const errors: string[] = [];
 
