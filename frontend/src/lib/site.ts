@@ -23,3 +23,8 @@ export const SITE_KEYWORDS = [
   "marks vs percentile vs rank",
   "quantile LightGBM rank estimator",
 ];
+
+export const ADSENSE_CLIENT = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "").trim();
+export const ADSENSE_SLOT_HOME = (process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME || "").trim();
+export const CONTACT_EMAIL = (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "").trim();
+export const GITHUB_REPO_URL = "https://github.com/sudhanshuDev675/rank-predictor";

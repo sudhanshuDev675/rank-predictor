@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
+import { AdSlot } from "@/components/AdSlot";
+import { ExamGuideAndFaq } from "@/components/ExamGuideAndFaq";
 import { PredictorWorkbench } from "@/components/PredictorWorkbench";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { ADSENSE_SLOT_HOME, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: SITE_TITLE,
@@ -42,6 +44,8 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <PredictorWorkbench />
+      <AdSlot slot={ADSENSE_SLOT_HOME} format="horizontal" />
+      <ExamGuideAndFaq />
     </>
   );
 }

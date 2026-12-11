@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { InfoPageShell } from "@/components/InfoPageShell";
+import { SITE_NAME } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "About",
+  description: `Learn how ${SITE_NAME} uses shift normalization and quantile LightGBM models to estimate exam ranks.`,
+  alternates: { canonical: "/about" },
+};
+
+export default function AboutPage() {
+  return (
+    <InfoPageShell
+      badge="Methodology"
+      title={`About ${SITE_NAME}`}
+      subtitle="A transparent, config-driven exam rank and percentile estimator covering India’s major competitive tests."
+      lastUpdated="December 11, 2026"
+    >
+      <section className="space-y-2">
+        <h2 className="text-base font-bold text-slate-900">What {SITE_NAME} Does</h2>
+        <p>
+          {SITE_NAME} helps students estimate their All-India Rank, Category Rank, and Percentile
+          for competitive examinations including <strong>JEE Main</strong>,{" "}
+          <strong>NEET UG</strong>, <strong>UPSC CSE Prelims</strong>, <strong>CUET UG</strong>,{" "}
+          <strong>CAT</strong>, and <strong>SSC CGL</strong>. Each exam runs on an explicit
+          declarative blueprint covering subject weights, negative marking, shift difficulty profiles,
+          and category reservation curves.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-bold text-slate-900">How Predictions Are Calculated</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+              1. Shift Normalization
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Raw subject totals are adjusted against your selected paper difficulty using
+              equipercentile mapping so tougher shifts receive fair upward scaling.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              2. Quantile LightGBM
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Dedicated quantile gradient-boosted models predict Optimistic (P10), Expected (P50),
+              and Safe (P90) rank bounds alongside subject tie-breaker signals.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-violet-700">
+              3. Category Projection
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Expected ranks are scaled to your reservation category pool and compared against
+              historical qualifying percentile cutoffs.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-bold text-slate-900">Free &amp; Accessible Planning</h2>
+        <p>
+          Every calculator on {SITE_NAME} is free to use without sign-up. Please review our{" "}
+          <Link href="/disclaimer" className="font-semibold text-indigo-700 underline">
+            Disclaimer
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy-policy" className="font-semibold text-indigo-700 underline">
+            Privacy Policy
+          </Link>{" "}
+          for usage details, or reach out via{" "}
+          <Link href="/contact" className="font-semibold text-indigo-700 underline">
+            Contact
+          </Link>
+          .
+        </p>
+      </section>
+    </InfoPageShell>
+  );
+}
