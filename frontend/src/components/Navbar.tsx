@@ -2,12 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, SlidersHorizontal } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BarChart3, Lock, ShieldCheck, SlidersHorizontal } from "lucide-react";
+
+import { ADMIN_AUTH_EVENT, fetchAdminAuthStatus } from "@/lib/api";
 
 export function Navbar() {
   const pathname = usePathname();
   const isPredictor = pathname === "/";
   const isAdmin = pathname.startsWith("/admin");
+  const [adminUnlocked, setAdminUnlocked] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    const syncAuth = () => {
+      fetchAdminAuthStatus()
+        .then((status) => {
+          if (active) setAdminUnlocked(status.authenticated);
+        })
+        .catch(() => {
+          if (active) setAdminUnlocked(false);
+        });
+    };
+    syncAuth();
+    window.addEventListener(ADMIN_AUTH_EVENT, syncAuth);
+    return () => {
+      active = false;
+      window.removeEventListener(ADMIN_AUTH_EVENT, syncAuth);
+    };
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
@@ -52,7 +75,12 @@ export function Navbar() {
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            Exam Manager
+            <span>Exam Manager</span>
+            {adminUnlocked ? (
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-label="Admin unlocked" />
+            ) : (
+              <Lock className="h-3.5 w-3.5 text-slate-400" aria-label="Admin locked" />
+            )}
           </Link>
         </nav>
       </div>

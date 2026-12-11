@@ -8,9 +8,13 @@ import {
   Cpu,
   Edit3,
   FilePlus2,
+  KeyRound,
   Loader2,
+  Lock,
+  LogOut,
   Plus,
   Save,
+  ShieldCheck,
   Sliders,
   Trash2,
 } from "lucide-react";
@@ -20,8 +24,11 @@ import {
   adminCreateExam,
   adminDeleteExam,
   adminListExams,
+  adminLogin,
+  adminLogout,
   adminTrainExam,
   adminUpdateExam,
+  fetchAdminAuthStatus,
   fetchExamDetail,
 } from "@/lib/api";
 import {
@@ -52,12 +59,24 @@ export function AdminExamManager() {
   const [busyExamId, setBusyExamId] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [authConfigured, setAuthConfigured] = useState<boolean>(true);
+  const [adminKeyInput, setAdminKeyInput] = useState<string>("");
+  const [authSubmitting, setAuthSubmitting] = useState<boolean>(false);
 
   const loadExams = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await adminListExams();
+      const [list, authStatus] = await Promise.all([
+        adminListExams(),
+        fetchAdminAuthStatus().catch(() => ({ authenticated: false, configured: false })),
+      ]);
       setExams(list);
+      setIsAdmin(authStatus.authenticated);
+      setAuthConfigured(authStatus.configured);
+      if (!authStatus.authenticated) {
+        setEditorMode(null);
+      }
     } catch (err) {
       setBanner({
         type: "error",
@@ -70,6 +89,45 @@ export function AdminExamManager() {
       setLoading(false);
     }
   }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminKeyInput.trim()) return;
+    setAuthSubmitting(true);
+    setBanner(null);
+    try {
+      const status = await adminLogin(adminKeyInput.trim());
+      setIsAdmin(status.authenticated);
+      setAuthConfigured(status.configured);
+      setAdminKeyInput("");
+      setBanner({ type: "success", text: "Admin session unlocked. Editing and training enabled." });
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: err instanceof ApiError ? err.detail : "Admin authentication failed.",
+      });
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setAuthSubmitting(true);
+    setBanner(null);
+    try {
+      await adminLogout();
+      setIsAdmin(false);
+      setEditorMode(null);
+      setBanner({ type: "success", text: "Signed out of Admin session." });
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: err instanceof ApiError ? err.detail : "Failed to sign out.",
+      });
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     void loadExams();
@@ -209,24 +267,91 @@ export function AdminExamManager() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Admin Exam Blueprint Manager
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Admin Exam Blueprint Manager
+            </h1>
+            {isAdmin ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Admin Unlocked
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                <Lock className="h-3.5 w-3.5" />
+                Read-Only
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-sm text-slate-600">
-            Create, edit, or delete declarative JSON blueprints in <code>configs/</code> and train
-            LightGBM quantile models in <code>models/</code>.
+            {isAdmin
+              ? "Create, edit, or delete declarative JSON blueprints in configs/ and train LightGBM quantile models in models/."
+              : "Public visitors can inspect registered exam blueprints below. Only an authenticated Admin can create, edit, delete, or train models."}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-slate-800"
-        >
-          <FilePlus2 className="h-4 w-4" />
-          New Exam Blueprint
-        </button>
+        {isAdmin ? (
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              disabled={authSubmitting}
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign Out
+            </button>
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-slate-800"
+            >
+              <FilePlus2 className="h-4 w-4" />
+              New Exam Blueprint
+            </button>
+          </div>
+        ) : null}
       </div>
+
+      {!isAdmin ? (
+        <form
+          onSubmit={(e) => void handleLogin(e)}
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/90 p-5"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <KeyRound className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Admin Sign-In Required to Edit</h2>
+              <p className="mt-0.5 text-xs text-slate-600">
+                {authConfigured
+                  ? "Enter the Admin Passkey configured in RANK_PREDICTOR_ADMIN_KEY to unlock Exam Manager editing."
+                  : "Server RANK_PREDICTOR_ADMIN_KEY is not configured; editing endpoints are locked."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <input
+              type="password"
+              value={adminKeyInput}
+              onChange={(e) => setAdminKeyInput(e.target.value)}
+              placeholder="Enter Admin Passkey"
+              disabled={!authConfigured || authSubmitting}
+              className="min-w-[220px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none disabled:bg-slate-100"
+            />
+            <button
+              type="submit"
+              disabled={!authConfigured || authSubmitting || !adminKeyInput.trim()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {authSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+              Unlock Exam Manager
+            </button>
+          </div>
+        </form>
+      ) : null}
 
       {banner ? (
         <div
@@ -318,39 +443,43 @@ export function AdminExamManager() {
                       {exam.model_ready ? "Model Ready" : "Not Trained"}
                     </span>
 
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleTrain(exam.exam_id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      {isBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Cpu className="h-3.5 w-3.5" />
-                      )}
-                      {exam.model_ready ? "Retrain" : "Train Model"}
-                    </button>
+                    {isAdmin ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleTrain(exam.exam_id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Cpu className="h-3.5 w-3.5" />
+                          )}
+                          {exam.model_ready ? "Retrain" : "Train Model"}
+                        </button>
 
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void openEdit(exam.exam_id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void openEdit(exam.exam_id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          Edit
+                        </button>
 
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleDelete(exam.exam_id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete
-                    </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDelete(exam.exam_id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </button>
+                      </>
+                    ) : null}
                   </div>
                 </div>
               );
@@ -360,7 +489,7 @@ export function AdminExamManager() {
       </section>
 
       {/* Create / Edit Modal Drawer */}
-      {editorMode ? (
+      {isAdmin && editorMode ? (
         <section className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>

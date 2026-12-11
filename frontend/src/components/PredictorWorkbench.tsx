@@ -14,7 +14,14 @@ import {
 
 import { DynamicSubjectInputs } from "@/components/DynamicSubjectInputs";
 import { PredictionResultCard } from "@/components/PredictionResultCard";
-import { ApiError, fetchActiveExams, fetchExamDetail, predictExamRank } from "@/lib/api";
+import {
+  ADMIN_AUTH_EVENT,
+  ApiError,
+  fetchActiveExams,
+  fetchAdminAuthStatus,
+  fetchExamDetail,
+  predictExamRank,
+} from "@/lib/api";
 import { allocateSubjectScoresForTarget, formatCandidatesCompact } from "@/lib/blueprintUtils";
 import type { ExamBlueprintConfig, ExamSummary, PredictResponse } from "@/lib/types";
 
@@ -33,6 +40,26 @@ export function PredictorWorkbench() {
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
   const [predicting, setPredicting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    const syncAuth = () => {
+      fetchAdminAuthStatus()
+        .then((status) => {
+          if (active) setIsAdmin(status.authenticated);
+        })
+        .catch(() => {
+          if (active) setIsAdmin(false);
+        });
+    };
+    syncAuth();
+    window.addEventListener(ADMIN_AUTH_EVENT, syncAuth);
+    return () => {
+      active = false;
+      window.removeEventListener(ADMIN_AUTH_EVENT, syncAuth);
+    };
+  }, []);
 
   const loadExams = useCallback(async () => {
     setLoadingExams(true);
@@ -147,13 +174,15 @@ export function PredictorWorkbench() {
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh Blueprints
             </button>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-            >
-              Onboard New Exam
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {isAdmin ? (
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                Onboard New Exam
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : null}
           </div>
         </div>
 
@@ -257,12 +286,14 @@ export function PredictorWorkbench() {
                       yet.
                     </span>
                   </div>
-                  <Link
-                    href="/admin"
-                    className="shrink-0 rounded-lg bg-amber-900 px-2.5 py-1 font-semibold text-white hover:bg-amber-800"
-                  >
-                    Train in Admin
-                  </Link>
+                  {isAdmin ? (
+                    <Link
+                      href="/admin"
+                      className="shrink-0 rounded-lg bg-amber-900 px-2.5 py-1 font-semibold text-white hover:bg-amber-800"
+                    >
+                      Train in Admin
+                    </Link>
+                  ) : null}
                 </div>
               ) : null}
 

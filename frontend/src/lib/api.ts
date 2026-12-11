@@ -20,9 +20,23 @@ export class ApiError extends Error {
   }
 }
 
+export interface AdminAuthStatus {
+  authenticated: boolean;
+  configured: boolean;
+}
+
+export const ADMIN_AUTH_EVENT = "rp-admin-auth-changed";
+
+export function notifyAdminAuthChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
+  }
+}
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),
@@ -61,6 +75,27 @@ export function predictExamRank(examId: string, body: PredictRequest): Promise<P
     method: "POST",
     body: JSON.stringify(body),
   });
+}
+
+export function fetchAdminAuthStatus(): Promise<AdminAuthStatus> {
+  return requestJson<AdminAuthStatus>("/api/admin/auth/status");
+}
+
+export async function adminLogin(adminKey: string): Promise<AdminAuthStatus> {
+  const res = await requestJson<AdminAuthStatus>("/api/admin/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ admin_key: adminKey }),
+  });
+  notifyAdminAuthChanged();
+  return res;
+}
+
+export async function adminLogout(): Promise<AdminAuthStatus> {
+  const res = await requestJson<AdminAuthStatus>("/api/admin/auth/logout", {
+    method: "POST",
+  });
+  notifyAdminAuthChanged();
+  return res;
 }
 
 export function adminListExams(): Promise<ExamSummary[]> {

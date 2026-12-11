@@ -14,7 +14,8 @@ from backend.app.registry import ExamRegistry
 
 
 @pytest.fixture()
-def isolated_client(tmp_path: Path):
+def isolated_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("RANK_PREDICTOR_ADMIN_KEY", "test-admin-passkey")
     configs_dir = tmp_path / "configs"
     models_dir = tmp_path / "models"
     configs_dir.mkdir()
@@ -146,6 +147,28 @@ def test_admin_create_train_predict_and_delete(isolated_client: TestClient) -> N
         },
     }
 
+    # Unauthenticated requests must be rejected before login
+    assert isolated_client.get("/api/admin/auth/status").json() == {
+        "authenticated": False,
+        "configured": True,
+    }
+    assert isolated_client.post("/api/admin/exams", json=sample_exam).status_code == 401
+    assert isolated_client.put("/api/admin/exams/jee_main", json=sample_exam).status_code == 401
+    assert isolated_client.delete("/api/admin/exams/jee_main").status_code == 401
+    assert isolated_client.post("/api/admin/exams/jee_main/train").status_code == 401
+
+    # Wrong passkey is rejected
+    bad_login = isolated_client.post("/api/admin/auth/login", json={"admin_key": "wrong-key"})
+    assert bad_login.status_code == 401
+
+    # Valid passkey sets HttpOnly admin session cookie
+    login_resp = isolated_client.post(
+        "/api/admin/auth/login",
+        json={"admin_key": "test-admin-passkey"},
+    )
+    assert login_resp.status_code == 200
+    assert login_resp.json()["authenticated"] is True
+
     create_resp = isolated_client.post("/api/admin/exams", json=sample_exam)
     assert create_resp.status_code == 201
 
@@ -187,3 +210,9 @@ def test_admin_create_train_predict_and_delete(isolated_client: TestClient) -> N
     assert del_resp.status_code == 200
     assert del_resp.json()["deleted_config"] is True
     assert del_resp.json()["deleted_model"] is True
+
+    # Logout revokes admin session
+    logout_resp = isolated_client.post("/api/admin/auth/logout")
+    assert logout_resp.status_code == 200
+    assert logout_resp.json()["authenticated"] is False
+    assert isolated_client.post("/api/admin/exams", json=sample_exam).status_code == 401
