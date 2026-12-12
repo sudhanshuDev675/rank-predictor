@@ -1,0 +1,121 @@
+{
+  "exam_id": "ugc_net",
+  "display_name": "UGC NET (JRF & Assistant Professor)",
+  "short_name": "UGC NET",
+  "conducting_body": "NTA",
+  "academic_year": 2026,
+  "total_candidates": 900000,
+  "description": "University Grants Commission National Eligibility Test (300 marks, zero negative marking) with multi-shift equipercentile normalization for JRF and Assistant Professor cutoffs.",
+  "theme_accent": "#0d9488",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 300,
+    "min_possible_marks": 0,
+    "correct_marks": 2,
+    "incorrect_marks": 0,
+    "rank_scale": "PERCENTILE_FIRST"
+  },
+  "subjects": [
+    {
+      "id": "paper_1",
+      "label": "Paper I (Teaching & Research)",
+      "max_marks": 100,
+      "min_marks": 0,
+      "weight": 0.3333,
+      "difficulty_sensitivity": 1.0,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "paper_2",
+      "label": "Paper II (Core Subject)",
+      "max_marks": 200,
+      "min_marks": 0,
+      "weight": 0.6667,
+      "difficulty_sensitivity": 1.1,
+      "tie_breaker_priority": 1
+    }
+  ],
+  "shifts": [
+    {
+      "id": "shift_balanced",
+      "label": "Shift 1 — Balanced Difficulty (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.45
+    },
+    {
+      "id": "shift_tough",
+      "label": "Shift 2 — Tough Conceptual Shift",
+      "difficulty_index": 0.5,
+      "mean_shift_offset": -11.0,
+      "std_scale": 0.95,
+      "candidate_share": 0.35
+    },
+    {
+      "id": "shift_easy",
+      "label": "Shift 3 — Moderate Scoring Shift",
+      "difficulty_index": -0.35,
+      "mean_shift_offset": 8.5,
+      "std_scale": 1.04,
+      "candidate_share": 0.2
+    }
+  ],
+  "categories": [
+    {
+      "id": "GEN",
+      "label": "General (UR)",
+      "population_share": 0.38,
+      "cutoff_percentile": 94.0,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "EWS",
+      "population_share": 0.1,
+      "cutoff_percentile": 88.0,
+      "rank_ratio_multiplier": 0.13
+    },
+    {
+      "id": "OBC_NCL",
+      "label": "OBC-NCL",
+      "population_share": 0.33,
+      "cutoff_percentile": 86.0,
+      "rank_ratio_multiplier": 0.34
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.13,
+      "cutoff_percentile": 75.0,
+      "rank_ratio_multiplier": 0.14
+    },
+    {
+      "id": "ST",
+      "label": "ST",
+      "population_share": 0.06,
+      "cutoff_percentile": 70.0,
+      "rank_ratio_multiplier": 0.07
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "skewed_normal",
+    "top_0_1_percent_marks": 242,
+    "top_1_percent_marks": 214,
+    "top_10_percent_marks": 180,
+    "median_marks": 132,
+    "noise_std_marks": 3.8
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

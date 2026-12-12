@@ -1,0 +1,130 @@
+{
+  "exam_id": "jee_adv",
+  "display_name": "JEE Advanced (IIT Admission — Paper 1 & 2)",
+  "short_name": "JEE Advanced",
+  "conducting_body": "IIT (JAB)",
+  "academic_year": 2026,
+  "total_candidates": 185000,
+  "description": "IIT Joint Entrance Examination Advanced 360-mark composite AIR & category rank estimator across Paper 1 and Paper 2 Physics, Chemistry, and Mathematics.",
+  "theme_accent": "#ea580c",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 360,
+    "min_possible_marks": -60,
+    "correct_marks": 4,
+    "incorrect_marks": -1,
+    "rank_scale": "AIR"
+  },
+  "subjects": [
+    {
+      "id": "physics",
+      "label": "Physics (Paper 1 + 2)",
+      "max_marks": 120,
+      "min_marks": -20,
+      "weight": 0.3333,
+      "difficulty_sensitivity": 1.1,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "chemistry",
+      "label": "Chemistry (Paper 1 + 2)",
+      "max_marks": 120,
+      "min_marks": -20,
+      "weight": 0.3333,
+      "difficulty_sensitivity": 0.95,
+      "tie_breaker_priority": 3
+    },
+    {
+      "id": "mathematics",
+      "label": "Mathematics (Paper 1 + 2)",
+      "max_marks": 120,
+      "min_marks": -20,
+      "weight": 0.3334,
+      "difficulty_sensitivity": 1.25,
+      "tie_breaker_priority": 1
+    }
+  ],
+  "shifts": [
+    {
+      "id": "adv_standard",
+      "label": "Moderate-to-Difficult IIT Paper (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.6
+    },
+    {
+      "id": "adv_tough",
+      "label": "High-Difficulty Analytical Paper Variant",
+      "difficulty_index": 0.65,
+      "mean_shift_offset": -22.0,
+      "std_scale": 0.92,
+      "candidate_share": 0.25
+    },
+    {
+      "id": "adv_scoring",
+      "label": "High-Scoring Paper Variant",
+      "difficulty_index": -0.45,
+      "mean_shift_offset": 18.0,
+      "std_scale": 1.06,
+      "candidate_share": 0.15
+    }
+  ],
+  "categories": [
+    {
+      "id": "CRL",
+      "label": "General / CRL",
+      "population_share": 0.41,
+      "cutoff_percentile": 72.0,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "GEN-EWS",
+      "population_share": 0.11,
+      "cutoff_percentile": 65.0,
+      "rank_ratio_multiplier": 0.15
+    },
+    {
+      "id": "OBC_NCL",
+      "label": "OBC-NCL",
+      "population_share": 0.3,
+      "cutoff_percentile": 63.0,
+      "rank_ratio_multiplier": 0.33
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.12,
+      "cutoff_percentile": 40.0,
+      "rank_ratio_multiplier": 0.14
+    },
+    {
+      "id": "ST",
+      "label": "ST",
+      "population_share": 0.06,
+      "cutoff_percentile": 35.0,
+      "rank_ratio_multiplier": 0.07
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "power_tail",
+    "top_0_1_percent_marks": 272,
+    "top_1_percent_marks": 198,
+    "top_10_percent_marks": 118,
+    "median_marks": 68,
+    "noise_std_marks": 4.8
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

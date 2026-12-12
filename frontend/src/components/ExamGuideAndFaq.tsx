@@ -69,6 +69,42 @@ const EXAM_ROWS: ExamReferenceRow[] = [
     accent: "#dc2626",
     focus: "Tier-I General Intelligence, Awareness, Quant & English",
   },
+  {
+    shortName: "CLAT UG",
+    body: "Consortium of NLUs",
+    maxMarks: "120 Marks",
+    marking: "+1 / -0.25",
+    scale: "All-India Rank",
+    accent: "#db2777",
+    focus: "English, Current Affairs & GK, Legal, Logical & Quant",
+  },
+  {
+    shortName: "GATE CS",
+    body: "IIT / GATE",
+    maxMarks: "100 Marks",
+    marking: "+2 / -0.66",
+    scale: "All-India Rank",
+    accent: "#4f46e5",
+    focus: "General Aptitude, Engineering Math & Core CS multi-session scaling",
+  },
+  {
+    shortName: "JEE Advanced",
+    body: "IIT (JAB)",
+    maxMarks: "360 Marks",
+    marking: "+4 / -1",
+    scale: "All-India Rank",
+    accent: "#ea580c",
+    focus: "Paper 1 & Paper 2 composite Physics, Chemistry, and Mathematics",
+  },
+  {
+    shortName: "UGC NET",
+    body: "NTA",
+    maxMarks: "300 Marks",
+    marking: "+2 / 0",
+    scale: "Percentile + AIR",
+    accent: "#0d9488",
+    focus: "Paper I Teaching & Research Aptitude + Paper II Subject",
+  },
 ];
 
 const FAQ_ITEMS = [

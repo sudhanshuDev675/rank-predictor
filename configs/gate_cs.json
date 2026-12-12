@@ -1,0 +1,130 @@
+{
+  "exam_id": "gate_cs",
+  "display_name": "GATE CS (Computer Science & IT)",
+  "short_name": "GATE CS",
+  "conducting_body": "IIT / GATE",
+  "academic_year": 2026,
+  "total_candidates": 211000,
+  "description": "Graduate Aptitude Test in Engineering (CS) 100-mark multi-session rank predictor covering General Aptitude, Engineering Math, and Core CS.",
+  "theme_accent": "#4f46e5",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 100,
+    "min_possible_marks": -33,
+    "correct_marks": 2,
+    "incorrect_marks": -0.66,
+    "rank_scale": "AIR"
+  },
+  "subjects": [
+    {
+      "id": "general_aptitude",
+      "label": "General Aptitude",
+      "max_marks": 15,
+      "min_marks": -5,
+      "weight": 0.15,
+      "difficulty_sensitivity": 0.85,
+      "tie_breaker_priority": 3
+    },
+    {
+      "id": "engineering_math",
+      "label": "Engineering & Discrete Math",
+      "max_marks": 13,
+      "min_marks": -4,
+      "weight": 0.13,
+      "difficulty_sensitivity": 1.1,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "core_cs",
+      "label": "Core CS Subjects",
+      "max_marks": 72,
+      "min_marks": -24,
+      "weight": 0.72,
+      "difficulty_sensitivity": 1.15,
+      "tie_breaker_priority": 1
+    }
+  ],
+  "shifts": [
+    {
+      "id": "set_1_baseline",
+      "label": "Session 1 — Balanced Difficulty (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.5
+    },
+    {
+      "id": "set_2_challenging",
+      "label": "Session 2 — Challenging Core CS",
+      "difficulty_index": 0.5,
+      "mean_shift_offset": -5.0,
+      "std_scale": 0.94,
+      "candidate_share": 0.3
+    },
+    {
+      "id": "set_2_scoring",
+      "label": "Session Variant — Scoring Paper",
+      "difficulty_index": -0.35,
+      "mean_shift_offset": 4.2,
+      "std_scale": 1.04,
+      "candidate_share": 0.2
+    }
+  ],
+  "categories": [
+    {
+      "id": "GEN",
+      "label": "General (UR)",
+      "population_share": 0.45,
+      "cutoff_percentile": 84.5,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "EWS",
+      "population_share": 0.1,
+      "cutoff_percentile": 79.0,
+      "rank_ratio_multiplier": 0.13
+    },
+    {
+      "id": "OBC_NCL",
+      "label": "OBC-NCL",
+      "population_share": 0.28,
+      "cutoff_percentile": 78.0,
+      "rank_ratio_multiplier": 0.31
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.12,
+      "cutoff_percentile": 58.0,
+      "rank_ratio_multiplier": 0.14
+    },
+    {
+      "id": "ST",
+      "label": "ST / PwD",
+      "population_share": 0.05,
+      "cutoff_percentile": 52.0,
+      "rank_ratio_multiplier": 0.06
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "power_tail",
+    "top_0_1_percent_marks": 78,
+    "top_1_percent_marks": 58,
+    "top_10_percent_marks": 36,
+    "median_marks": 19,
+    "noise_std_marks": 2.1
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

@@ -65,6 +65,10 @@ const EXAM_SECONDARY_ACCENTS: Record<string, string> = {
   "#0284c7": "#2563eb", // CUET Sky -> Royal Blue
   "#7c3aed": "#ec4899", // CAT Violet -> Fuchsia
   "#dc2626": "#f97316", // SSC Coral -> Orange
+  "#db2777": "#9333ea", // CLAT Rose -> Purple
+  "#4f46e5": "#06b6d4", // GATE Indigo -> Cyan
+  "#ea580c": "#dc2626", // JEE Adv Flame -> Crimson
+  "#0d9488": "#2563eb", // UGC NET Teal -> Royal Blue
 };
 
 export function hexToRgba(hex: string, alpha: number): string {
