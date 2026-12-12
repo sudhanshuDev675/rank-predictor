@@ -56,9 +56,8 @@ export function ContactCard() {
             </a>
           ) : (
             <p className="mt-3 rounded-xl bg-white/80 px-3 py-2 text-[11px] text-slate-600 ring-1 ring-indigo-100">
-              Tip for site owner: set{" "}
-              <code className="font-mono font-semibold">NEXT_PUBLIC_CONTACT_EMAIL</code> in Vercel
-              environment variables to display a direct email button here.
+              Use the inquiry form alongside or open a GitHub issue to reach our team directly for
+              score updates and partnerships.
             </p>
           )}
         </div>

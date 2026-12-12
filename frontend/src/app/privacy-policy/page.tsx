@@ -96,7 +96,14 @@ export default function PrivacyPolicyPage() {
           introduced. Questions regarding privacy can be shared via our{" "}
           <Link href="/contact" className="font-semibold text-indigo-700 underline">
             Contact page
-          </Link>
+          </Link>{" "}
+          or by emailing{" "}
+          <a
+            href="mailto:examrankpredictor@gmail.com"
+            className="font-semibold text-indigo-700 underline"
+          >
+            examrankpredictor@gmail.com
+          </a>
           .
         </p>
       </section>
