@@ -109,6 +109,11 @@ const EXAM_ROWS: ExamReferenceRow[] = [
 
 const FAQ_ITEMS = [
   {
+    question: "Do I need to sign up or share my phone number to check my rank?",
+    answer:
+      "Never. Rank Predictor is 100% friction-free with zero lead-generation traps — no account signup, no OTP verification, no phone number, and no coaching spam calls.",
+  },
+  {
     question: "How does equipercentile shift normalization adjust my raw score?",
     answer:
       "When an exam conducts multiple sessions (such as JEE Main, CAT, CUET UG, or SSC CGL), harder paper shifts typically produce lower average raw marks. Equipercentile normalization maps your percentile position inside your specific shift onto the baseline score curve—boosting raw scores from harder shifts and scaling down easier high-scoring shifts.",

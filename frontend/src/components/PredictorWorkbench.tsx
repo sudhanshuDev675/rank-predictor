@@ -12,6 +12,7 @@ import {
   Radio,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 
@@ -285,11 +286,17 @@ export function PredictorWorkbench() {
 
         <div className="flex flex-wrap items-start justify-between gap-4 pt-1">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[10px] text-white">
-                1
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[10px] text-white">
+                  1
+                </span>
+                Pick Your Exam
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 px-3 py-1 text-xs font-bold text-emerald-800 shadow-2xs">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                No Signup or Phone Number Required
               </span>
-              Pick Your Exam
             </div>
             <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               Predict Your{" "}

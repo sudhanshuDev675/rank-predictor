@@ -10,6 +10,7 @@ import {
   Globe,
   KeyRound,
   Loader2,
+  ShieldCheck,
   Sparkles,
   Target,
   UploadCloud,
@@ -433,6 +434,11 @@ export function ResponseSheetImporter({
           </>
         )}
       </button>
+
+      <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+        <span>Zero-Login Guarantee: No Signup, OTP, or Phone Number Required</span>
+      </div>
 
       {/* Parsed Audit Breakdown */}
       {analysis ? (

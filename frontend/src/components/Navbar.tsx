@@ -48,6 +48,10 @@ export function Navbar() {
                 <Sparkles className="h-3 w-3 text-fuchsia-600" />
                 Live AI
               </span>
+              <span className="hidden items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/80 md:inline-flex">
+                <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                No Signup Needed
+              </span>
             </div>
             <p className="hidden text-xs text-slate-500 sm:block">
               Instant shift-normalized rank &amp; percentile calculator
