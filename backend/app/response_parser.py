@@ -623,10 +623,22 @@ def _extract_lines_questions(lines: list[str]) -> list[ParsedQuestionItem]:
     return fallback_items
 
 
+def _looks_like_csv_header(first_line: str) -> bool:
+    if not first_line or any(ch in first_line for ch in (":", "|", "=", "[", "]")):
+        return False
+    sep = "\t" if "\t" in first_line else ","
+    if sep not in first_line:
+        return False
+    cells = [c.strip().strip('"').strip("'") for c in first_line.split(sep)]
+    return len(cells) >= 2 and all(0 < len(c) <= 32 for c in cells)
+
+
 def parse_raw_payload(text: str, filename: str | None = None, content_type: str = "") -> tuple[list[ParsedQuestionItem], str, str]:
     """Detect format (json/csv/html/text) and extract raw parsed question items."""
     stripped = text.lstrip()
     fname = (filename or "").lower()
+    non_empty_lines = [ln for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    first_line = non_empty_lines[0] if non_empty_lines else ""
 
     # Reject obvious binary PDF header
     if stripped.startswith("%PDF-"):
@@ -645,8 +657,8 @@ def parse_raw_payload(text: str, filename: str | None = None, content_type: str 
             if fname.endswith(".json"):
                 raise ResponseParseError("Uploaded .json file is not valid JSON.")
 
-    # 2. CSV / TSV
-    if fname.endswith((".csv", ".tsv")) or "csv" in content_type or ("," in text.splitlines()[0] if text.splitlines() else False):
+    # 2. CSV / TSV (only when explicit CSV/TSV or header row actually resembles table columns)
+    if fname.endswith((".csv", ".tsv")) or "csv" in content_type or _looks_like_csv_header(first_line):
         items = _extract_csv_questions(text)
         if items:
             return items, "csv", ""

@@ -142,6 +142,28 @@ def test_ssrf_and_binary_pdf_guards() -> None:
         evaluate_response_sheet(cfg, response_text="%PDF-1.7\nbinary...", filename="sheet.pdf")
 
 
+def test_inline_text_with_commas_not_misread_as_csv() -> None:
+    configs = load_all_exam_configs(CONFIGS_DIR)
+    gate_cfg = configs["gate_cs"]
+
+    text_payload = (
+        "Q1 [General Aptitude]: Chosen A, Correct A\n"
+        "Q2 [General Aptitude]: Chosen B, Correct C\n"
+        "Q3 [Engineering Math]: Chosen D, Correct D\n"
+        "Q4 [Core CS Subjects]: Chosen 1, Correct 1\n"
+        "Q5 [Core CS Subjects]: Chosen 2, Correct 3\n"
+    )
+    parsed = evaluate_response_sheet(gate_cfg, response_text=text_payload)
+    analysis = parsed["response_analysis"]
+    assert analysis["detected_format"] == "text"
+    assert analysis["total_questions"] == 5
+    assert analysis["correct"] == 3
+    assert analysis["incorrect"] == 2
+    assert analysis["positive_marks"] == 6.0
+    assert analysis["negative_marks_deducted"] == pytest.approx(1.32, abs=0.01)
+    assert analysis["raw_net_marks"] == pytest.approx(4.68, abs=0.01)
+
+
 def test_from_response_endpoint_works_for_all_configured_exams() -> None:
     configs = load_all_exam_configs(CONFIGS_DIR)
     assert len(configs) >= 10
