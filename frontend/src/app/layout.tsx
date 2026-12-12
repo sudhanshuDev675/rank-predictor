@@ -13,7 +13,10 @@ import {
 } from "@/lib/site";
 import "./globals.css";
 
-const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const googleVerificationTokens = (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "")
+  .split(",")
+  .map((token) => token.trim())
+  .filter(Boolean);
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -51,7 +54,15 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  verification: googleVerification ? { google: googleVerification } : undefined,
+  verification:
+    googleVerificationTokens.length > 0
+      ? {
+          google:
+            googleVerificationTokens.length === 1
+              ? googleVerificationTokens[0]
+              : googleVerificationTokens,
+        }
+      : undefined,
   other: ADSENSE_CLIENT ? { "google-adsense-account": ADSENSE_CLIENT } : undefined,
 };
 
