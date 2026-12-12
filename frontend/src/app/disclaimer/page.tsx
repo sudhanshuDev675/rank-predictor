@@ -16,17 +16,20 @@ export default function DisclaimerPage() {
       badge="Accuracy & Terms"
       title="Statistical Estimate Disclaimer"
       subtitle="Important details about how predicted ranks, percentiles, and category cutoffs should be interpreted."
-      lastUpdated="December 11, 2026"
+      lastUpdated="December 12, 2026"
     >
-      <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-amber-950">
+      <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
         <p className="font-semibold">
           {SITE_NAME} provides independent statistical estimates for educational planning only. It
-          is not affiliated with NTA, UPSC, IIMs, SSC, or any official exam conducting body.
+          is not affiliated with NTA, UPSC, IIMs, SSC, Consortium of NLUs, or any official exam
+          conducting body.
         </p>
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-base font-bold text-slate-900">1. Estimated Quantile Ranges</h2>
+        <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
+          1. Estimated Quantile Ranges
+        </h2>
         <p>
           Actual exam ranks depend on the final number of appearing candidates, official answer-key
           revisions, tie-breaker resolution rules, multi-session normalization formulas published by
@@ -38,7 +41,7 @@ export default function DisclaimerPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-base font-bold text-slate-900">
+        <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
           2. Official Results &amp; Counseling Decisions
         </h2>
         <p>
@@ -51,14 +54,16 @@ export default function DisclaimerPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-base font-bold text-slate-900">3. Questions or Corrections</h2>
+        <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
+          3. Questions or Corrections
+        </h2>
         <p>
           Spot an outdated marking scheme or candidate-pool figure? Let us know through the{" "}
-          <Link href="/contact" className="font-semibold text-indigo-700 underline">
+          <Link href="/contact" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
             Contact page
           </Link>{" "}
           or review how the engine works on our{" "}
-          <Link href="/about" className="font-semibold text-indigo-700 underline">
+          <Link href="/about" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
             About page
           </Link>
           .

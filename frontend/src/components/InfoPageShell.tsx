@@ -11,7 +11,7 @@ interface InfoPageShellProps {
 }
 
 const RELATED_LINKS = [
-  { href: "/about", label: "About" },
+  { href: "/about", label: "About Us" },
   { href: "/privacy-policy", label: "Privacy Policy" },
   { href: "/disclaimer", label: "Disclaimer" },
   { href: "/contact", label: "Contact" },
@@ -29,18 +29,18 @@ export function InfoPageShell({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-white hover:text-indigo-700"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#101B33] shadow-2xs transition hover:border-[#3478F6] hover:text-[#3478F6] dark:border-slate-700 dark:bg-[#111C33] dark:text-slate-200"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Rank Predictor
+          Back to ExamRankPredictor
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+        <nav className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
           {RELATED_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full bg-white/80 px-3 py-1 text-slate-600 ring-1 ring-slate-200/80 transition hover:bg-indigo-50 hover:text-indigo-700"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[#5A677D] transition hover:border-[#3478F6] hover:text-[#3478F6] dark:border-slate-700 dark:bg-[#111C33] dark:text-slate-300"
             >
               {item.label}
             </Link>
@@ -48,28 +48,32 @@ export function InfoPageShell({
         </nav>
       </div>
 
-      <article className="relative overflow-hidden rounded-3xl border border-indigo-100/90 bg-white/95 p-6 shadow-sm sm:p-8">
+      <article className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[#3478F6]"
         />
 
-        <header className="border-b border-slate-100 pb-6 pt-1">
-          <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
+        <header className="border-b border-slate-100 pb-6 pt-1 dark:border-slate-800">
+          <span className="inline-flex items-center rounded-full bg-[#3478F6]/10 px-3 py-1 text-xs font-bold text-[#3478F6] dark:bg-[#4F8BFF]/15 dark:text-[#4F8BFF]">
             {badge}
           </span>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-3xl">
             {title}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">{subtitle}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#5A677D] dark:text-slate-300">
+            {subtitle}
+          </p>
           {lastUpdated ? (
-            <p className="mt-2 text-xs font-medium text-slate-400">
+            <p className="mt-2 text-xs font-medium text-[#5A677D] dark:text-slate-400">
               Last updated: {lastUpdated}
             </p>
           ) : null}
         </header>
 
-        <div className="mt-6 space-y-6 text-sm leading-relaxed text-slate-700">{children}</div>
+        <div className="mt-6 space-y-6 text-sm leading-relaxed text-[#202B3C] dark:text-slate-300">
+          {children}
+        </div>
       </article>
     </div>
   );

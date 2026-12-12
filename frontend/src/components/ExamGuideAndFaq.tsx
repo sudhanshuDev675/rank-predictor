@@ -1,109 +1,73 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, HelpCircle, Scale, Sparkles } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowRight,
+  BookOpen,
+  Calculator,
+  ChevronDown,
+  LockOpen,
+  Scale,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+} from "lucide-react";
 
-interface ExamReferenceRow {
-  shortName: string;
-  body: string;
-  maxMarks: string;
-  marking: string;
-  scale: string;
-  accent: string;
-  focus: string;
+import { AdSlot } from "@/components/AdSlot";
+import { RankTrendsAndCutoffs } from "@/components/RankTrendsAndCutoffs";
+import { ADSENSE_SLOT_HOME } from "@/lib/site";
+import type { ExamBlueprintConfig, ExamSummary } from "@/lib/types";
+
+interface ExamGuideAndFaqProps {
+  exams: ExamSummary[];
+  activeBlueprint: ExamBlueprintConfig | null;
+  onSimulateBenchmark?: (examId: string, targetMarks: number) => void;
 }
 
-const EXAM_ROWS: ExamReferenceRow[] = [
+const HOW_IT_WORKS_STEPS = [
   {
-    shortName: "JEE Main",
-    body: "NTA",
-    maxMarks: "300 Marks",
-    marking: "+4 / -1",
-    scale: "Percentile + AIR",
-    accent: "#2563eb",
-    focus: "Physics, Chemistry, Mathematics across multi-day shifts",
+    step: "01",
+    title: "Select your examination",
+    body: "Choose from supported Indian competitive examinations — engineering, medical, management, law, civil services, or government recruitment.",
   },
   {
-    shortName: "NEET UG",
-    body: "NTA",
-    maxMarks: "720 Marks",
-    marking: "+4 / -1",
-    scale: "All-India Rank",
-    accent: "#059669",
-    focus: "Physics, Chemistry, Botany, Zoology single/session pool",
+    step: "02",
+    title: "Enter your marks or relevant details",
+    body: "Use interactive subject sliders, validated numeric inputs, or import your official Digialm/NTA response sheet URL or HTML/CSV export.",
   },
   {
-    shortName: "UPSC Prelims",
-    body: "UPSC",
-    maxMarks: "200 Marks",
-    marking: "+2 / -0.66",
-    scale: "All-India Rank",
-    accent: "#b45309",
-    focus: "GS Paper I merit ranking (History, Polity, Economy, Env, Sci-Tech)",
+    step: "03",
+    title: "Get your estimated rank and percentile",
+    body: "Receive equipercentile shift-normalized scores, P10/P50/P90 rank bounds, category cutoff qualification status, and downloadable PDF/PNG reports.",
+  },
+];
+
+const WHY_CHOOSE_FEATURES = [
+  {
+    icon: Sparkles,
+    title: "Free rank predictions",
+    body: "Full access to quantile intervals, what-if simulators, and PDF/image report exports at zero cost.",
   },
   {
-    shortName: "CUET UG",
-    body: "NTA",
-    maxMarks: "800 Marks",
-    marking: "+5 / -1",
-    scale: "Percentile + AIR",
-    accent: "#0284c7",
-    focus: "Language + 3 Domain subjects composite normalization",
+    icon: Calculator,
+    title: "Multiple exam calculators",
+    body: "One unified platform powered by exam-specific marking rules, weights, shifts, and tie-breaker priorities.",
   },
   {
-    shortName: "CAT",
-    body: "IIM",
-    maxMarks: "198 Marks",
-    marking: "+3 / -1",
-    scale: "Percentile + AIR",
-    accent: "#7c3aed",
-    focus: "VARC, DILR, Quantitative Ability slot-scaled percentiles",
+    icon: ShieldCheck,
+    title: "No registration required",
+    body: "Zero signup walls, zero OTPs, and zero phone-number collection — check scores privately in seconds.",
   },
   {
-    shortName: "SSC CGL",
-    body: "SSC",
-    maxMarks: "200 Marks",
-    marking: "+2 / -0.5",
-    scale: "All-India Rank",
-    accent: "#dc2626",
-    focus: "Tier-I General Intelligence, Awareness, Quant & English",
+    icon: Scale,
+    title: "Transparent methodology",
+    body: "Every estimate displays Best-Case (P10), Expected (P50), and Conservative (P90) uncertainty intervals rather than false guarantees.",
   },
   {
-    shortName: "CLAT UG",
-    body: "Consortium of NLUs",
-    maxMarks: "120 Marks",
-    marking: "+1 / -0.25",
-    scale: "All-India Rank",
-    accent: "#db2777",
-    focus: "English, Current Affairs & GK, Legal, Logical & Quant",
-  },
-  {
-    shortName: "GATE CS",
-    body: "IIT / GATE",
-    maxMarks: "100 Marks",
-    marking: "+2 / -0.66",
-    scale: "All-India Rank",
-    accent: "#4f46e5",
-    focus: "General Aptitude, Engineering Math & Core CS multi-session scaling",
-  },
-  {
-    shortName: "JEE Advanced",
-    body: "IIT (JAB)",
-    maxMarks: "360 Marks",
-    marking: "+4 / -1",
-    scale: "All-India Rank",
-    accent: "#ea580c",
-    focus: "Paper 1 & Paper 2 composite Physics, Chemistry, and Mathematics",
-  },
-  {
-    shortName: "UGC NET",
-    body: "NTA",
-    maxMarks: "300 Marks",
-    marking: "+2 / 0",
-    scale: "Percentile + AIR",
-    accent: "#0d9488",
-    focus: "Paper I Teaching & Research Aptitude + Paper II Subject",
+    icon: Smartphone,
+    title: "Mobile-friendly experience",
+    body: "Touch-ready steppers, clean typography, responsive charts, and fast loading across phones, tablets, and desktops.",
   },
 ];
 
@@ -111,155 +75,213 @@ const FAQ_ITEMS = [
   {
     question: "Do I need to sign up or share my phone number to check my rank?",
     answer:
-      "Never. Rank Predictor is 100% friction-free with zero lead-generation traps — no account signup, no OTP verification, no phone number, and no coaching spam calls.",
+      "Never. ExamRankPredictor is 100% friction-free with zero lead-generation traps — no account signup, no OTP verification, and no phone number required.",
   },
   {
     question: "How does equipercentile shift normalization adjust my raw score?",
     answer:
-      "When an exam conducts multiple sessions (such as JEE Main, CAT, CUET UG, or SSC CGL), harder paper shifts typically produce lower average raw marks. Equipercentile normalization maps your percentile position inside your specific shift onto the baseline score curve—boosting raw scores from harder shifts and scaling down easier high-scoring shifts.",
+      "When an exam conducts multiple sessions (such as JEE Main, CAT, CUET UG, or SSC CGL), tougher shifts naturally have lower raw averages. Equipercentile normalization maps your percentile inside your specific shift onto the baseline score scale.",
   },
   {
-    question: "What do Optimistic (P10), Expected (P50), and Safe (P90) ranks mean?",
+    question: "What do Best-Case (P10), Expected (P50), and Conservative (P90) ranks mean?",
     answer:
-      "Because small answer-key changes, tie-breakers, and dense clustering around popular score bands shift real ranks, our LightGBM quantile engine predicts three calibrated bounds. Expected (P50) represents the median outcome, while P10 and P90 define an 80% confidence range.",
+      "Small answer-key revisions, tie-breaker rules, and dense clustering around score bands affect final official ranks. Our LightGBM quantile models predict three calibrated bounds representing an 80% statistical confidence interval.",
   },
   {
-    question: "Why does the What-If Explorer (+5 / +10 / +20 Marks) help?",
+    question: "How accurate are the response sheet negative-marking calculations?",
     answer:
-      "Near the middle or upper-middle of an exam distribution, adding just 10 marks can jump tens of thousands of ranks, whereas near the top 0.1% tail small score gains shift fewer ranks. The What-If buttons let you inspect that local slope immediately.",
+      "Negative marking (+correct / incorrect / dropped question rules) is computed deterministically from each exam blueprint schema. Always review dropped or revised official keys alongside final exam body notices.",
   },
   {
-    question: "Are category ranks and cutoff tags official?",
+    question: "Are category ranks and cutoff labels official?",
     answer:
-      "No. Category ranks and historical cutoff labels (Likely Qualified, Borderline, Below Historical Cutoff) are statistical estimates derived from configured category population shares and historical reference cutoffs. Always rely on official NTA, UPSC, IIM, or SSC scorecards for counseling.",
+      "No. Category ranks and historical cutoff badges (Likely Qualified, Borderline, Below Historical Cutoff) are statistical estimates derived from blueprint category shares and reference cutoffs. Always rely on official NTA, IIT, UPSC, IIM, or SSC scorecards for counseling.",
   },
   {
-    question: "How can institutions or exam creators request updates or sponsorships?",
+    question: "How can we report an updated exam scheme or cutoff?",
     answer:
-      "Visit our Contact page to report updated candidate pools, revised marking schemes, or inquire about advertising and exam-prep partnerships.",
+      "Use our Contact page or email examrankpredictor@gmail.com with official syllabus/marking notifications to request blueprint updates.",
   },
 ];
 
-export function ExamGuideAndFaq() {
+export function ExamGuideAndFaq({
+  exams,
+  activeBlueprint,
+  onSimulateBenchmark,
+}: ExamGuideAndFaqProps) {
   const [openIndex, setOpenIndex] = useState<number>(0);
 
   return (
-    <section
-      aria-label="Exam Marks vs Rank Guide and FAQ"
-      className="mt-10 space-y-8"
-    >
-      {/* Methodology & Marks-vs-Percentile Reference */}
-      <div className="rounded-3xl border border-indigo-100/90 bg-white/90 p-6 shadow-sm sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+    <div className="mt-10 space-y-10">
+      {/* AdSense Display Container */}
+      <AdSlot slot={ADSENSE_SLOT_HOME} format="horizontal" />
+
+      {/* How It Works */}
+      <section
+        id="how-it-works"
+        aria-label="How ExamRankPredictor works"
+        className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8"
+      >
+        <div className="max-w-2xl">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3478F6]/10 px-3 py-1 text-xs font-bold text-[#3478F6] dark:bg-[#4F8BFF]/15 dark:text-[#4F8BFF]">
+            <LockOpen className="h-3.5 w-3.5" />
+            Simple 3-Step Workflow
+          </span>
+          <h2 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-2xl">
+            How ExamRankPredictor Works
+          </h2>
+          <p className="mt-1 text-sm text-[#5A677D] dark:text-slate-400">
+            From raw subject scores or official response sheets to a clear quantile rank report in seconds.
+          </p>
+        </div>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {HOW_IT_WORKS_STEPS.map((item) => (
+            <div
+              key={item.step}
+              className="rounded-2xl border border-slate-200 bg-[#F5F7FB]/80 p-5 transition hover:border-[#3478F6]/40 hover:bg-white dark:border-slate-800 dark:bg-[#16233F]/75 dark:hover:bg-[#16233F]"
+            >
+              <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#101B33] font-mono text-xs font-extrabold text-white dark:bg-[#3478F6]">
+                {item.step}
+              </div>
+              <h3 className="mt-3 font-display text-base font-bold text-[#101B33] dark:text-white">
+                {item.title}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+                {item.body}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Live API-Backed Previous-Year Benchmarks & Category Cutoffs */}
+      <RankTrendsAndCutoffs
+        exams={exams}
+        activeBlueprint={activeBlueprint}
+        onSimulateBenchmark={onSimulateBenchmark}
+      />
+
+      {/* Why Choose ExamRankPredictor */}
+      <section
+        aria-label="Why choose ExamRankPredictor"
+        className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8"
+      >
+        <div className="max-w-2xl">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#16A36A] dark:bg-emerald-950/50 dark:text-emerald-300">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Built for Indian Students
+          </span>
+          <h2 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-2xl">
+            Why Students Trust ExamRankPredictor
+          </h2>
+        </div>
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {WHY_CHOOSE_FEATURES.map((feat) => {
+            const Icon = feat.icon;
+            return (
+              <div
+                key={feat.title}
+                className="rounded-2xl border border-slate-200 bg-[#F5F7FB]/70 p-4 dark:border-slate-800 dark:bg-[#16233F]/75"
+              >
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3478F6]/10 text-[#3478F6] dark:bg-[#4F8BFF]/20 dark:text-[#4F8BFF]">
+                  <Icon className="h-4 w-4" />
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-[#101B33] dark:text-white">
+                  {feat.title}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+                  {feat.body}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Methodology Explanation */}
+      <section
+        id="methodology"
+        aria-label="Statistical Rank Prediction Methodology"
+        className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5 dark:border-slate-800">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
-              <BookOpen className="h-3.5 w-3.5" />
-              Guide &amp; Reference
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F7FB] px-3 py-1 text-xs font-bold text-[#101B33] ring-1 ring-slate-200 dark:bg-[#16233F] dark:text-slate-200 dark:ring-slate-700">
+              <BookOpen className="h-3.5 w-3.5 text-[#3478F6]" />
+              Prediction Architecture
             </span>
-            <h2 className="mt-2.5 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-              Supported Exams &amp; Shift Normalization Guide
+            <h2 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-2xl">
+              Transparent Shift Normalization &amp; Quantile Modeling
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Compare marking rules across supported competitive exams and learn how raw subject
-              scores map to normalized percentiles and rank confidence ranges.
+            <p className="mt-1 max-w-2xl text-sm text-[#5A677D] dark:text-slate-400">
+              Instead of guessing from a flat total-score lookup table, our FastAPI + LightGBM pipeline models shift difficulty and uncertainty intervals.
             </p>
           </div>
           <Link
             href="/about"
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#101B33] transition hover:border-[#3478F6] hover:text-[#3478F6] dark:border-slate-700 dark:bg-[#16233F] dark:text-white"
           >
-            <Scale className="h-3.5 w-3.5" />
             Read Full Methodology
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {/* Supported Exams Snapshot Grid */}
-        <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {EXAM_ROWS.map((row) => (
-            <div
-              key={row.shortName}
-              className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:bg-white hover:shadow-2xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="rounded-lg px-2.5 py-0.5 text-xs font-extrabold text-white"
-                  style={{ backgroundColor: row.accent }}
-                >
-                  {row.shortName}
-                </span>
-                <span className="text-[11px] font-semibold text-slate-500">{row.body}</span>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">{row.focus}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold text-slate-700 tabular-nums">
-                <span className="rounded-md bg-white px-2 py-0.5 ring-1 ring-slate-200/80">
-                  {row.maxMarks}
-                </span>
-                <span className="rounded-md bg-white px-2 py-0.5 ring-1 ring-slate-200/80">
-                  {row.marking}
-                </span>
-                <span className="rounded-md bg-white px-2 py-0.5 ring-1 ring-slate-200/80">
-                  {row.scale}
-                </span>
-              </div>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB]/80 p-4 dark:border-slate-800 dark:bg-[#16233F]/75">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#3478F6] dark:text-[#4F8BFF]">
+              1. Equipercentile Shift Adjustment
             </div>
-          ))}
-        </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+              Multi-session raw totals are mapped via empirical quantile tables against the baseline difficulty shift, producing fair normalized marks and session Z-scores.
+            </p>
+          </div>
 
-        {/* Plain-English Workflow Summary */}
-        <div className="mt-6 grid gap-3.5 md:grid-cols-3">
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-800">
-              <Sparkles className="h-3.5 w-3.5" />
-              Step 1 · Raw Subject Profile
+          <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB]/80 p-4 dark:border-slate-800 dark:bg-[#16233F]/75">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#16A36A] dark:text-emerald-400">
+              2. Non-Crossing Quantile Regressors
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Weighted subject inputs capture both total marks and tie-breaker strengths across
-              sections instead of relying on a single flat total.
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+              Dedicated LightGBM models trained at <code className="font-mono">q = 0.1, 0.5, 0.9</code> incorporate subject weights and tie-breaker signals to enforce ordered Best, Expected, and Conservative bounds.
             </p>
           </div>
-          <div className="rounded-2xl border border-sky-100 bg-sky-50/50 p-4">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-800">
-              <Scale className="h-3.5 w-3.5" />
-              Step 2 · Equipercentile Shift Adjustment
+
+          <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB]/80 p-4 dark:border-slate-800 dark:bg-[#16233F]/75">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#101B33] dark:text-slate-200">
+              3. Reservation Category Scaling
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Scores are normalized relative to the chosen exam session&apos;s difficulty curve and
-              score spread before computing rank percentiles.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
-              <HelpCircle className="h-3.5 w-3.5" />
-              Step 3 · 80% Rank Interval
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Three quantile models predict Optimistic, Expected, and Safe rank bounds so you see a
-              realistic spread around your target percentile.
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+              Predicted AIR ranges scale monotonically to category rank pools using configured population ratios and historical qualifying percentile cutoffs.
             </p>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Interactive FAQ Accordion */}
-      <div className="rounded-3xl border border-indigo-100/90 bg-white/90 p-6 shadow-sm sm:p-8">
+      {/* FAQ Accordion */}
+      <section
+        id="faq"
+        aria-label="Frequently Asked Questions"
+        className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8"
+      >
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
+            <h2 className="font-display text-xl font-extrabold tracking-tight text-[#101B33] dark:text-white">
               Frequently Asked Questions
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Clear answers about normalization, percentile interpretation, and accuracy bounds.
+            <p className="mt-1 text-sm text-[#5A677D] dark:text-slate-400">
+              Clear answers about normalization, percentile interpretation, and estimate bounds.
             </p>
           </div>
           <Link
             href="/disclaimer"
-            className="text-xs font-bold text-indigo-700 underline hover:text-indigo-800"
+            className="text-xs font-bold text-[#3478F6] hover:underline dark:text-[#4F8BFF]"
           >
-            Read Disclaimer
+            Read Official Disclaimer
           </Link>
         </div>
 
-        <div className="divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-white">
+        <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#0B1221]">
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
@@ -268,17 +290,19 @@ export function ExamGuideAndFaq() {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-slate-50/80 cursor-pointer"
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#F5F7FB]/80 dark:hover:bg-[#16233F]/60 cursor-pointer"
                 >
-                  <span className="text-sm font-bold text-slate-900">{item.question}</span>
+                  <span className="text-sm font-bold text-[#101B33] dark:text-white">
+                    {item.question}
+                  </span>
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-indigo-600" : ""
+                    className={`h-4 w-4 shrink-0 text-[#5A677D] transition-transform duration-200 ${
+                      isOpen ? "rotate-180 text-[#3478F6]" : ""
                     }`}
                   />
                 </button>
                 {isOpen ? (
-                  <div className="px-5 pb-4 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  <div className="px-5 pb-4 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300 sm:text-sm">
                     {item.answer}
                   </div>
                 ) : null}
@@ -286,7 +310,7 @@ export function ExamGuideAndFaq() {
             );
           })}
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

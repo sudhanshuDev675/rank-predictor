@@ -9,72 +9,73 @@ export interface SubjectPalette {
 
 const SUBJECT_PALETTES: SubjectPalette[] = [
   {
-    name: "indigo",
-    hex: "#4f46e5",
-    softHex: "#eef2ff",
-    borderHex: "#c7d2fe",
-    badgeBg: "bg-indigo-100",
-    badgeText: "text-indigo-700",
+    name: "blue",
+    hex: "#3478f6",
+    softHex: "#eff6ff",
+    borderHex: "#bfdbfe",
+    badgeBg: "bg-blue-50 dark:bg-blue-950/60",
+    badgeText: "text-blue-700 dark:text-blue-300",
   },
   {
     name: "emerald",
-    hex: "#059669",
+    hex: "#16a36a",
     softHex: "#ecfdf5",
     borderHex: "#a7f3d0",
-    badgeBg: "bg-emerald-100",
-    badgeText: "text-emerald-700",
+    badgeBg: "bg-emerald-50 dark:bg-emerald-950/60",
+    badgeText: "text-emerald-700 dark:text-emerald-300",
   },
   {
-    name: "violet",
-    hex: "#7c3aed",
-    softHex: "#f5f3ff",
-    borderHex: "#ddd6fe",
-    badgeBg: "bg-violet-100",
-    badgeText: "text-violet-700",
+    name: "navy",
+    hex: "#1e3a8a",
+    softHex: "#eef2ff",
+    borderHex: "#c7d2fe",
+    badgeBg: "bg-indigo-50 dark:bg-indigo-950/60",
+    badgeText: "text-indigo-700 dark:text-indigo-300",
   },
   {
     name: "amber",
     hex: "#d97706",
     softHex: "#fffbeb",
     borderHex: "#fde68a",
-    badgeBg: "bg-amber-100",
-    badgeText: "text-amber-800",
+    badgeBg: "bg-amber-50 dark:bg-amber-950/60",
+    badgeText: "text-amber-800 dark:text-amber-300",
   },
   {
     name: "rose",
     hex: "#e11d48",
     softHex: "#fff1f2",
     borderHex: "#fecdd3",
-    badgeBg: "bg-rose-100",
-    badgeText: "text-rose-700",
+    badgeBg: "bg-rose-50 dark:bg-rose-950/60",
+    badgeText: "text-rose-700 dark:text-rose-300",
   },
   {
     name: "cyan",
     hex: "#0891b2",
     softHex: "#ecfeff",
     borderHex: "#a5f3fc",
-    badgeBg: "bg-cyan-100",
-    badgeText: "text-cyan-700",
+    badgeBg: "bg-cyan-50 dark:bg-cyan-950/60",
+    badgeText: "text-cyan-700 dark:text-cyan-300",
   },
 ];
 
 const EXAM_SECONDARY_ACCENTS: Record<string, string> = {
-  "#2563eb": "#7c3aed", // JEE Blue -> Indigo/Violet
-  "#059669": "#0d9488", // NEET Emerald -> Teal
-  "#b45309": "#e11d48", // UPSC Amber -> Warm Rose/Saffron
-  "#0284c7": "#2563eb", // CUET Sky -> Royal Blue
-  "#7c3aed": "#ec4899", // CAT Violet -> Fuchsia
-  "#dc2626": "#f97316", // SSC Coral -> Orange
-  "#db2777": "#9333ea", // CLAT Rose -> Purple
-  "#4f46e5": "#06b6d4", // GATE Indigo -> Cyan
-  "#ea580c": "#dc2626", // JEE Adv Flame -> Crimson
-  "#0d9488": "#2563eb", // UGC NET Teal -> Royal Blue
+  "#2563eb": "#1d4ed8",
+  "#3478f6": "#1e40af",
+  "#059669": "#047857",
+  "#b45309": "#92400e",
+  "#0284c7": "#1d4ed8",
+  "#7c3aed": "#5b21b6",
+  "#dc2626": "#b91c1c",
+  "#db2777": "#9d174d",
+  "#4f46e5": "#3730a3",
+  "#ea580c": "#c2410c",
+  "#0d9488": "#0f766e",
 };
 
 export function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace("#", "").trim();
   if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
-    return `rgba(79, 70, 229, ${alpha})`;
+    return `rgba(52, 120, 246, ${alpha})`;
   }
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
@@ -84,13 +85,13 @@ export function hexToRgba(hex: string, alpha: number): string {
 
 export function getExamSecondaryAccent(primaryHex: string): string {
   const key = primaryHex.trim().toLowerCase();
-  return EXAM_SECONDARY_ACCENTS[key] ?? "#6366f1";
+  return EXAM_SECONDARY_ACCENTS[key] ?? "#101b33";
 }
 
 export function getExamGradient(primaryHex: string): string {
-  const primary = primaryHex || "#4f46e5";
+  const primary = primaryHex || "#3478f6";
   const secondary = getExamSecondaryAccent(primary);
-  return `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)`;
+  return `linear-gradient(135deg, #101b33 0%, ${secondary} 58%, ${primary} 100%)`;
 }
 
 export function getSubjectPalette(index: number): SubjectPalette {
@@ -109,7 +110,8 @@ export function getShiftDifficultyTone(difficultyIndex: number): DifficultyTone 
     return {
       label: "Tough Shift",
       hint: "Usually gets positive normalization boost",
-      badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+      badgeClass:
+        "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70",
       dotColor: "#e11d48",
     };
   }
@@ -117,7 +119,8 @@ export function getShiftDifficultyTone(difficultyIndex: number): DifficultyTone 
     return {
       label: "Slightly Hard",
       hint: "Mild upward normalization adjustment",
-      badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+      badgeClass:
+        "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70",
       dotColor: "#d97706",
     };
   }
@@ -125,15 +128,17 @@ export function getShiftDifficultyTone(difficultyIndex: number): DifficultyTone 
     return {
       label: "Scoring / Easy",
       hint: "Higher raw marks needed per percentile",
-      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      dotColor: "#059669",
+      badgeClass:
+        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70",
+      dotColor: "#16a36a",
     };
   }
   return {
     label: "Balanced Baseline",
     hint: "Reference difficulty paper",
-    badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
-    dotColor: "#0284c7",
+    badgeClass:
+      "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70",
+    dotColor: "#3478f6",
   };
 }
 
@@ -153,30 +158,30 @@ export function getScoreTier(
 ): ScoreTier {
   if (rawTotal >= profile.top_0_1_percent_marks) {
     return {
-      label: "Top 0.1% Elite League",
-      className: "bg-amber-300/25 text-amber-100 border-amber-200/40",
+      label: "Top 0.1% Bracket",
+      className: "bg-emerald-500/20 text-emerald-200 border-emerald-400/40",
     };
   }
   if (rawTotal >= profile.top_1_percent_marks) {
     return {
-      label: "Top 1% Contender",
-      className: "bg-emerald-300/25 text-emerald-50 border-emerald-200/40",
+      label: "Top 1% Bracket",
+      className: "bg-emerald-400/20 text-emerald-100 border-emerald-300/35",
     };
   }
   if (rawTotal >= profile.top_10_percent_marks) {
     return {
-      label: "Top 10% Strong",
-      className: "bg-sky-300/25 text-sky-50 border-sky-200/40",
+      label: "Top 10% Bracket",
+      className: "bg-blue-400/20 text-blue-100 border-blue-300/35",
     };
   }
   if (rawTotal >= profile.median_marks) {
     return {
       label: "Above Median",
-      className: "bg-white/20 text-white border-white/30",
+      className: "bg-white/15 text-white border-white/25",
     };
   }
   return {
     label: "Building Score",
-    className: "bg-white/15 text-white/90 border-white/25",
+    className: "bg-white/10 text-slate-200 border-white/20",
   };
 }

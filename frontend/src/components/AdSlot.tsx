@@ -42,9 +42,9 @@ export function AdSlot({ slot, format = "auto", className = "" }: AdSlotProps) {
   return (
     <aside
       aria-label="Advertisement"
-      className={`my-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white/75 p-3 text-center ${className}`}
+      className={`no-print my-6 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-center dark:border-slate-800 dark:bg-[#111C33] ${className}`}
     >
-      <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+      <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#5A677D] dark:text-slate-400">
         Sponsored
       </div>
       <div className="min-h-[100px]">

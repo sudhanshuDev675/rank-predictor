@@ -9,12 +9,14 @@ export const contentType = "image/png";
 
 export default function OpenGraphImage() {
   const exams = [
-    { name: "JEE Main", accent: "#2563eb" },
-    { name: "NEET UG", accent: "#059669" },
-    { name: "UPSC Prelims", accent: "#b45309" },
+    { name: "JEE Main", accent: "#3478f6" },
+    { name: "NEET UG", accent: "#16a36a" },
+    { name: "UPSC Prelims", accent: "#d97706" },
+    { name: "GATE CS", accent: "#6366f1" },
+    { name: "CAT", accent: "#8b5cf6" },
     { name: "CUET UG", accent: "#0284c7" },
-    { name: "CAT", accent: "#7c3aed" },
-    { name: "SSC CGL", accent: "#dc2626" },
+    { name: "CLAT UG", accent: "#db2777" },
+    { name: "SSC CGL", accent: "#ef4444" },
   ];
 
   return new ImageResponse(
@@ -26,62 +28,64 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#0f172a",
-          color: "#f8fafc",
+          backgroundColor: "#101b33",
+          color: "#ffffff",
           padding: "56px 64px",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <div
+              style={{
+                width: "54px",
+                height: "54px",
+                borderRadius: "14px",
+                backgroundColor: "#18284a",
+                display: "flex",
+                alignItems: "flex-end",
+                justifyContent: "center",
+                gap: "6px",
+                padding: "11px",
+                border: "1px solid #2a3e6b",
+              }}
+            >
+              <div style={{ width: "8px", height: "16px", backgroundColor: "#60a5fa", borderRadius: "3px" }} />
+              <div style={{ width: "8px", height: "24px", backgroundColor: "#3478f6", borderRadius: "3px" }} />
+              <div style={{ width: "8px", height: "32px", backgroundColor: "#16a36a", borderRadius: "3px" }} />
+            </div>
+            <div style={{ fontSize: "30px", fontWeight: 800, letterSpacing: "-0.02em" }}>
+              ExamRankPredictor
+            </div>
+          </div>
           <div
             style={{
-              width: "52px",
-              height: "52px",
-              borderRadius: "14px",
-              backgroundColor: "#1e293b",
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "center",
-              gap: "6px",
-              padding: "10px",
-              border: "1px solid #334155",
-            }}
-          >
-            <div style={{ width: "8px", height: "16px", backgroundColor: "#60a5fa", borderRadius: "3px" }} />
-            <div style={{ width: "8px", height: "24px", backgroundColor: "#34d399", borderRadius: "3px" }} />
-            <div style={{ width: "8px", height: "32px", backgroundColor: "#a78bfa", borderRadius: "3px" }} />
-          </div>
-          <div style={{ fontSize: "28px", fontWeight: 700, letterSpacing: "-0.02em" }}>
-            Rank Predictor
-          </div>
-          <div
-            style={{
-              fontSize: "18px",
-              color: "#cbd5e1",
-              backgroundColor: "#1e293b",
-              padding: "6px 14px",
+              fontSize: "17px",
+              color: "#86efac",
+              backgroundColor: "rgba(22, 163, 106, 0.16)",
+              padding: "8px 18px",
               borderRadius: "999px",
-              border: "1px solid #334155",
+              border: "1px solid rgba(22, 163, 106, 0.45)",
+              fontWeight: 700,
             }}
           >
-            Quantile LightGBM • Shift Normalization
+            Free · No Signup Required
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
           <div
             style={{
-              fontSize: "54px",
+              fontSize: "52px",
               fontWeight: 800,
               lineHeight: 1.12,
               letterSpacing: "-0.03em",
             }}
           >
-            Dynamic Exam Rank &amp; Percentile Engine
+            Your Exam Score. Your Future. Your Rank.
           </div>
-          <div style={{ fontSize: "24px", color: "#94a3b8", lineHeight: 1.4 }}>
-            Estimate P10 / P50 / P90 All-India &amp; Category Ranks with equipercentile shift
-            normalization.
+          <div style={{ fontSize: "24px", color: "#cbd5e1", lineHeight: 1.4 }}>
+            Predict P10 / P50 / P90 All-India &amp; Category Ranks with equipercentile shift normalization.
           </div>
         </div>
 
@@ -93,11 +97,11 @@ export default function OpenGraphImage() {
                 display: "flex",
                 alignItems: "center",
                 gap: "10px",
-                backgroundColor: "#1e293b",
-                border: "1px solid #334155",
+                backgroundColor: "#18284a",
+                border: "1px solid #2a3e6b",
                 borderRadius: "12px",
                 padding: "10px 18px",
-                fontSize: "20px",
+                fontSize: "19px",
                 fontWeight: 600,
               }}
             >

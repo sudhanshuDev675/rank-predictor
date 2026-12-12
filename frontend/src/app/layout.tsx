@@ -2,9 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Script from "next/script";
 
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-700.css";
+import "@fontsource/manrope/latin-600.css";
+import "@fontsource/manrope/latin-700.css";
+import "@fontsource/manrope/latin-800.css";
+
+import { BrandLogo } from "@/components/BrandLogo";
 import { Navbar } from "@/components/Navbar";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import {
   ADSENSE_CLIENT,
+  CONTACT_EMAIL,
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
   SITE_NAME,
@@ -72,8 +83,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="flex min-h-screen flex-col text-slate-900">
+    <html lang="en" suppressHydrationWarning>
+      <body className="flex min-h-screen flex-col text-[#202B3C] dark:text-slate-100">
         {ADSENSE_CLIENT ? (
           <Script
             id="google-adsense-script"
@@ -83,43 +94,73 @@ export default function RootLayout({
             crossOrigin="anonymous"
           />
         ) : null}
-        <Navbar />
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-          {children}
-        </main>
-        <footer className="border-t border-indigo-100/80 bg-white/75 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <div className="space-y-1">
-              <div className="font-semibold text-slate-700">
-                {SITE_NAME} · Statistical Exam Rank &amp; Percentile Estimator
+
+        <ThemeProvider>
+          <Navbar />
+
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            {children}
+          </main>
+
+          <footer className="no-print border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0B1221]">
+            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+              <div className="grid gap-6 md:grid-cols-12 md:items-center">
+                <div className="space-y-2 md:col-span-7">
+                  <BrandLogo compact />
+                  <p className="max-w-xl text-xs leading-relaxed text-[#5A677D] dark:text-slate-400">
+                    Independent statistical exam rank &amp; percentile prediction platform reporting
+                    Best-Case (P10), Expected (P50), and Conservative (P90) estimates. Not affiliated
+                    with official exam conducting bodies.
+                  </p>
+                  {CONTACT_EMAIL ? (
+                    <p className="text-xs text-[#5A677D] dark:text-slate-400">
+                      Support:{" "}
+                      <a
+                        href={`mailto:${CONTACT_EMAIL}`}
+                        className="font-semibold text-[#3478F6] hover:underline dark:text-[#4F8BFF]"
+                      >
+                        {CONTACT_EMAIL}
+                      </a>
+                    </p>
+                  ) : null}
+                </div>
+
+                <nav
+                  aria-label="Footer navigation"
+                  className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#5A677D] dark:text-slate-300 md:col-span-5 md:justify-end"
+                >
+                  <Link href="/" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
+                    Home
+                  </Link>
+                  <Link href="/#exams" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
+                    All Exams
+                  </Link>
+                  <Link href="/about" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
+                    About Us
+                  </Link>
+                  <Link
+                    href="/privacy-policy"
+                    className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                  >
+                    Privacy Policy
+                  </Link>
+                  <Link
+                    href="/disclaimer"
+                    className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                  >
+                    Disclaimer
+                  </Link>
+                  <Link
+                    href="/contact"
+                    className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                  >
+                    Contact
+                  </Link>
+                </nav>
               </div>
-              <p>
-                Estimates cover Optimistic (P10), Expected (P50), and Safe (P90) bounds and are not
-                affiliated with official exam bodies.
-              </p>
             </div>
-            <nav
-              aria-label="Footer navigation"
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold text-slate-600"
-            >
-              <Link href="/" className="transition hover:text-indigo-700">
-                Predictor
-              </Link>
-              <Link href="/about" className="transition hover:text-indigo-700">
-                About
-              </Link>
-              <Link href="/privacy-policy" className="transition hover:text-indigo-700">
-                Privacy Policy
-              </Link>
-              <Link href="/disclaimer" className="transition hover:text-indigo-700">
-                Disclaimer
-              </Link>
-              <Link href="/contact" className="transition hover:text-indigo-700">
-                Contact
-              </Link>
-            </nav>
-          </div>
-        </footer>
+          </footer>
+        </ThemeProvider>
       </body>
     </html>
   );

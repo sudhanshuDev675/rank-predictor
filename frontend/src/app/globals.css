@@ -1,31 +1,66 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #f6f8ff;
-  --foreground: #0f172a;
+  --font-inter: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  --font-manrope: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --bg-canvas: #f5f7fb;
+  --bg-card: #ffffff;
+  --bg-subtle: #eef2f9;
+  --border-subtle: #e2e8f0;
+  --brand-navy: #101b33;
+  --brand-blue: #3478f6;
+  --brand-success: #16a36a;
+  --text-primary: #202b3c;
+  --text-secondary: #5a677d;
+}
+
+html.dark {
+  --bg-canvas: #0b1221;
+  --bg-card: #111c33;
+  --bg-subtle: #16233f;
+  --border-subtle: #243454;
+  --brand-navy: #0e172c;
+  --brand-blue: #4f8bff;
+  --brand-success: #22c55e;
+  --text-primary: #e8eef8;
+  --text-secondary: #98a7c2;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
-  background-color: var(--background);
-  background-image:
-    radial-gradient(at 8% 4%, rgba(99, 102, 241, 0.14) 0px, transparent 42%),
-    radial-gradient(at 92% 6%, rgba(14, 165, 233, 0.13) 0px, transparent 40%),
-    radial-gradient(at 52% 96%, rgba(236, 72, 153, 0.08) 0px, transparent 45%);
-  background-attachment: fixed;
-  color: var(--foreground);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom vibrant range slider */
+/* Precision SaaS Range Slider */
 input[type="range"].rp-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 10px;
+  height: 8px;
   border-radius: 9999px;
   outline: none;
 }
@@ -33,29 +68,30 @@ input[type="range"].rp-slider {
 input[type="range"].rp-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 3.5px solid var(--slider-color, #4f46e5);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+  border: 3px solid var(--slider-color, #3478f6);
+  box-shadow: 0 2px 8px rgba(16, 27, 51, 0.2);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 input[type="range"].rp-slider::-webkit-slider-thumb:hover,
 input[type="range"].rp-slider:focus-visible::-webkit-slider-thumb {
-  transform: scale(1.14);
-  box-shadow: 0 0 0 5px var(--slider-ring, rgba(79, 70, 229, 0.2)), 0 4px 10px rgba(15, 23, 42, 0.22);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 5px var(--slider-ring, rgba(52, 120, 246, 0.2)),
+    0 4px 10px rgba(16, 27, 51, 0.2);
 }
 
 input[type="range"].rp-slider::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 3.5px solid var(--slider-color, #4f46e5);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+  border: 3px solid var(--slider-color, #3478f6);
+  box-shadow: 0 2px 8px rgba(16, 27, 51, 0.2);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -63,7 +99,7 @@ input[type="range"].rp-slider::-moz-range-thumb {
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -72,14 +108,45 @@ input[type="range"].rp-slider::-moz-range-thumb {
 }
 
 .animate-fade-slide-up {
-  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fadeSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .animate-fade-slide-up {
     animation: none;
   }
   input[type="range"].rp-slider::-webkit-slider-thumb {
     transition: none;
+  }
+}
+
+/* Clean PDF Print Report Styling */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #101b33 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-header {
+    display: block !important;
+  }
+
+  .print-result-root {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
   }
 }

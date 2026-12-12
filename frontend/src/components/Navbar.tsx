@@ -3,15 +3,33 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Lock, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
+import {
+  Lock,
+  Menu,
+  Moon,
+  ShieldCheck,
+  Sun,
+  X,
+} from "lucide-react";
 
+import { BrandLogo } from "@/components/BrandLogo";
+import { useTheme } from "@/components/ThemeProvider";
 import { ADMIN_AUTH_EVENT, fetchAdminAuthStatus } from "@/lib/api";
+
+const NAV_LINKS = [
+  { href: "/", label: "Home" },
+  { href: "/#exams", label: "All Exams" },
+  { href: "/#how-it-works", label: "How It Works" },
+  { href: "/#methodology", label: "Methodology" },
+  { href: "/about", label: "About Us" },
+];
 
 export function Navbar() {
   const pathname = usePathname();
-  const isPredictor = pathname === "/";
   const isAdmin = pathname.startsWith("/admin");
+  const { theme, mounted, toggleTheme } = useTheme();
   const [adminUnlocked, setAdminUnlocked] = useState<boolean>(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -32,69 +50,134 @@ export function Navbar() {
     };
   }, [pathname]);
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
   return (
-    <header className="sticky top-0 z-30 border-b border-indigo-100/80 bg-white/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="group flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white shadow-md shadow-indigo-500/25 transition-transform group-hover:scale-105">
-            <BarChart3 className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-bold tracking-tight text-slate-900">
-                Rank Predictor
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-indigo-50 to-fuchsia-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-200/70">
-                <Sparkles className="h-3 w-3 text-fuchsia-600" />
-                Live AI
-              </span>
-              <span className="hidden items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/80 md:inline-flex">
-                <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                No Signup Needed
-              </span>
-            </div>
-            <p className="hidden text-xs text-slate-500 sm:block">
-              Instant shift-normalized rank &amp; percentile calculator
-            </p>
-          </div>
+    <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl dark:border-slate-800 dark:bg-[#0B1221]/90">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link
+          href="/"
+          aria-label="ExamRankPredictor Home"
+          className="shrink-0 transition-opacity hover:opacity-95"
+        >
+          <BrandLogo />
         </Link>
 
-        <nav className="flex items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1">
-          <Link
-            href="/"
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition-all ${
-              isPredictor
-                ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25"
-                : "text-slate-600 hover:bg-white/70 hover:text-slate-900"
-            }`}
+        {/* Desktop Primary Navigation */}
+        <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 md:flex lg:gap-1">
+          {NAV_LINKS.map((item) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : item.href === "/about"
+                ? pathname === "/about"
+                : false;
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={`whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
+                  active
+                    ? "bg-[#EEF2F9] text-[#101B33] dark:bg-[#16233F] dark:text-white"
+                    : "text-[#5A677D] hover:bg-slate-100/80 hover:text-[#101B33] dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Utility Controls */}
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#16A36A] dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-300 xl:inline-flex">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Free · No Signup
+          </span>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              mounted && theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            title={mounted && theme === "dark" ? "Light mode" : "Dark mode"}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#202B3C] transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <BarChart3 className="h-4 w-4" />
-            <span>Predictor</span>
-          </Link>
+            {mounted && theme === "dark" ? (
+              <Sun className="h-4 w-4 text-amber-400" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+
           <Link
             href="/admin"
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition-all ${
+            title="Admin Exam Manager"
+            className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:inline-flex ${
               isAdmin
-                ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25"
-                : "text-slate-600 hover:bg-white/70 hover:text-slate-900"
+                ? "border-[#3478F6] bg-[#3478F6] text-white shadow-xs"
+                : "border-slate-200 bg-white text-[#5A677D] hover:border-slate-300 hover:text-[#101B33] dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <SlidersHorizontal className="h-4 w-4" />
-            <span>Exam Manager</span>
             {adminUnlocked ? (
-              <ShieldCheck
-                className={`h-3.5 w-3.5 ${isAdmin ? "text-emerald-200" : "text-emerald-600"}`}
-                aria-label="Admin unlocked"
-              />
+              <ShieldCheck className={`h-3.5 w-3.5 ${isAdmin ? "text-white" : "text-[#16A36A]"}`} />
             ) : (
-              <Lock
-                className={`h-3.5 w-3.5 ${isAdmin ? "text-white/80" : "text-slate-400"}`}
-                aria-label="Admin locked"
-              />
+              <Lock className={`h-3.5 w-3.5 ${isAdmin ? "text-white" : "text-slate-400"}`} />
             )}
+            <span>Admin</span>
           </Link>
-        </nav>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileMenuOpen}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#202B3C] transition hover:bg-slate-50 dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-200 md:hidden cursor-pointer"
+          >
+            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen ? (
+        <div className="border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#0B1221] md:hidden">
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            {NAV_LINKS.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#202B3C] transition hover:bg-[#F5F7FB] dark:text-slate-200 dark:hover:bg-[#16233F]"
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link
+              href="/contact"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#202B3C] transition hover:bg-[#F5F7FB] dark:text-slate-200 dark:hover:bg-[#16233F]"
+            >
+              Contact
+            </Link>
+            <Link
+              href="/admin"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mt-1 flex items-center justify-between rounded-xl border border-slate-200 bg-[#F5F7FB] px-3.5 py-2.5 text-sm font-semibold text-[#101B33] dark:border-slate-700 dark:bg-[#16233F] dark:text-white"
+            >
+              <span>Exam Manager (Admin)</span>
+              {adminUnlocked ? (
+                <ShieldCheck className="h-4 w-4 text-[#16A36A]" />
+              ) : (
+                <Lock className="h-4 w-4 text-slate-400" />
+              )}
+            </Link>
+          </nav>
+        </div>
+      ) : null}
     </header>
   );
 }
