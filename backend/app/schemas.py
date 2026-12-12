@@ -101,3 +101,62 @@ class DeleteExamResponse(BaseModel):
     exam_id: str
     deleted_config: bool
     deleted_model: bool
+
+
+class ResponseSheetRequest(BaseModel):
+    response_url: str | None = Field(default=None, max_length=2048)
+    answer_key_url: str | None = Field(default=None, max_length=2048)
+    response_text: str | None = Field(default=None, max_length=6_000_000)
+    answer_key_text: str | None = Field(default=None, max_length=2_000_000)
+    filename: str | None = Field(default=None, max_length=255)
+    shift_id: str | None = None
+    category_id: str | None = None
+
+
+class SectionAccuracy(BaseModel):
+    subject_id: str
+    label: str
+    total_questions: int
+    attempted: int
+    correct: int
+    incorrect: int
+    unattempted: int
+    dropped: int
+    positive_marks: float
+    negative_marks_deducted: float
+    net_marks: float
+    clamped_marks: float
+    accuracy_pct: float
+
+
+class EvaluatedQuestionPreview(BaseModel):
+    question_id: str
+    subject_id: str
+    chosen: str
+    correct: str
+    outcome: Literal["correct", "incorrect", "unattempted", "dropped", "ungraded"]
+    marks: float
+
+
+class ResponseAnalysisSummary(BaseModel):
+    exam_id: str
+    detected_format: str
+    shift_auto_detected: bool
+    resolved_shift_id: str
+    total_questions: int
+    attempted: int
+    correct: int
+    incorrect: int
+    unattempted: int
+    dropped: int
+    overall_accuracy_pct: float
+    positive_marks: float
+    negative_marks_deducted: float
+    raw_net_marks: float
+    section_breakdown: list[SectionAccuracy]
+    question_preview: list[EvaluatedQuestionPreview]
+
+
+class ResponseSheetPredictionResponse(BaseModel):
+    response_analysis: ResponseAnalysisSummary
+    prediction: PredictResponse

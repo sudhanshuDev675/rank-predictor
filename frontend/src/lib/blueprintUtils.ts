@@ -51,6 +51,32 @@ export function adjustSubjectScoresByDelta(
   return next;
 }
 
+export function generateSampleResponseSheetCsv(blueprint: ExamBlueprintConfig): string {
+  const pos = Math.max(blueprint.scoring.correct_marks, 0.5);
+  const options = ["A", "B", "C", "D"];
+  const lines = ["question_id,section,chosen,correct"];
+  let qNum = 1;
+
+  for (let sIdx = 0; sIdx < blueprint.subjects.length; sIdx += 1) {
+    const subj = blueprint.subjects[sIdx];
+    const approxQuestions = Math.max(4, Math.min(25, Math.round(subj.max_marks / pos)));
+    for (let i = 0; i < approxQuestions; i += 1) {
+      const keyOpt = options[(qNum + sIdx) % options.length];
+      let chosenOpt = keyOpt;
+      // Realistic accuracy mix (~72-80% correct, ~15% wrong, ~10% skipped)
+      if ((i + sIdx) % 9 === 7) {
+        chosenOpt = "--";
+      } else if ((i + sIdx) % 6 === 4) {
+        chosenOpt = options[(options.indexOf(keyOpt) + 1) % options.length];
+      }
+      const safeSection = `"${subj.label.replace(/"/g, '""')}"`;
+      lines.push(`Q${qNum},${safeSection},${chosenOpt},${keyOpt}`);
+      qNum += 1;
+    }
+  }
+  return lines.join("\n");
+}
+
 export function validateBlueprintInvariants(bp: ExamBlueprintConfig): string[] {
   const errors: string[] = [];
 

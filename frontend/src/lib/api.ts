@@ -4,6 +4,8 @@ import type {
   ExamSummary,
   PredictRequest,
   PredictResponse,
+  ResponseSheetPredictionResponse,
+  ResponseSheetRequest,
   TrainResponse,
 } from "./types";
 
@@ -80,6 +82,21 @@ export function predictExamRank(
     body: JSON.stringify(body),
     signal,
   });
+}
+
+export function predictFromResponseSheet(
+  examId: string,
+  body: ResponseSheetRequest,
+  signal?: AbortSignal
+): Promise<ResponseSheetPredictionResponse> {
+  return requestJson<ResponseSheetPredictionResponse>(
+    `/api/predict/${encodeURIComponent(examId)}/from-response`,
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal,
+    }
+  );
 }
 
 export function fetchAdminAuthStatus(): Promise<AdminAuthStatus> {

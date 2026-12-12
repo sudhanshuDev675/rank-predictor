@@ -17,6 +17,7 @@ import {
 
 import { DynamicSubjectInputs } from "@/components/DynamicSubjectInputs";
 import { PredictionResultCard } from "@/components/PredictionResultCard";
+import { ResponseSheetImporter } from "@/components/ResponseSheetImporter";
 import {
   ADMIN_AUTH_EVENT,
   ApiError,
@@ -36,7 +37,14 @@ import {
   getShiftDifficultyTone,
   hexToRgba,
 } from "@/lib/themeUtils";
-import type { ExamBlueprintConfig, ExamSummary, PredictResponse, RankScale } from "@/lib/types";
+import type {
+  ExamBlueprintConfig,
+  ExamSummary,
+  PredictResponse,
+  RankScale,
+  ResponseAnalysisSummary,
+  ResponseSheetPredictionResponse,
+} from "@/lib/types";
 
 type ScaleFilter = "ALL" | RankScale;
 
@@ -55,6 +63,7 @@ export function PredictorWorkbench() {
 
   const [liveMode, setLiveMode] = useState<boolean>(true);
   const [result, setResult] = useState<PredictResponse | null>(null);
+  const [responseAnalysis, setResponseAnalysis] = useState<ResponseAnalysisSummary | null>(null);
   const [loadingExams, setLoadingExams] = useState<boolean>(true);
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
   const [predicting, setPredicting] = useState<boolean>(false);
@@ -62,6 +71,7 @@ export function PredictorWorkbench() {
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
   const activeRequestAbortRef = useRef<AbortController | null>(null);
+  const skipNextAutoPredictRef = useRef<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -117,6 +127,7 @@ export function PredictorWorkbench() {
     setLoadingDetail(true);
     setErrorMsg(null);
     setResult(null);
+    setResponseAnalysis(null);
 
     fetchExamDetail(selectedExamId)
       .then((detail) => {
@@ -192,6 +203,10 @@ export function PredictorWorkbench() {
     if (!liveMode || loadingDetail || !blueprint || !modelReady || !shiftId || !categoryId) {
       return;
     }
+    if (skipNextAutoPredictRef.current) {
+      skipNextAutoPredictRef.current = false;
+      return;
+    }
 
     const delayMs = result && result.exam_id === blueprint.exam_id ? 220 : 60;
     const timer = window.setTimeout(() => {
@@ -232,6 +247,19 @@ export function PredictorWorkbench() {
     });
     return map;
   }, [blueprint]);
+
+  const handleParsedResponse = useCallback((res: ResponseSheetPredictionResponse) => {
+    const nextScores: Record<string, number> = {};
+    for (const sec of res.response_analysis.section_breakdown) {
+      nextScores[sec.subject_id] = sec.clamped_marks;
+    }
+    skipNextAutoPredictRef.current = true;
+    activeRequestAbortRef.current?.abort();
+    setResponseAnalysis(res.response_analysis);
+    setScores(nextScores);
+    setShiftId(res.response_analysis.resolved_shift_id);
+    setResult(res.prediction);
+  }, []);
 
   if (loadingExams) {
     return (
@@ -536,6 +564,18 @@ export function PredictorWorkbench() {
                   ) : null}
                 </div>
               ) : null}
+
+              <ResponseSheetImporter
+                blueprint={blueprint}
+                shiftId={shiftId}
+                categoryId={categoryId}
+                modelReady={modelReady}
+                subjectIndexMap={subjectIndexMap}
+                analysis={responseAnalysis}
+                normalizedMarks={result?.shift_analysis.normalized_marks ?? null}
+                onClearAnalysis={() => setResponseAnalysis(null)}
+                onResultApplied={handleParsedResponse}
+              />
 
               <DynamicSubjectInputs
                 blueprint={blueprint}

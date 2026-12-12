@@ -168,3 +168,62 @@ export interface TrainResponse {
   trained_at: string | null;
   metrics: Record<string, number>;
 }
+
+export interface ResponseSheetRequest {
+  response_url?: string;
+  answer_key_url?: string;
+  response_text?: string;
+  answer_key_text?: string;
+  filename?: string;
+  shift_id?: string;
+  category_id?: string;
+}
+
+export interface SectionAccuracy {
+  subject_id: string;
+  label: string;
+  total_questions: number;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  unattempted: number;
+  dropped: number;
+  positive_marks: number;
+  negative_marks_deducted: number;
+  net_marks: number;
+  clamped_marks: number;
+  accuracy_pct: number;
+}
+
+export interface EvaluatedQuestionPreview {
+  question_id: string;
+  subject_id: string;
+  chosen: string;
+  correct: string;
+  outcome: "correct" | "incorrect" | "unattempted" | "dropped" | "ungraded";
+  marks: number;
+}
+
+export interface ResponseAnalysisSummary {
+  exam_id: string;
+  detected_format: string;
+  shift_auto_detected: boolean;
+  resolved_shift_id: string;
+  total_questions: number;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  unattempted: number;
+  dropped: number;
+  overall_accuracy_pct: number;
+  positive_marks: number;
+  negative_marks_deducted: number;
+  raw_net_marks: number;
+  section_breakdown: SectionAccuracy[];
+  question_preview: EvaluatedQuestionPreview[];
+}
+
+export interface ResponseSheetPredictionResponse {
+  response_analysis: ResponseAnalysisSummary;
+  prediction: PredictResponse;
+}
