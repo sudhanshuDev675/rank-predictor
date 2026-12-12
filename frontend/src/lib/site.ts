@@ -2,7 +2,7 @@ const rawProductionUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "https://rank-predictor-umber.vercel.app");
+    : "https://examrankpredictor.in");
 
 export const SITE_URL = rawProductionUrl.replace(/\/$/, "");
 
