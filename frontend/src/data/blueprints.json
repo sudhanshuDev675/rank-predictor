@@ -1,0 +1,1738 @@
+[
+  {
+    "exam_id": "cat",
+    "display_name": "CAT (Common Admission Test — IIM MBA)",
+    "short_name": "CAT",
+    "conducting_body": "IIM",
+    "academic_year": 2026,
+    "total_candidates": 330000,
+    "description": "National management entrance examination scored out of 198 across VARC, DILR, and QA with 3-slot difficulty scaling and percentile-first ranking.",
+    "theme_accent": "#7c3aed",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 198,
+      "min_possible_marks": -66,
+      "correct_marks": 3,
+      "incorrect_marks": -1,
+      "rank_scale": "PERCENTILE_FIRST"
+    },
+    "subjects": [
+      {
+        "id": "varc",
+        "label": "VARC (Verbal Ability & RC)",
+        "max_marks": 72,
+        "min_marks": -24,
+        "weight": 0.3636,
+        "difficulty_sensitivity": 1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "dilr",
+        "label": "DILR (Data Interpretation & LR)",
+        "max_marks": 60,
+        "min_marks": -20,
+        "weight": 0.303,
+        "difficulty_sensitivity": 1.25,
+        "tie_breaker_priority": 1
+      },
+      {
+        "id": "qa",
+        "label": "QA (Quantitative Ability)",
+        "max_marks": 66,
+        "min_marks": -22,
+        "weight": 0.3334,
+        "difficulty_sensitivity": 1.15,
+        "tie_breaker_priority": 3
+      }
+    ],
+    "shifts": [
+      {
+        "id": "slot_1",
+        "label": "Slot 1 (Morning) — Moderate (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.34
+      },
+      {
+        "id": "slot_2",
+        "label": "Slot 2 (Afternoon) — Higher Scoring",
+        "difficulty_index": -0.35,
+        "mean_shift_offset": 5.5,
+        "std_scale": 1.04,
+        "candidate_share": 0.33
+      },
+      {
+        "id": "slot_3",
+        "label": "Slot 3 (Evening) — Tough Quant & DILR",
+        "difficulty_index": 0.55,
+        "mean_shift_offset": -7.5,
+        "std_scale": 0.94,
+        "candidate_share": 0.33
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General",
+        "population_share": 0.56,
+        "cutoff_percentile": 95,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "EWS",
+        "population_share": 0.09,
+        "cutoff_percentile": 85,
+        "rank_ratio_multiplier": 0.14
+      },
+      {
+        "id": "NC_OBC",
+        "label": "NC-OBC",
+        "population_share": 0.24,
+        "cutoff_percentile": 83,
+        "rank_ratio_multiplier": 0.28
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.07,
+        "cutoff_percentile": 65,
+        "rank_ratio_multiplier": 0.08
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.03,
+        "cutoff_percentile": 55,
+        "rank_ratio_multiplier": 0.035
+      },
+      {
+        "id": "PWD",
+        "label": "PwD",
+        "population_share": 0.01,
+        "cutoff_percentile": 50,
+        "rank_ratio_multiplier": 0.01
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "skewed_normal",
+      "top_0_1_percent_marks": 115,
+      "top_1_percent_marks": 84,
+      "top_10_percent_marks": 49,
+      "median_marks": 18,
+      "noise_std_marks": 2.6
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "clat_ug",
+    "display_name": "CLAT UG (Law Entrance — NLU Admission)",
+    "short_name": "CLAT UG",
+    "conducting_body": "Consortium of NLUs",
+    "academic_year": 2026,
+    "total_candidates": 73000,
+    "description": "Common Law Admission Test (UG) scored out of 120 across 5 passage-based sections (+1 / -0.25) for National Law University admissions.",
+    "theme_accent": "#db2777",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 120,
+      "min_possible_marks": -30,
+      "correct_marks": 1,
+      "incorrect_marks": -0.25,
+      "rank_scale": "AIR"
+    },
+    "subjects": [
+      {
+        "id": "english_language",
+        "label": "English Language",
+        "max_marks": 24,
+        "min_marks": -6,
+        "weight": 0.2,
+        "difficulty_sensitivity": 0.95,
+        "tie_breaker_priority": 4
+      },
+      {
+        "id": "current_affairs_gk",
+        "label": "Current Affairs & GK",
+        "max_marks": 30,
+        "min_marks": -7.5,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.1,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "legal_reasoning",
+        "label": "Legal Reasoning",
+        "max_marks": 30,
+        "min_marks": -7.5,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.05,
+        "tie_breaker_priority": 1
+      },
+      {
+        "id": "logical_reasoning",
+        "label": "Logical Reasoning",
+        "max_marks": 24,
+        "min_marks": -6,
+        "weight": 0.2,
+        "difficulty_sensitivity": 1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "quantitative_techniques",
+        "label": "Quantitative Techniques",
+        "max_marks": 12,
+        "min_marks": -3,
+        "weight": 0.1,
+        "difficulty_sensitivity": 1.2,
+        "tie_breaker_priority": 5
+      }
+    ],
+    "shifts": [
+      {
+        "id": "clat_standard",
+        "label": "Standard CLAT Paper (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.6
+      },
+      {
+        "id": "clat_tough",
+        "label": "Lengthy / Tough Comprehension Paper",
+        "difficulty_index": 0.55,
+        "mean_shift_offset": -7.5,
+        "std_scale": 0.94,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "clat_high_scoring",
+        "label": "High-Scoring Moderate Paper Variant",
+        "difficulty_index": -0.4,
+        "mean_shift_offset": 6.5,
+        "std_scale": 1.05,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.5,
+        "cutoff_percentile": 94,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "EWS",
+        "population_share": 0.09,
+        "cutoff_percentile": 89.5,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.24,
+        "cutoff_percentile": 86,
+        "rank_ratio_multiplier": 0.28
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.12,
+        "cutoff_percentile": 72,
+        "rank_ratio_multiplier": 0.14
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.05,
+        "cutoff_percentile": 62,
+        "rank_ratio_multiplier": 0.06
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "skewed_normal",
+      "top_0_1_percent_marks": 105,
+      "top_1_percent_marks": 95,
+      "top_10_percent_marks": 79,
+      "median_marks": 56,
+      "noise_std_marks": 2.2
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "cuet_ug",
+    "display_name": "CUET UG (4-Paper 800-Mark Composite)",
+    "short_name": "CUET UG",
+    "conducting_body": "NTA",
+    "academic_year": 2026,
+    "total_candidates": 1350000,
+    "description": "Common University Entrance Test UG composite estimator across Language and three Domain papers (+5 / -1 marking) with multi-slot equipercentile normalization.",
+    "theme_accent": "#0284c7",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 800,
+      "min_possible_marks": -160,
+      "correct_marks": 5,
+      "incorrect_marks": -1,
+      "rank_scale": "PERCENTILE_FIRST"
+    },
+    "subjects": [
+      {
+        "id": "language",
+        "label": "Language Paper",
+        "max_marks": 200,
+        "min_marks": -40,
+        "weight": 0.25,
+        "difficulty_sensitivity": 0.85,
+        "tie_breaker_priority": 4
+      },
+      {
+        "id": "domain_1",
+        "label": "Domain Subject 1",
+        "max_marks": 200,
+        "min_marks": -40,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.05,
+        "tie_breaker_priority": 1
+      },
+      {
+        "id": "domain_2",
+        "label": "Domain Subject 2",
+        "max_marks": 200,
+        "min_marks": -40,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.05,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "domain_3",
+        "label": "Domain Subject 3",
+        "max_marks": 200,
+        "min_marks": -40,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.05,
+        "tie_breaker_priority": 3
+      }
+    ],
+    "shifts": [
+      {
+        "id": "slot_easy",
+        "label": "Morning Slot — Easy (High Scoring)",
+        "difficulty_index": -0.65,
+        "mean_shift_offset": 32,
+        "std_scale": 1.04,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "slot_moderate",
+        "label": "Afternoon Slot — Moderate (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.35
+      },
+      {
+        "id": "slot_hard_1",
+        "label": "Morning Slot — Challenging",
+        "difficulty_index": 0.45,
+        "mean_shift_offset": -24,
+        "std_scale": 0.96,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "slot_hard_2",
+        "label": "Evening Slot — Tough Normalization",
+        "difficulty_index": 0.8,
+        "mean_shift_offset": -42,
+        "std_scale": 0.91,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.38,
+        "cutoff_percentile": 94,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "EWS",
+        "population_share": 0.1,
+        "cutoff_percentile": 88,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.35,
+        "cutoff_percentile": 85,
+        "rank_ratio_multiplier": 0.35
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.11,
+        "cutoff_percentile": 72,
+        "rank_ratio_multiplier": 0.1
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.05,
+        "cutoff_percentile": 62,
+        "rank_ratio_multiplier": 0.045
+      },
+      {
+        "id": "PWD",
+        "label": "PwBD",
+        "population_share": 0.01,
+        "cutoff_percentile": 40,
+        "rank_ratio_multiplier": 0.01
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "power_tail",
+      "top_0_1_percent_marks": 778,
+      "top_1_percent_marks": 728,
+      "top_10_percent_marks": 595,
+      "median_marks": 345,
+      "noise_std_marks": 7.5
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "gate_cs",
+    "display_name": "GATE CS (Computer Science & IT)",
+    "short_name": "GATE CS",
+    "conducting_body": "IIT / GATE",
+    "academic_year": 2026,
+    "total_candidates": 211000,
+    "description": "Graduate Aptitude Test in Engineering (CS) 100-mark multi-session rank predictor covering General Aptitude, Engineering Math, and Core CS.",
+    "theme_accent": "#4f46e5",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 100,
+      "min_possible_marks": -33,
+      "correct_marks": 2,
+      "incorrect_marks": -0.66,
+      "rank_scale": "AIR"
+    },
+    "subjects": [
+      {
+        "id": "general_aptitude",
+        "label": "General Aptitude",
+        "max_marks": 15,
+        "min_marks": -5,
+        "weight": 0.15,
+        "difficulty_sensitivity": 0.85,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "engineering_math",
+        "label": "Engineering & Discrete Math",
+        "max_marks": 13,
+        "min_marks": -4,
+        "weight": 0.13,
+        "difficulty_sensitivity": 1.1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "core_cs",
+        "label": "Core CS Subjects",
+        "max_marks": 72,
+        "min_marks": -24,
+        "weight": 0.72,
+        "difficulty_sensitivity": 1.15,
+        "tie_breaker_priority": 1
+      }
+    ],
+    "shifts": [
+      {
+        "id": "set_1_baseline",
+        "label": "Session 1 — Balanced Difficulty (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.5
+      },
+      {
+        "id": "set_2_challenging",
+        "label": "Session 2 — Challenging Core CS",
+        "difficulty_index": 0.5,
+        "mean_shift_offset": -5,
+        "std_scale": 0.94,
+        "candidate_share": 0.3
+      },
+      {
+        "id": "set_2_scoring",
+        "label": "Session Variant — Scoring Paper",
+        "difficulty_index": -0.35,
+        "mean_shift_offset": 4.2,
+        "std_scale": 1.04,
+        "candidate_share": 0.2
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.45,
+        "cutoff_percentile": 84.5,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "EWS",
+        "population_share": 0.1,
+        "cutoff_percentile": 79,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.28,
+        "cutoff_percentile": 78,
+        "rank_ratio_multiplier": 0.31
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.12,
+        "cutoff_percentile": 58,
+        "rank_ratio_multiplier": 0.14
+      },
+      {
+        "id": "ST",
+        "label": "ST / PwD",
+        "population_share": 0.05,
+        "cutoff_percentile": 52,
+        "rank_ratio_multiplier": 0.06
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "power_tail",
+      "top_0_1_percent_marks": 78,
+      "top_1_percent_marks": 58,
+      "top_10_percent_marks": 36,
+      "median_marks": 19,
+      "noise_std_marks": 2.1
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "gate_ece",
+    "display_name": "GATE ECE (Electronics & Communication)",
+    "short_name": "GATE ECE",
+    "conducting_body": "IIT / GATE",
+    "academic_year": 2026,
+    "total_candidates": 96000,
+    "description": "Graduate Aptitude Test in Engineering (ECE) 100-mark rank predictor covering General Aptitude, Engineering Mathematics, and Core ECE subjects.",
+    "theme_accent": "#0284c7",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 100,
+      "min_possible_marks": -33,
+      "correct_marks": 2,
+      "incorrect_marks": -0.66,
+      "rank_scale": "AIR"
+    },
+    "subjects": [
+      {
+        "id": "general_aptitude",
+        "label": "General Aptitude",
+        "max_marks": 15,
+        "min_marks": -5,
+        "weight": 0.15,
+        "difficulty_sensitivity": 0.85,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "engineering_math",
+        "label": "Engineering Mathematics",
+        "max_marks": 13,
+        "min_marks": -4,
+        "weight": 0.13,
+        "difficulty_sensitivity": 1.1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "core_ece",
+        "label": "Core ECE (Networks, Signals, Analog & Comm)",
+        "max_marks": 72,
+        "min_marks": -24,
+        "weight": 0.72,
+        "difficulty_sensitivity": 1.15,
+        "tie_breaker_priority": 1
+      }
+    ],
+    "shifts": [
+      {
+        "id": "ec_baseline",
+        "label": "Main Session — Balanced Difficulty (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.6
+      },
+      {
+        "id": "ec_tough",
+        "label": "Paper Variant — Challenging Analog & EMFT",
+        "difficulty_index": 0.55,
+        "mean_shift_offset": -5.2,
+        "std_scale": 0.94,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "ec_scoring",
+        "label": "Paper Variant — Moderate Scoring Paper",
+        "difficulty_index": -0.35,
+        "mean_shift_offset": 4,
+        "std_scale": 1.04,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.45,
+        "cutoff_percentile": 83.5,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "EWS",
+        "population_share": 0.1,
+        "cutoff_percentile": 78.5,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.28,
+        "cutoff_percentile": 78,
+        "rank_ratio_multiplier": 0.31
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.12,
+        "cutoff_percentile": 57.5,
+        "rank_ratio_multiplier": 0.14
+      },
+      {
+        "id": "ST",
+        "label": "ST / PwD",
+        "population_share": 0.05,
+        "cutoff_percentile": 51.5,
+        "rank_ratio_multiplier": 0.06
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "power_tail",
+      "top_0_1_percent_marks": 72,
+      "top_1_percent_marks": 56,
+      "top_10_percent_marks": 34,
+      "median_marks": 16,
+      "noise_std_marks": 2
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "gate_ee",
+    "display_name": "GATE EE (Electrical Engineering)",
+    "short_name": "GATE EE",
+    "conducting_body": "IIT / GATE",
+    "academic_year": 2026,
+    "total_candidates": 66000,
+    "description": "Graduate Aptitude Test in Engineering (EE) 100-mark rank predictor covering General Aptitude, Engineering Mathematics, and Core Electrical subjects.",
+    "theme_accent": "#2563eb",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 100,
+      "min_possible_marks": -33,
+      "correct_marks": 2,
+      "incorrect_marks": -0.66,
+      "rank_scale": "AIR"
+    },
+    "subjects": [
+      {
+        "id": "general_aptitude",
+        "label": "General Aptitude",
+        "max_marks": 15,
+        "min_marks": -5,
+        "weight": 0.15,
+        "difficulty_sensitivity": 0.85,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "engineering_math",
+        "label": "Engineering Mathematics",
+        "max_marks": 13,
+        "min_marks": -4,
+        "weight": 0.13,
+        "difficulty_sensitivity": 1.1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "core_ee",
+        "label": "Core EE (Machines, Power Sys & Control)",
+        "max_marks": 72,
+        "min_marks": -24,
+        "weight": 0.72,
+        "difficulty_sensitivity": 1.15,
+        "tie_breaker_priority": 1
+      }
+    ],
+    "shifts": [
+      {
+        "id": "ee_baseline",
+        "label": "Main Session — Balanced Difficulty (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.6
+      },
+      {
+        "id": "ee_tough",
+        "label": "Paper Variant — Challenging Power & Machines",
+        "difficulty_index": 0.55,
+        "mean_shift_offset": -5.4,
+        "std_scale": 0.94,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "ee_scoring",
+        "label": "Paper Variant — Moderate Scoring Paper",
+        "difficulty_index": -0.35,
+        "mean_shift_offset": 4.2,
+        "std_scale": 1.04,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.45,
+        "cutoff_percentile": 84.5,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "EWS",
+        "population_share": 0.1,
+        "cutoff_percentile": 79.5,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.28,
+        "cutoff_percentile": 78.5,
+        "rank_ratio_multiplier": 0.31
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.12,
+        "cutoff_percentile": 58.5,
+        "rank_ratio_multiplier": 0.14
+      },
+      {
+        "id": "ST",
+        "label": "ST / PwD",
+        "population_share": 0.05,
+        "cutoff_percentile": 52.5,
+        "rank_ratio_multiplier": 0.06
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "power_tail",
+      "top_0_1_percent_marks": 76,
+      "top_1_percent_marks": 63,
+      "top_10_percent_marks": 40,
+      "median_marks": 17,
+      "noise_std_marks": 2
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "jee_adv",
+    "display_name": "JEE Advanced (IIT Admission — Paper 1 & 2)",
+    "short_name": "JEE Advanced",
+    "conducting_body": "IIT (JAB)",
+    "academic_year": 2026,
+    "total_candidates": 185000,
+    "description": "IIT Joint Entrance Examination Advanced 360-mark composite AIR & category rank estimator across Paper 1 and Paper 2 Physics, Chemistry, and Mathematics.",
+    "theme_accent": "#ea580c",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 360,
+      "min_possible_marks": -60,
+      "correct_marks": 4,
+      "incorrect_marks": -1,
+      "rank_scale": "AIR"
+    },
+    "subjects": [
+      {
+        "id": "physics",
+        "label": "Physics (Paper 1 + 2)",
+        "max_marks": 120,
+        "min_marks": -20,
+        "weight": 0.3333,
+        "difficulty_sensitivity": 1.1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "chemistry",
+        "label": "Chemistry (Paper 1 + 2)",
+        "max_marks": 120,
+        "min_marks": -20,
+        "weight": 0.3333,
+        "difficulty_sensitivity": 0.95,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "mathematics",
+        "label": "Mathematics (Paper 1 + 2)",
+        "max_marks": 120,
+        "min_marks": -20,
+        "weight": 0.3334,
+        "difficulty_sensitivity": 1.25,
+        "tie_breaker_priority": 1
+      }
+    ],
+    "shifts": [
+      {
+        "id": "adv_standard",
+        "label": "Moderate-to-Difficult IIT Paper (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.6
+      },
+      {
+        "id": "adv_tough",
+        "label": "High-Difficulty Analytical Paper Variant",
+        "difficulty_index": 0.65,
+        "mean_shift_offset": -22,
+        "std_scale": 0.92,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "adv_scoring",
+        "label": "High-Scoring Paper Variant",
+        "difficulty_index": -0.45,
+        "mean_shift_offset": 18,
+        "std_scale": 1.06,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "CRL",
+        "label": "General / CRL",
+        "population_share": 0.41,
+        "cutoff_percentile": 72,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "GEN-EWS",
+        "population_share": 0.11,
+        "cutoff_percentile": 65,
+        "rank_ratio_multiplier": 0.15
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.3,
+        "cutoff_percentile": 63,
+        "rank_ratio_multiplier": 0.33
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.12,
+        "cutoff_percentile": 40,
+        "rank_ratio_multiplier": 0.14
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.06,
+        "cutoff_percentile": 35,
+        "rank_ratio_multiplier": 0.07
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "power_tail",
+      "top_0_1_percent_marks": 272,
+      "top_1_percent_marks": 198,
+      "top_10_percent_marks": 118,
+      "median_marks": 68,
+      "noise_std_marks": 4.8
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "jee_main",
+    "display_name": "JEE Main (Paper 1 — B.E./B.Tech)",
+    "short_name": "JEE Main",
+    "conducting_body": "NTA",
+    "academic_year": 2026,
+    "total_candidates": 1420000,
+    "description": "National engineering entrance exam featuring 300-mark multi-shift testing across Physics, Chemistry, and Mathematics with NTA equipercentile normalization.",
+    "theme_accent": "#2563eb",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 300,
+      "min_possible_marks": -75,
+      "correct_marks": 4,
+      "incorrect_marks": -1,
+      "rank_scale": "PERCENTILE_FIRST"
+    },
+    "subjects": [
+      {
+        "id": "physics",
+        "label": "Physics",
+        "max_marks": 100,
+        "min_marks": -25,
+        "weight": 0.3333,
+        "difficulty_sensitivity": 1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "chemistry",
+        "label": "Chemistry",
+        "max_marks": 100,
+        "min_marks": -25,
+        "weight": 0.3333,
+        "difficulty_sensitivity": 0.85,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "mathematics",
+        "label": "Mathematics",
+        "max_marks": 100,
+        "min_marks": -25,
+        "weight": 0.3334,
+        "difficulty_sensitivity": 1.2,
+        "tie_breaker_priority": 1
+      }
+    ],
+    "shifts": [
+      {
+        "id": "shift_easy_1",
+        "label": "Session Shift — Easy (High Scoring)",
+        "difficulty_index": -0.75,
+        "mean_shift_offset": 18,
+        "std_scale": 1.06,
+        "candidate_share": 0.2
+      },
+      {
+        "id": "shift_easy_2",
+        "label": "Session Shift — Slightly Easy",
+        "difficulty_index": -0.35,
+        "mean_shift_offset": 8.5,
+        "std_scale": 1.03,
+        "candidate_share": 0.2
+      },
+      {
+        "id": "shift_moderate",
+        "label": "Session Shift — Moderate (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "shift_hard_1",
+        "label": "Session Shift — Challenging",
+        "difficulty_index": 0.45,
+        "mean_shift_offset": -10.5,
+        "std_scale": 0.95,
+        "candidate_share": 0.2
+      },
+      {
+        "id": "shift_hard_2",
+        "label": "Session Shift — Tough (Low Scoring)",
+        "difficulty_index": 0.85,
+        "mean_shift_offset": -20,
+        "std_scale": 0.9,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.36,
+        "cutoff_percentile": 93.2,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "General-EWS",
+        "population_share": 0.11,
+        "cutoff_percentile": 81.3,
+        "rank_ratio_multiplier": 0.15
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.36,
+        "cutoff_percentile": 79.7,
+        "rank_ratio_multiplier": 0.34
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.11,
+        "cutoff_percentile": 60.1,
+        "rank_ratio_multiplier": 0.09
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.05,
+        "cutoff_percentile": 46.9,
+        "rank_ratio_multiplier": 0.038
+      },
+      {
+        "id": "PWD",
+        "label": "PwD",
+        "population_share": 0.01,
+        "cutoff_percentile": 0.05,
+        "rank_ratio_multiplier": 0.01
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "power_tail",
+      "top_0_1_percent_marks": 256,
+      "top_1_percent_marks": 196,
+      "top_10_percent_marks": 118,
+      "median_marks": 52,
+      "noise_std_marks": 3.8
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "neet_ug",
+    "display_name": "NEET UG (Medical & Dental Entrance)",
+    "short_name": "NEET UG",
+    "conducting_body": "NTA",
+    "academic_year": 2026,
+    "total_candidates": 2350000,
+    "description": "Single-tier national medical entrance test scored out of 720 across Physics, Chemistry, Botany, and Zoology with biology-first tie-breaking.",
+    "theme_accent": "#059669",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 720,
+      "min_possible_marks": -180,
+      "correct_marks": 4,
+      "incorrect_marks": -1,
+      "rank_scale": "AIR"
+    },
+    "subjects": [
+      {
+        "id": "physics",
+        "label": "Physics",
+        "max_marks": 180,
+        "min_marks": -45,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.2,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "chemistry",
+        "label": "Chemistry",
+        "max_marks": 180,
+        "min_marks": -45,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "botany",
+        "label": "Botany",
+        "max_marks": 180,
+        "min_marks": -45,
+        "weight": 0.25,
+        "difficulty_sensitivity": 0.85,
+        "tie_breaker_priority": 1
+      },
+      {
+        "id": "zoology",
+        "label": "Zoology",
+        "max_marks": 180,
+        "min_marks": -45,
+        "weight": 0.25,
+        "difficulty_sensitivity": 0.85,
+        "tie_breaker_priority": 1
+      }
+    ],
+    "shifts": [
+      {
+        "id": "single_standard",
+        "label": "Main Paper — Standard Difficulty (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.7
+      },
+      {
+        "id": "paper_tough",
+        "label": "Main Paper — Tough Physics/Chem Variant",
+        "difficulty_index": 0.55,
+        "mean_shift_offset": -24,
+        "std_scale": 0.94,
+        "candidate_share": 0.15
+      },
+      {
+        "id": "paper_easy",
+        "label": "Main Paper — High-Scoring Variant",
+        "difficulty_index": -0.55,
+        "mean_shift_offset": 26,
+        "std_scale": 1.05,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.3,
+        "cutoff_percentile": 50,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "General-EWS",
+        "population_share": 0.1,
+        "cutoff_percentile": 50,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.41,
+        "cutoff_percentile": 40,
+        "rank_ratio_multiplier": 0.42
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.13,
+        "cutoff_percentile": 40,
+        "rank_ratio_multiplier": 0.11
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.05,
+        "cutoff_percentile": 40,
+        "rank_ratio_multiplier": 0.042
+      },
+      {
+        "id": "PWD",
+        "label": "PwD",
+        "population_share": 0.01,
+        "cutoff_percentile": 45,
+        "rank_ratio_multiplier": 0.01
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "skewed_normal",
+      "top_0_1_percent_marks": 696,
+      "top_1_percent_marks": 650,
+      "top_10_percent_marks": 470,
+      "median_marks": 164,
+      "noise_std_marks": 5.5
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "ssc_cgl",
+    "display_name": "SSC CGL (Tier-I Combined Graduate Level)",
+    "short_name": "SSC CGL",
+    "conducting_body": "SSC",
+    "academic_year": 2026,
+    "total_candidates": 1800000,
+    "description": "Staff Selection Commission Combined Graduate Level Tier-I examination out of 200 marks across Reasoning, General Awareness, Quantitative Aptitude, and English with multi-shift normalization.",
+    "theme_accent": "#dc2626",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 200,
+      "min_possible_marks": -50,
+      "correct_marks": 2,
+      "incorrect_marks": -0.5,
+      "rank_scale": "AIR"
+    },
+    "subjects": [
+      {
+        "id": "reasoning",
+        "label": "General Intelligence & Reasoning",
+        "max_marks": 50,
+        "min_marks": -12.5,
+        "weight": 0.25,
+        "difficulty_sensitivity": 0.9,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "general_awareness",
+        "label": "General Awareness",
+        "max_marks": 50,
+        "min_marks": -12.5,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.2,
+        "tie_breaker_priority": 4
+      },
+      {
+        "id": "quant_aptitude",
+        "label": "Quantitative Aptitude",
+        "max_marks": 50,
+        "min_marks": -12.5,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.15,
+        "tie_breaker_priority": 1
+      },
+      {
+        "id": "english",
+        "label": "English Comprehension",
+        "max_marks": 50,
+        "min_marks": -12.5,
+        "weight": 0.25,
+        "difficulty_sensitivity": 0.85,
+        "tie_breaker_priority": 2
+      }
+    ],
+    "shifts": [
+      {
+        "id": "shift_easy",
+        "label": "Morning Shift — Easy (High Raw Average)",
+        "difficulty_index": -0.75,
+        "mean_shift_offset": 13.5,
+        "std_scale": 1.03,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "shift_moderate",
+        "label": "Afternoon Shift — Moderate (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.35
+      },
+      {
+        "id": "shift_hard_1",
+        "label": "Morning Shift — Hard Quant & GA",
+        "difficulty_index": 0.55,
+        "mean_shift_offset": -9.5,
+        "std_scale": 0.95,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "shift_hard_2",
+        "label": "Evening Shift — Toughest Normalization",
+        "difficulty_index": 0.95,
+        "mean_shift_offset": -17,
+        "std_scale": 0.91,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "UR",
+        "label": "UR (General)",
+        "population_share": 0.35,
+        "cutoff_percentile": 92.5,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "EWS",
+        "label": "EWS",
+        "population_share": 0.1,
+        "cutoff_percentile": 89,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "OBC",
+        "label": "OBC",
+        "population_share": 0.37,
+        "cutoff_percentile": 90,
+        "rank_ratio_multiplier": 0.37
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.12,
+        "cutoff_percentile": 81.5,
+        "rank_ratio_multiplier": 0.12
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.05,
+        "cutoff_percentile": 74,
+        "rank_ratio_multiplier": 0.05
+      },
+      {
+        "id": "ESM_PWD",
+        "label": "ESM / PwBD",
+        "population_share": 0.01,
+        "cutoff_percentile": 45,
+        "rank_ratio_multiplier": 0.012
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "bimodal_competitive",
+      "top_0_1_percent_marks": 184,
+      "top_1_percent_marks": 168,
+      "top_10_percent_marks": 142,
+      "median_marks": 84,
+      "noise_std_marks": 2.8
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "ugc_net",
+    "display_name": "UGC NET (JRF & Assistant Professor)",
+    "short_name": "UGC NET",
+    "conducting_body": "NTA",
+    "academic_year": 2026,
+    "total_candidates": 900000,
+    "description": "University Grants Commission National Eligibility Test (300 marks, zero negative marking) with multi-shift equipercentile normalization for JRF and Assistant Professor cutoffs.",
+    "theme_accent": "#0d9488",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 300,
+      "min_possible_marks": 0,
+      "correct_marks": 2,
+      "incorrect_marks": 0,
+      "rank_scale": "PERCENTILE_FIRST"
+    },
+    "subjects": [
+      {
+        "id": "paper_1",
+        "label": "Paper I (Teaching & Research)",
+        "max_marks": 100,
+        "min_marks": 0,
+        "weight": 0.3333,
+        "difficulty_sensitivity": 1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "paper_2",
+        "label": "Paper II (Core Subject)",
+        "max_marks": 200,
+        "min_marks": 0,
+        "weight": 0.6667,
+        "difficulty_sensitivity": 1.1,
+        "tie_breaker_priority": 1
+      }
+    ],
+    "shifts": [
+      {
+        "id": "shift_balanced",
+        "label": "Shift 1 — Balanced Difficulty (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.45
+      },
+      {
+        "id": "shift_tough",
+        "label": "Shift 2 — Tough Conceptual Shift",
+        "difficulty_index": 0.5,
+        "mean_shift_offset": -11,
+        "std_scale": 0.95,
+        "candidate_share": 0.35
+      },
+      {
+        "id": "shift_easy",
+        "label": "Shift 3 — Moderate Scoring Shift",
+        "difficulty_index": -0.35,
+        "mean_shift_offset": 8.5,
+        "std_scale": 1.04,
+        "candidate_share": 0.2
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.38,
+        "cutoff_percentile": 94,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "EWS",
+        "population_share": 0.1,
+        "cutoff_percentile": 88,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.33,
+        "cutoff_percentile": 86,
+        "rank_ratio_multiplier": 0.34
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.13,
+        "cutoff_percentile": 75,
+        "rank_ratio_multiplier": 0.14
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.06,
+        "cutoff_percentile": 70,
+        "rank_ratio_multiplier": 0.07
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "skewed_normal",
+      "top_0_1_percent_marks": 242,
+      "top_1_percent_marks": 214,
+      "top_10_percent_marks": 180,
+      "median_marks": 132,
+      "noise_std_marks": 3.8
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  },
+  {
+    "exam_id": "upsc_prelims",
+    "display_name": "UPSC CSE Prelims (GS Paper I Merit)",
+    "short_name": "UPSC Prelims",
+    "conducting_body": "UPSC",
+    "academic_year": 2026,
+    "total_candidates": 650000,
+    "description": "Civil Services Preliminary Examination General Studies Paper I merit rank & Mains qualification estimator across five core syllabus domains (assumes CSAT 33% qualifying cleared).",
+    "theme_accent": "#b45309",
+    "is_active": true,
+    "scoring": {
+      "total_max_marks": 200,
+      "min_possible_marks": -66,
+      "correct_marks": 2,
+      "incorrect_marks": -0.66,
+      "rank_scale": "AIR"
+    },
+    "subjects": [
+      {
+        "id": "polity_governance",
+        "label": "Polity & Governance",
+        "max_marks": 40,
+        "min_marks": -13,
+        "weight": 0.2,
+        "difficulty_sensitivity": 0.9,
+        "tie_breaker_priority": 1
+      },
+      {
+        "id": "economy_current",
+        "label": "Economy & Current Affairs",
+        "max_marks": 50,
+        "min_marks": -17,
+        "weight": 0.25,
+        "difficulty_sensitivity": 1.1,
+        "tie_breaker_priority": 2
+      },
+      {
+        "id": "history_culture",
+        "label": "History, Art & Culture",
+        "max_marks": 40,
+        "min_marks": -13,
+        "weight": 0.2,
+        "difficulty_sensitivity": 1.15,
+        "tie_breaker_priority": 4
+      },
+      {
+        "id": "geography_env",
+        "label": "Geography & Environment",
+        "max_marks": 44,
+        "min_marks": -15,
+        "weight": 0.22,
+        "difficulty_sensitivity": 1,
+        "tie_breaker_priority": 3
+      },
+      {
+        "id": "science_tech",
+        "label": "Science & Technology",
+        "max_marks": 26,
+        "min_marks": -8,
+        "weight": 0.13,
+        "difficulty_sensitivity": 1.05,
+        "tie_breaker_priority": 5
+      }
+    ],
+    "shifts": [
+      {
+        "id": "gs1_standard",
+        "label": "GS Paper I — Standard UPSC Difficulty (Baseline)",
+        "difficulty_index": 0,
+        "mean_shift_offset": 0,
+        "std_scale": 1,
+        "candidate_share": 0.6
+      },
+      {
+        "id": "gs1_tough",
+        "label": "GS Paper I — Tough Elimination-Pattern Paper",
+        "difficulty_index": 0.7,
+        "mean_shift_offset": -11,
+        "std_scale": 0.92,
+        "candidate_share": 0.25
+      },
+      {
+        "id": "gs1_moderate_easy",
+        "label": "GS Paper I — Higher-Scoring Paper Variant",
+        "difficulty_index": -0.45,
+        "mean_shift_offset": 8.5,
+        "std_scale": 1.05,
+        "candidate_share": 0.15
+      }
+    ],
+    "categories": [
+      {
+        "id": "GEN",
+        "label": "General (UR)",
+        "population_share": 0.34,
+        "cutoff_percentile": 97.8,
+        "rank_ratio_multiplier": 1
+      },
+      {
+        "id": "GEN_EWS",
+        "label": "EWS",
+        "population_share": 0.1,
+        "cutoff_percentile": 96.5,
+        "rank_ratio_multiplier": 0.14
+      },
+      {
+        "id": "OBC_NCL",
+        "label": "OBC-NCL",
+        "population_share": 0.35,
+        "cutoff_percentile": 97,
+        "rank_ratio_multiplier": 0.34
+      },
+      {
+        "id": "SC",
+        "label": "SC",
+        "population_share": 0.14,
+        "cutoff_percentile": 94,
+        "rank_ratio_multiplier": 0.13
+      },
+      {
+        "id": "ST",
+        "label": "ST",
+        "population_share": 0.06,
+        "cutoff_percentile": 92.5,
+        "rank_ratio_multiplier": 0.055
+      },
+      {
+        "id": "PWD",
+        "label": "PwBD",
+        "population_share": 0.01,
+        "cutoff_percentile": 80,
+        "rank_ratio_multiplier": 0.01
+      }
+    ],
+    "distribution_profile": {
+      "score_curve": "skewed_normal",
+      "top_0_1_percent_marks": 128,
+      "top_1_percent_marks": 104,
+      "top_10_percent_marks": 79,
+      "median_marks": 52,
+      "noise_std_marks": 3.2
+    },
+    "training_config": {
+      "synthetic_samples": 35000,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "random_seed": 42,
+      "lgbm_params": {
+        "n_estimators": 260,
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_child_samples": 30
+      }
+    }
+  }
+]

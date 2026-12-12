@@ -46,9 +46,11 @@ import {
   savePredictionToHistory,
   type PredictionHistoryItem,
 } from "@/lib/historyStorage";
+import { examIdToSlug } from "@/lib/examCatalog";
 import { getShiftDifficultyTone } from "@/lib/themeUtils";
 import type {
   ExamBlueprintConfig,
+  ExamDetailResponse,
   ExamSummary,
   PredictResponse,
   RankScale,
@@ -66,20 +68,76 @@ interface PendingDeepLink {
   scores?: Record<string, number>;
 }
 
-export function PredictorWorkbench() {
-  const [exams, setExams] = useState<ExamSummary[]>([]);
-  const [selectedExamId, setSelectedExamId] = useState<string>("");
-  const [heroExamId, setHeroExamId] = useState<string>("");
+interface PredictorWorkbenchProps {
+  initialExams?: ExamSummary[];
+  initialDetail?: ExamDetailResponse | null;
+  lockedExamId?: string;
+  hideGuideAndFaq?: boolean;
+}
+
+function resolveDefaultInputs(
+  bp: ExamBlueprintConfig,
+  deepLink: PendingDeepLink | null,
+  pendingTarget: { examId: string; targetMarks: number } | null
+) {
+  let nextScores: Record<string, number>;
+  if (pendingTarget && pendingTarget.examId === bp.exam_id) {
+    nextScores = allocateSubjectScoresForTarget(bp, pendingTarget.targetMarks);
+  } else if (deepLink && deepLink.examId === bp.exam_id && deepLink.scores) {
+    nextScores = allocateSubjectScoresForTarget(bp, bp.distribution_profile.top_10_percent_marks);
+    for (const subj of bp.subjects) {
+      const incoming = deepLink.scores[subj.id];
+      if (Number.isFinite(incoming)) {
+        nextScores[subj.id] = Math.min(subj.max_marks, Math.max(subj.min_marks, incoming));
+      }
+    }
+  } else {
+    nextScores = allocateSubjectScoresForTarget(bp, bp.distribution_profile.top_10_percent_marks);
+  }
+
+  const defaultShift =
+    (deepLink &&
+      deepLink.examId === bp.exam_id &&
+      bp.shifts.find((s) => s.id === deepLink.shiftId)) ||
+    bp.shifts.find((s) => Math.abs(s.difficulty_index) < 0.05) ||
+    bp.shifts[0];
+
+  const defaultCat =
+    (deepLink &&
+      deepLink.examId === bp.exam_id &&
+      bp.categories.find((c) => c.id === deepLink.categoryId)) ||
+    bp.categories[0];
+
+  return {
+    nextScores,
+    nextShiftId: defaultShift?.id ?? "",
+    nextCategoryId: defaultCat?.id ?? "",
+  };
+}
+
+export function PredictorWorkbench({
+  initialExams = [],
+  initialDetail = null,
+  lockedExamId,
+  hideGuideAndFaq = false,
+}: PredictorWorkbenchProps) {
+  const initialBp = initialDetail?.blueprint ?? null;
+  const initialSelectionId = lockedExamId || initialBp?.exam_id || initialExams[0]?.exam_id || "";
+  const seededDefaults = initialBp ? resolveDefaultInputs(initialBp, null, null) : null;
+
+  const [exams, setExams] = useState<ExamSummary[]>(initialExams);
+  const [selectedExamId, setSelectedExamId] = useState<string>(initialSelectionId);
+  const [heroExamId, setHeroExamId] = useState<string>(initialSelectionId);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [scaleFilter, setScaleFilter] = useState<ScaleFilter>("ALL");
 
-  const [blueprint, setBlueprint] = useState<ExamBlueprintConfig | null>(null);
-  const [modelReady, setModelReady] = useState<boolean>(false);
+  const [blueprint, setBlueprint] = useState<ExamBlueprintConfig | null>(initialBp);
+  const [modelReady, setModelReady] = useState<boolean>(initialDetail?.model_ready ?? false);
 
   const [inputMode, setInputMode] = useState<InputMode>("manual");
-  const [scores, setScores] = useState<Record<string, number>>({});
-  const [shiftId, setShiftId] = useState<string>("");
-  const [categoryId, setCategoryId] = useState<string>("");
+  const [scores, setScores] = useState<Record<string, number>>(seededDefaults?.nextScores ?? {});
+  const [shiftId, setShiftId] = useState<string>(seededDefaults?.nextShiftId ?? "");
+  const [categoryId, setCategoryId] = useState<string>(seededDefaults?.nextCategoryId ?? "");
   const [hasInputErrors, setHasInputErrors] = useState<boolean>(false);
 
   const [liveMode, setLiveMode] = useState<boolean>(true);
@@ -87,7 +145,7 @@ export function PredictorWorkbench() {
   const [responseAnalysis, setResponseAnalysis] = useState<ResponseAnalysisSummary | null>(null);
   const [history, setHistory] = useState<PredictionHistoryItem[]>([]);
 
-  const [loadingExams, setLoadingExams] = useState<boolean>(true);
+  const [loadingExams, setLoadingExams] = useState<boolean>(initialExams.length === 0);
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
   const [predicting, setPredicting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -149,50 +207,58 @@ export function PredictorWorkbench() {
     };
   }, []);
 
-  const loadExams = useCallback(async () => {
-    setLoadingExams(true);
-    setErrorMsg(null);
-    try {
-      const list = await fetchActiveExams();
-      setExams(list);
-      if (list.length > 0) {
-        const deepId = pendingDeepLinkRef.current?.examId;
-        const matchedDeep = deepId ? list.find((e) => e.exam_id === deepId) : undefined;
-        setSelectedExamId((prev) => {
-          if (matchedDeep) return matchedDeep.exam_id;
-          return prev && list.some((e) => e.exam_id === prev) ? prev : list[0].exam_id;
-        });
-        setHeroExamId((prev) => {
-          if (matchedDeep) return matchedDeep.exam_id;
-          return prev && list.some((e) => e.exam_id === prev) ? prev : list[0].exam_id;
-        });
-      } else {
-        setSelectedExamId("");
-        setHeroExamId("");
-        setBlueprint(null);
+  const loadExams = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoadingExams(true);
+      setErrorMsg(null);
+      try {
+        const list = await fetchActiveExams();
+        setExams(list);
+        if (list.length > 0) {
+          const deepId = lockedExamId || pendingDeepLinkRef.current?.examId;
+          const matchedDeep = deepId ? list.find((e) => e.exam_id === deepId) : undefined;
+          setSelectedExamId((prev) => {
+            if (matchedDeep) return matchedDeep.exam_id;
+            return prev && list.some((e) => e.exam_id === prev) ? prev : list[0].exam_id;
+          });
+          setHeroExamId((prev) => {
+            if (matchedDeep) return matchedDeep.exam_id;
+            return prev && list.some((e) => e.exam_id === prev) ? prev : list[0].exam_id;
+          });
+        } else if (!silent) {
+          setSelectedExamId("");
+          setHeroExamId("");
+          setBlueprint(null);
+        }
+      } catch (err) {
+        if (!silent) {
+          const msg =
+            err instanceof ApiError
+              ? err.detail
+              : "Unable to connect to the prediction service.";
+          setErrorMsg(msg);
+        }
+      } finally {
+        if (!silent) setLoadingExams(false);
       }
-    } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.detail
-          : "Unable to connect to the prediction service.";
-      setErrorMsg(msg);
-    } finally {
-      setLoadingExams(false);
-    }
-  }, []);
+    },
+    [lockedExamId]
+  );
 
   useEffect(() => {
-    void loadExams();
-  }, [loadExams]);
+    void loadExams(initialExams.length > 0);
+  }, [loadExams, initialExams.length]);
 
   useEffect(() => {
     if (!selectedExamId) return;
     let cancelled = false;
-    setLoadingDetail(true);
+    const isAlreadySeeded = blueprint?.exam_id === selectedExamId;
+    if (!isAlreadySeeded) {
+      setLoadingDetail(true);
+      setResult(null);
+      setResponseAnalysis(null);
+    }
     setErrorMsg(null);
-    setResult(null);
-    setResponseAnalysis(null);
     setHasInputErrors(false);
     setHeroExamId(selectedExamId);
 
@@ -206,52 +272,26 @@ export function PredictorWorkbench() {
         // Apply deep-link parameters or benchmark override if present for this exam
         const pendingTarget = pendingTargetMarksRef.current;
         const deepLink = pendingDeepLinkRef.current;
+        const shouldResetScores =
+          !isAlreadySeeded ||
+          Boolean(pendingTarget && pendingTarget.examId === bp.exam_id) ||
+          Boolean(deepLink && deepLink.examId === bp.exam_id);
 
-        if (pendingTarget && pendingTarget.examId === bp.exam_id) {
-          pendingTargetMarksRef.current = null;
-          setScores(allocateSubjectScoresForTarget(bp, pendingTarget.targetMarks));
-        } else if (deepLink && deepLink.examId === bp.exam_id && deepLink.scores) {
-          const validScores = allocateSubjectScoresForTarget(
-            bp,
-            bp.distribution_profile.top_10_percent_marks
-          );
-          for (const subj of bp.subjects) {
-            const incoming = deepLink.scores[subj.id];
-            if (Number.isFinite(incoming)) {
-              validScores[subj.id] = Math.min(
-                subj.max_marks,
-                Math.max(subj.min_marks, incoming)
-              );
-            }
+        if (shouldResetScores) {
+          const resolved = resolveDefaultInputs(bp, deepLink, pendingTarget);
+          if (pendingTarget && pendingTarget.examId === bp.exam_id) {
+            pendingTargetMarksRef.current = null;
           }
-          setScores(validScores);
-        } else {
-          setScores(
-            allocateSubjectScoresForTarget(bp, bp.distribution_profile.top_10_percent_marks)
-          );
-        }
-
-        const defaultShift =
-          (deepLink &&
-            deepLink.examId === bp.exam_id &&
-            bp.shifts.find((s) => s.id === deepLink.shiftId)) ||
-          bp.shifts.find((s) => Math.abs(s.difficulty_index) < 0.05) ||
-          bp.shifts[0];
-        setShiftId(defaultShift?.id ?? "");
-
-        const defaultCat =
-          (deepLink &&
-            deepLink.examId === bp.exam_id &&
-            bp.categories.find((c) => c.id === deepLink.categoryId)) ||
-          bp.categories[0];
-        setCategoryId(defaultCat?.id ?? "");
-
-        if (deepLink && deepLink.examId === bp.exam_id) {
-          pendingDeepLinkRef.current = null;
+          setScores(resolved.nextScores);
+          setShiftId(resolved.nextShiftId);
+          setCategoryId(resolved.nextCategoryId);
+          if (deepLink && deepLink.examId === bp.exam_id) {
+            pendingDeepLinkRef.current = null;
+          }
         }
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (cancelled || isAlreadySeeded) return;
         setErrorMsg(err instanceof ApiError ? err.detail : "Failed to load exam configuration.");
       })
       .finally(() => {
@@ -261,6 +301,8 @@ export function PredictorWorkbench() {
     return () => {
       cancelled = true;
     };
+    // `blueprint?.exam_id` intentionally omitted to prevent double-fetch after setting blueprint
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedExamId]);
 
   const runPrediction = useCallback(
@@ -478,11 +520,13 @@ export function PredictorWorkbench() {
   return (
     <>
       <div className="space-y-10">
-        {/* HERO SECTION */}
-        <section
-          id="top"
-          className="no-print relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8 lg:p-10"
-        >
+        {!lockedExamId ? (
+          <>
+            {/* HERO SECTION */}
+            <section
+              id="top"
+              className="no-print relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8 lg:p-10"
+            >
           <div className="grid items-center gap-8 lg:grid-cols-12">
             {/* Hero Copy & Value Badges */}
             <div className="space-y-5 lg:col-span-7">
@@ -601,10 +645,17 @@ export function PredictorWorkbench() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/exams"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#3478F6]/30 bg-[#3478F6]/8 px-3 py-2 text-xs font-bold text-[#3478F6] transition hover:bg-[#3478F6] hover:text-white dark:border-[#4F8BFF]/40 dark:text-blue-300"
+              >
+                All Exam Pages
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
               <button
                 type="button"
-                onClick={() => void loadExams()}
+                onClick={() => void loadExams(false)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#5A677D] transition hover:border-slate-300 hover:text-[#101B33] dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-300 cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingExams ? "animate-spin" : ""}`} />
@@ -715,14 +766,19 @@ export function PredictorWorkbench() {
                       </div>
 
                       <h3 className="mt-3 font-display text-sm font-extrabold text-[#101B33] dark:text-white">
-                        {exam.short_name}
+                        <Link
+                          href={`/exams/${examIdToSlug(exam.exam_id)}`}
+                          className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                        >
+                          {exam.short_name}
+                        </Link>
                       </h3>
                       <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#5A677D] dark:text-slate-400">
                         {exam.description}
                       </p>
                     </div>
 
-                    <div className="mt-3 space-y-2.5 pt-2">
+                    <div className="mt-3 space-y-2 pt-2">
                       <div className="flex flex-wrap gap-1 text-[10px] font-semibold text-[#5A677D] dark:text-slate-300 tabular-nums">
                         <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 dark:bg-[#16233F]">
                           {exam.scoring.total_max_marks} Max
@@ -735,18 +791,27 @@ export function PredictorWorkbench() {
                         </span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleSelectExamAndScroll(exam.exam_id)}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
-                          isSelected
-                            ? "bg-[#101B33] text-white dark:bg-[#3478F6]"
-                            : "bg-[#EEF2F9] text-[#101B33] hover:bg-[#3478F6] hover:text-white dark:bg-[#16233F] dark:text-slate-200 dark:hover:bg-[#3478F6]"
-                        }`}
-                      >
-                        <span>{isSelected ? "Active Below" : "Predict Rank"}</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectExamAndScroll(exam.exam_id)}
+                          className={`flex flex-1 items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                            isSelected
+                              ? "bg-[#101B33] text-white dark:bg-[#3478F6]"
+                              : "bg-[#EEF2F9] text-[#101B33] hover:bg-[#3478F6] hover:text-white dark:bg-[#16233F] dark:text-slate-200 dark:hover:bg-[#3478F6]"
+                          }`}
+                        >
+                          <span>{isSelected ? "Active" : "Predict"}</span>
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                        <Link
+                          href={`/exams/${examIdToSlug(exam.exam_id)}`}
+                          title={`Open dedicated ${exam.short_name} Rank Predictor page`}
+                          className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-bold text-[#5A677D] transition hover:border-[#3478F6] hover:text-[#3478F6] dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-300"
+                        >
+                          Page
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 );
@@ -776,6 +841,8 @@ export function PredictorWorkbench() {
             </div>
           )}
         </section>
+          </>
+        ) : null}
 
         {/* INTERACTIVE CALCULATOR & RESULT WORKBENCH */}
         <section
@@ -1125,11 +1192,13 @@ export function PredictorWorkbench() {
         </section>
 
         {/* HOW IT WORKS, TRENDS, WHY US, METHODOLOGY, FAQ */}
-        <ExamGuideAndFaq
-          exams={exams}
-          activeBlueprint={blueprint}
-          onSimulateBenchmark={handleSimulateBenchmark}
-        />
+        {!hideGuideAndFaq ? (
+          <ExamGuideAndFaq
+            exams={exams}
+            activeBlueprint={blueprint}
+            onSimulateBenchmark={handleSimulateBenchmark}
+          />
+        ) : null}
       </div>
 
       <FloatingHelpAssistant activeBlueprint={blueprint} />

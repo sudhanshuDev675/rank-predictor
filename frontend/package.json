@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "sync": "node scripts/sync-blueprints.mjs",
+    "dev": "node scripts/sync-blueprints.mjs && next dev --turbopack",
+    "prebuild": "node scripts/sync-blueprints.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

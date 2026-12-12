@@ -132,7 +132,7 @@ export default function RootLayout({
                   <Link href="/" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
                     Home
                   </Link>
-                  <Link href="/#exams" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
+                  <Link href="/exams" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
                     All Exams
                   </Link>
                   <Link href="/about" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
