@@ -8,9 +8,9 @@ export const SITE_URL = rawProductionUrl.replace(/\/$/, "");
 
 export const SITE_NAME = "ExamRankPredictor";
 export const SITE_TITLE =
-  "ExamRankPredictor — JEE Main, JEE Advanced, NEET UG, GATE CS, CLAT, CAT, UPSC, CUET, UGC NET & SSC CGL";
+  "ExamRankPredictor — JEE Main, JEE Advanced, NEET UG, GATE CS/ECE/EE, CLAT, CAT, UPSC, CUET, UGC NET & SSC CGL";
 export const SITE_DESCRIPTION =
-  "Predict All-India Rank (P10/P50/P90 quantile intervals), category ranks, and equipercentile shift-normalized scores for JEE Main, JEE Advanced, NEET UG, GATE CS, CLAT UG, UPSC Prelims, CUET UG, CAT, UGC NET, and SSC CGL.";
+  "Predict All-India Rank (P10/P50/P90 quantile intervals), category ranks, and equipercentile shift-normalized scores for JEE Main, JEE Advanced, NEET UG, GATE (CS, ECE, EE), CLAT UG, UPSC Prelims, CUET UG, CAT, UGC NET, and SSC CGL.";
 export const SITE_KEYWORDS = [
   "ExamRankPredictor",
   "exam rank predictor",
@@ -18,6 +18,8 @@ export const SITE_KEYWORDS = [
   "JEE Advanced rank predictor",
   "NEET UG rank predictor",
   "GATE CS rank predictor",
+  "GATE ECE rank predictor",
+  "GATE EE rank predictor",
   "CLAT UG rank predictor",
   "UPSC Prelims rank predictor",
   "CUET UG percentile predictor",

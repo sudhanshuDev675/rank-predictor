@@ -1,0 +1,130 @@
+{
+  "exam_id": "gate_ece",
+  "display_name": "GATE ECE (Electronics & Communication)",
+  "short_name": "GATE ECE",
+  "conducting_body": "IIT / GATE",
+  "academic_year": 2026,
+  "total_candidates": 96000,
+  "description": "Graduate Aptitude Test in Engineering (ECE) 100-mark rank predictor covering General Aptitude, Engineering Mathematics, and Core ECE subjects.",
+  "theme_accent": "#0284c7",
+  "is_active": true,
+  "scoring": {
+    "total_max_marks": 100,
+    "min_possible_marks": -33,
+    "correct_marks": 2,
+    "incorrect_marks": -0.66,
+    "rank_scale": "AIR"
+  },
+  "subjects": [
+    {
+      "id": "general_aptitude",
+      "label": "General Aptitude",
+      "max_marks": 15,
+      "min_marks": -5,
+      "weight": 0.15,
+      "difficulty_sensitivity": 0.85,
+      "tie_breaker_priority": 3
+    },
+    {
+      "id": "engineering_math",
+      "label": "Engineering Mathematics",
+      "max_marks": 13,
+      "min_marks": -4,
+      "weight": 0.13,
+      "difficulty_sensitivity": 1.1,
+      "tie_breaker_priority": 2
+    },
+    {
+      "id": "core_ece",
+      "label": "Core ECE (Networks, Signals, Analog & Comm)",
+      "max_marks": 72,
+      "min_marks": -24,
+      "weight": 0.72,
+      "difficulty_sensitivity": 1.15,
+      "tie_breaker_priority": 1
+    }
+  ],
+  "shifts": [
+    {
+      "id": "ec_baseline",
+      "label": "Main Session — Balanced Difficulty (Baseline)",
+      "difficulty_index": 0.0,
+      "mean_shift_offset": 0.0,
+      "std_scale": 1.0,
+      "candidate_share": 0.6
+    },
+    {
+      "id": "ec_tough",
+      "label": "Paper Variant — Challenging Analog & EMFT",
+      "difficulty_index": 0.55,
+      "mean_shift_offset": -5.2,
+      "std_scale": 0.94,
+      "candidate_share": 0.25
+    },
+    {
+      "id": "ec_scoring",
+      "label": "Paper Variant — Moderate Scoring Paper",
+      "difficulty_index": -0.35,
+      "mean_shift_offset": 4.0,
+      "std_scale": 1.04,
+      "candidate_share": 0.15
+    }
+  ],
+  "categories": [
+    {
+      "id": "GEN",
+      "label": "General (UR)",
+      "population_share": 0.45,
+      "cutoff_percentile": 83.5,
+      "rank_ratio_multiplier": 1.0
+    },
+    {
+      "id": "GEN_EWS",
+      "label": "EWS",
+      "population_share": 0.1,
+      "cutoff_percentile": 78.5,
+      "rank_ratio_multiplier": 0.13
+    },
+    {
+      "id": "OBC_NCL",
+      "label": "OBC-NCL",
+      "population_share": 0.28,
+      "cutoff_percentile": 78.0,
+      "rank_ratio_multiplier": 0.31
+    },
+    {
+      "id": "SC",
+      "label": "SC",
+      "population_share": 0.12,
+      "cutoff_percentile": 57.5,
+      "rank_ratio_multiplier": 0.14
+    },
+    {
+      "id": "ST",
+      "label": "ST / PwD",
+      "population_share": 0.05,
+      "cutoff_percentile": 51.5,
+      "rank_ratio_multiplier": 0.06
+    }
+  ],
+  "distribution_profile": {
+    "score_curve": "power_tail",
+    "top_0_1_percent_marks": 72,
+    "top_1_percent_marks": 56,
+    "top_10_percent_marks": 34,
+    "median_marks": 16,
+    "noise_std_marks": 2.0
+  },
+  "training_config": {
+    "synthetic_samples": 35000,
+    "quantiles": [0.1, 0.5, 0.9],
+    "random_seed": 42,
+    "lgbm_params": {
+      "n_estimators": 260,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 7,
+      "min_child_samples": 30
+    }
+  }
+}

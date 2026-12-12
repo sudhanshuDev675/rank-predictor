@@ -25,8 +25,9 @@ export default function AboutPage() {
         <p>
           {SITE_NAME} helps students estimate their All-India Rank, Category Rank, and Percentile
           for major competitive examinations including <strong>JEE Main</strong>,{" "}
-          <strong>JEE Advanced</strong>, <strong>NEET UG</strong>, <strong>GATE CS</strong>,{" "}
-          <strong>CLAT UG</strong>, <strong>UPSC CSE Prelims</strong>, <strong>CUET UG</strong>,{" "}
+          <strong>JEE Advanced</strong>, <strong>NEET UG</strong>,{" "}
+          <strong>GATE (CS, ECE, EE)</strong>, <strong>CLAT UG</strong>,{" "}
+          <strong>UPSC CSE Prelims</strong>, <strong>CUET UG</strong>,{" "}
           <strong>CAT</strong>, <strong>UGC NET</strong>, and <strong>SSC CGL</strong>. Each exam
           runs on an explicit declarative blueprint covering subject weights, negative marking, shift
           difficulty profiles, and category reservation curves.

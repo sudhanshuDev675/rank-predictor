@@ -12,7 +12,7 @@ export default function OpenGraphImage() {
     { name: "JEE Main", accent: "#3478f6" },
     { name: "NEET UG", accent: "#16a36a" },
     { name: "UPSC Prelims", accent: "#d97706" },
-    { name: "GATE CS", accent: "#6366f1" },
+    { name: "GATE CS / ECE / EE", accent: "#6366f1" },
     { name: "CAT", accent: "#8b5cf6" },
     { name: "CUET UG", accent: "#0284c7" },
     { name: "CLAT UG", accent: "#db2777" },
