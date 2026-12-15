@@ -288,21 +288,62 @@ def predict_colleges(
             raise ValueError(f"Unknown examination '{examination_code}'.")
         exam_id = int(exam_row["id"])
 
-        # Determine target counselling year (latest published if unspecified)
-        if counselling_year is None:
-            yr_row = conn.execute(
-                """
-                SELECT MAX(cy.year) AS max_year
-                FROM opening_closing_ranks ocr
-                JOIN dataset_versions dv ON dv.id = ocr.version_id AND dv.status = 'published'
-                JOIN counselling_years cy ON cy.id = ocr.year_id
-                WHERE ocr.examination_id = ?
-                """,
-                (exam_id,),
-            ).fetchone()
-            target_year = int(yr_row["max_year"]) if yr_row and yr_row["max_year"] else 2026
-        else:
-            target_year = int(counselling_year)
+        # Precompute available published (authority_id, year, year_id, round_number, round_id) tuples cleanly (<1ms)
+        round_rows = conn.execute(
+            """
+            SELECT cr.authority_id, cy.id AS year_id, cy.year, cr.round_number, cr.id AS round_id
+            FROM counselling_rounds cr
+            JOIN counselling_years cy ON cy.year = cr.year
+            WHERE EXISTS (
+                SELECT 1 FROM dataset_versions dv
+                WHERE dv.status = 'published'
+                  AND dv.authority_id = cr.authority_id
+                  AND dv.counselling_year = cr.year
+                  AND (dv.round_number IS NULL OR dv.round_number = cr.round_number)
+                  AND (
+                      dv.examination_id = ?
+                      OR EXISTS (
+                          SELECT 1 FROM opening_closing_ranks ocr
+                          WHERE ocr.version_id = dv.id AND ocr.examination_id = ?
+                      )
+                  )
+            )
+            """,
+            (exam_id, exam_id),
+        ).fetchall()
+
+        if not round_rows:
+            return {
+                "examination_code": examination_code,
+                "examination_name": exam_row["name"],
+                "counselling_year": int(counselling_year or 2026),
+                "total_matches": 0,
+                "page": page,
+                "page_size": page_size,
+                "counts_by_likelihood": {"Safe": 0, "Moderate": 0, "Ambitious": 0, "Unlikely": 0},
+                "notices": notices,
+                "disclaimer": (
+                    "Historical opening and closing ranks are reference benchmarks only, not guaranteed seat allotments. "
+                    "Classification bands (Safe, Moderate, Ambitious, Unlikely) are deterministic rank-ratio heuristics rather than calibrated statistical probabilities."
+                ),
+                "results": [],
+            }
+
+        target_year = int(counselling_year) if counselling_year is not None else max(int(r["year"]) for r in round_rows)
+
+        # Latest round_id per (authority_id, year) for final-round defaults and multi-year history
+        final_round_by_auth_year: dict[tuple[int, int], tuple[int, int]] = {}
+        for rr in round_rows:
+            key = (int(rr["authority_id"]), int(rr["year"]))
+            rnd_num = int(rr["round_number"])
+            rnd_id = int(rr["round_id"])
+            if key not in final_round_by_auth_year or rnd_num > final_round_by_auth_year[key][0]:
+                final_round_by_auth_year[key] = (rnd_num, rnd_id)
+
+        all_final_round_ids = sorted({pair[1] for pair in final_round_by_auth_year.values()})
+        target_final_round_ids = sorted(
+            {pair[1] for (aid, yr), pair in final_round_by_auth_year.items() if yr == target_year}
+        )
 
         # Build SQL conditions over published records for target_year
         conditions = [
@@ -317,25 +358,13 @@ def predict_colleges(
             conditions.append("ca.code = ?")
             params.append(authority.upper())
 
-        # Round selection: explicit round_number, or final round per authority for target_year
         if round_number is not None:
             conditions.append("cr.round_number = ?")
             params.append(int(round_number))
-        else:
-            conditions.append(
-                """
-                cr.round_number = (
-                    SELECT MAX(cr2.round_number)
-                    FROM opening_closing_ranks ocr2
-                    JOIN dataset_versions dv2 ON dv2.id = ocr2.version_id AND dv2.status = 'published'
-                    JOIN counselling_rounds cr2 ON cr2.id = ocr2.round_id
-                    JOIN counselling_years cy2 ON cy2.id = ocr2.year_id
-                    WHERE ocr2.examination_id = ocr.examination_id
-                      AND ocr2.authority_id = ocr.authority_id
-                      AND cy2.year = cy.year
-                )
-                """
-            )
+        elif target_final_round_ids:
+            r_placeholders = ",".join("?" for _ in target_final_round_ids)
+            conditions.append(f"ocr.round_id IN ({r_placeholders})")
+            params.extend(target_final_round_ids)
 
         # JEE Advanced strict IIT rule: never apply HS/OS quotas
         if examination_code == "jee_adv":
@@ -473,40 +502,39 @@ def predict_colleges(
         """
         raw_rows = conn.execute(sql, params).fetchall()
 
-        # Fetch multi-year historical cutoffs for trend display & classification stability
-        hist_rows = conn.execute(
-            """
-            SELECT
-                ocr.institution_id,
-                ocr.programme_id,
-                ocr.authority_id,
-                ocr.category_id,
-                ocr.quota_id,
-                ocr.seat_pool_id,
-                ocr.rank_type,
-                cy.year,
-                ocr.opening_rank,
-                ocr.closing_rank
-            FROM opening_closing_ranks ocr
-            JOIN dataset_versions dv ON dv.id = ocr.version_id AND dv.status = 'published'
-            JOIN counselling_years cy ON cy.id = ocr.year_id
-            JOIN counselling_rounds cr ON cr.id = ocr.round_id
-            WHERE ocr.examination_id = ?
-              AND ocr.is_preparatory = 0
-              AND cr.round_number = (
-                  SELECT MAX(cr2.round_number)
-                  FROM opening_closing_ranks ocr2
-                  JOIN dataset_versions dv2 ON dv2.id = ocr2.version_id AND dv2.status = 'published'
-                  JOIN counselling_rounds cr2 ON cr2.id = ocr2.round_id
-                  JOIN counselling_years cy2 ON cy2.id = ocr2.year_id
-                  WHERE ocr2.examination_id = ocr.examination_id
-                    AND ocr2.authority_id = ocr.authority_id
-                    AND cy2.year = cy.year
-              )
-            ORDER BY cy.year DESC
-            """,
-            (exam_id,),
-        ).fetchall()
+        # Fetch multi-year historical cutoffs for trend display & classification stability (index-backed, no subquery)
+        hist_rows: list[Any] = []
+        if raw_rows and all_final_round_ids:
+            matched_cat_ids = sorted({int(r["category_id"]) for r in raw_rows})
+            matched_pool_ids = sorted({int(r["seat_pool_id"]) for r in raw_rows})
+            hr_r_ph = ",".join("?" for _ in all_final_round_ids)
+            hr_c_ph = ",".join("?" for _ in matched_cat_ids)
+            hr_p_ph = ",".join("?" for _ in matched_pool_ids)
+            hist_rows = conn.execute(
+                f"""
+                SELECT
+                    ocr.institution_id,
+                    ocr.programme_id,
+                    ocr.authority_id,
+                    ocr.category_id,
+                    ocr.quota_id,
+                    ocr.seat_pool_id,
+                    ocr.rank_type,
+                    cy.year,
+                    ocr.opening_rank,
+                    ocr.closing_rank
+                FROM opening_closing_ranks ocr
+                JOIN dataset_versions dv ON dv.id = ocr.version_id AND dv.status = 'published'
+                JOIN counselling_years cy ON cy.id = ocr.year_id
+                WHERE ocr.examination_id = ?
+                  AND ocr.is_preparatory = 0
+                  AND ocr.round_id IN ({hr_r_ph})
+                  AND ocr.category_id IN ({hr_c_ph})
+                  AND ocr.seat_pool_id IN ({hr_p_ph})
+                ORDER BY cy.year DESC
+                """,
+                [exam_id, *all_final_round_ids, *matched_cat_ids, *matched_pool_ids],
+            ).fetchall()
 
         hist_map: dict[tuple[int, int, int, int, int, str], list[dict[str, int]]] = {}
         for hr in hist_rows:
