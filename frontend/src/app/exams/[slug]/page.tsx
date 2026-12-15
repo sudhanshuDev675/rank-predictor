@@ -42,6 +42,8 @@ export async function generateMetadata({
 
   const seo = buildExamSeoBundle(bp);
   const canonicalPath = `/exams/${seo.slug}`;
+  const ogImageUrl = `${canonicalPath}/opengraph-image`;
+  const socialTitle = `${seo.title} | ${SITE_NAME}`;
 
   return {
     title: seo.title,
@@ -55,13 +57,22 @@ export async function generateMetadata({
       locale: "en_IN",
       url: `${SITE_URL}${canonicalPath}`,
       siteName: SITE_NAME,
-      title: seo.title,
+      title: socialTitle,
       description: seo.description,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: `${bp.short_name} Rank Predictor ${bp.academic_year} — ${SITE_NAME}`,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
-      title: seo.title,
+      title: socialTitle,
       description: seo.description,
+      images: [ogImageUrl],
     },
   };
 }

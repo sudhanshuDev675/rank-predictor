@@ -76,16 +76,16 @@ export interface ExamSeoBundle {
 
 export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
   const slug = examIdToSlug(bp.exam_id);
-  const scalePhrase =
+  const outcomeSummary =
     bp.scoring.rank_scale === "PERCENTILE_FIRST"
-      ? "Percentile & All-India Rank"
-      : "All-India Rank & Percentile";
+      ? "percentile, P10–P90 rank"
+      : "P10–P90 All-India Rank, percentile";
   const subjectNames = bp.subjects.map((s) => s.label).join(", ");
   const poolLabel = formatCandidatesCompact(bp.total_candidates);
   const markingLabel = `+${bp.scoring.correct_marks} / ${bp.scoring.incorrect_marks}`;
 
-  const title = `${bp.short_name} Rank Predictor ${bp.academic_year} — Marks vs ${scalePhrase}`;
-  const description = `Free ${bp.short_name} Rank Predictor ${bp.academic_year} (${bp.display_name}) with zero signup. Estimate P10/P50/P90 All-India & Category ranks, shift-normalized scores (${markingLabel} marking, ${bp.scoring.total_max_marks} max marks), and cutoff qualification across ${subjectNames}.`;
+  const title = `${bp.short_name} Rank Predictor ${bp.academic_year}`;
+  const description = `Free ${bp.short_name} Rank Predictor ${bp.academic_year} (${bp.scoring.total_max_marks} marks): get ${outcomeSummary}, category cutoffs & shift normalization. No signup.`;
 
   // Algorithmic keyword variations (e.g. "NEET UG" also adds "NEET rank predictor")
   const tokens = bp.short_name.split(/\s+/).filter(Boolean);

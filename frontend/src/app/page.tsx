@@ -5,7 +5,9 @@ import { examIdToSlug, getAllStaticBlueprints, getStaticExamSummaries } from "@/
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: SITE_TITLE,
+  title: {
+    absolute: SITE_TITLE,
+  },
   description: SITE_DESCRIPTION,
   alternates: {
     canonical: "/",

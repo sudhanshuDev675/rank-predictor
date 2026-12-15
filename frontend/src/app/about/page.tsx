@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { InfoPageShell } from "@/components/InfoPageShell";
-import { SITE_NAME } from "@/lib/site";
+import { buildStaticPageMetadata, SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildStaticPageMetadata({
   title: "About",
   description: `Learn how ${SITE_NAME} uses shift normalization and quantile LightGBM models to estimate exam ranks.`,
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

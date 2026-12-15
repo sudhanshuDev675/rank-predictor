@@ -4,7 +4,7 @@ import { examIdToSlug, getAllStaticBlueprints } from "@/lib/examCatalog";
 import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date("2026-12-13T00:00:00.000Z");
+  const lastModified = new Date("2026-12-15T00:00:00.000Z");
 
   const examEntries: MetadataRoute.Sitemap = getAllStaticBlueprints().map((bp) => ({
     url: `${SITE_URL}/exams/${examIdToSlug(bp.exam_id)}`,

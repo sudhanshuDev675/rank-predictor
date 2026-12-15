@@ -2,6 +2,8 @@
 
 A declarative, config-driven competitive exam rank prediction platform powered by **LightGBM Quantile Regression**, **Equipercentile Shift Normalization**, **FastAPI**, and **Next.js**.
 
+**Live Website:** [examrankpredictor.in](https://examrankpredictor.in/) · [All Exams Directory](https://examrankpredictor.in/exams)
+
 ## Architecture
 
 - **`GEMINI.md` & `configs/schema.json`**: Single source of truth for exam blueprint JSON validation and invariants across agents, ML, backend, and frontend.

@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 
 import { ContactCard } from "@/components/ContactCard";
 import { InfoPageShell } from "@/components/InfoPageShell";
-import { SITE_NAME } from "@/lib/site";
+import { buildStaticPageMetadata, SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildStaticPageMetadata({
   title: "Contact",
   description: `Contact ${SITE_NAME} for blueprint feedback, cutoff updates, bug reports, or advertising inquiries.`,
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

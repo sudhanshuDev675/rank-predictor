@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { InfoPageShell } from "@/components/InfoPageShell";
-import { SITE_NAME } from "@/lib/site";
+import { buildStaticPageMetadata, SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildStaticPageMetadata({
   title: "Disclaimer",
   description: `Statistical modeling disclaimer and accuracy notes for ${SITE_NAME} exam estimates.`,
-  alternates: { canonical: "/disclaimer" },
-};
+  path: "/disclaimer",
+});
 
 export default function DisclaimerPage() {
   return (

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 const rawProductionUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -7,10 +9,9 @@ const rawProductionUrl =
 export const SITE_URL = rawProductionUrl.replace(/\/$/, "");
 
 export const SITE_NAME = "ExamRankPredictor";
-export const SITE_TITLE =
-  "ExamRankPredictor — JEE Main, JEE Advanced, NEET UG, GATE CS/ECE/EE, CLAT, CAT, UPSC, CUET, UGC NET & SSC CGL";
+export const SITE_TITLE = "ExamRankPredictor — Free Exam Rank & Percentile Predictor";
 export const SITE_DESCRIPTION =
-  "Predict All-India Rank (P10/P50/P90 quantile intervals), category ranks, and equipercentile shift-normalized scores for JEE Main, JEE Advanced, NEET UG, GATE (CS, ECE, EE), CLAT UG, UPSC Prelims, CUET UG, CAT, UGC NET, and SSC CGL.";
+  "Predict All-India Rank, percentile & category cutoffs for JEE, NEET, GATE, CAT, CUET, CLAT, UPSC & SSC CGL. Free shift normalization, zero signup.";
 export const SITE_KEYWORDS = [
   "ExamRankPredictor",
   "exam rank predictor",
@@ -37,3 +38,45 @@ export const CONTACT_EMAIL = (
   process.env.NEXT_PUBLIC_CONTACT_EMAIL || "examrankpredictor@gmail.com"
 ).trim();
 export const GITHUB_REPO_URL = "https://github.com/sudhanshuDev675/rank-predictor";
+
+/**
+ * Builds consistent canonical, Open Graph, and Twitter metadata for static pages.
+ */
+export function buildStaticPageMetadata({
+  title,
+  description,
+  path,
+}: {
+  title: string;
+  description: string;
+  path: string;
+}): Metadata {
+  const fullTitle = `${title} | ${SITE_NAME}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      url: `${SITE_URL}${path}`,
+      siteName: SITE_NAME,
+      title: fullTitle,
+      description,
+      images: [
+        {
+          url: "/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: `${title} — ${SITE_NAME}`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: ["/opengraph-image"],
+    },
+  };
+}

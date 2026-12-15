@@ -5,15 +5,14 @@ import { ArrowLeft, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import { ExamIcon } from "@/components/ExamIcon";
 import { formatCandidatesCompact } from "@/lib/blueprintUtils";
 import { examIdToSlug, getAllStaticBlueprints } from "@/lib/examCatalog";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { buildStaticPageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: `All Competitive Exam Rank Predictors (2026)`,
-  description: `Browse dedicated rank and percentile predictors on ${SITE_NAME} for JEE Main, JEE Advanced, NEET UG, GATE CS, GATE ECE, GATE EE, CAT, CUET UG, CLAT UG, UPSC Prelims, UGC NET, and SSC CGL.`,
-  alternates: {
-    canonical: "/exams",
-  },
-};
+export const metadata: Metadata = buildStaticPageMetadata({
+  title: "All Competitive Exam Predictors (2026)",
+  description:
+    "Free rank & percentile predictors for JEE Main, JEE Advanced, NEET UG, GATE (CS, ECE, EE), CAT, CUET, CLAT, UPSC, UGC NET & SSC CGL. Zero signup.",
+  path: "/exams",
+});
 
 export default function AllExamsDirectoryPage() {
   const blueprints = getAllStaticBlueprints();

@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { InfoPageShell } from "@/components/InfoPageShell";
-import { SITE_NAME } from "@/lib/site";
+import { buildStaticPageMetadata, SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildStaticPageMetadata({
   title: "Privacy Policy",
   description: `Privacy Policy, advertising cookie disclosures, and data practices for ${SITE_NAME}.`,
-  alternates: { canonical: "/privacy-policy" },
-};
+  path: "/privacy-policy",
+});
 
 export default function PrivacyPolicyPage() {
   return (
