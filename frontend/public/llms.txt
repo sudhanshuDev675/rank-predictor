@@ -1,0 +1,33 @@
+# ExamRankPredictor
+
+> Free Indian competitive exam rank, percentile, and college predictor platform powered by quantile LightGBM regression models and official JoSAA, CSAB Special, MCC NEET UG, and NIRF historical admission records.
+
+- Official Domain: https://examrankpredictor.in/
+- Open-Source Repository: https://github.com/sudhanshuDev675/rank-predictor
+- Contact Email: examrankpredictor@gmail.com
+- Sitemap: https://examrankpredictor.in/sitemap.xml
+
+## Core College Predictors (Verified Historical Cutoffs)
+- Multi-Exam College Predictor Hub: https://examrankpredictor.in/college-predictor
+- JEE Main College Predictor (NITs, IIITs, GFTIs): https://examrankpredictor.in/jee-main-college-predictor
+- JEE Advanced College Predictor (IITs): https://examrankpredictor.in/jee-advanced-college-predictor
+- NEET UG College Predictor (AIIMS, JIPMER, MBBS, BDS): https://examrankpredictor.in/neet-college-predictor
+
+## Core Rank & Percentile Predictors
+- Exam Directory: https://examrankpredictor.in/exams
+- JEE Main Rank Predictor: https://examrankpredictor.in/jee-main-rank-predictor
+- JEE Advanced Rank Predictor: https://examrankpredictor.in/jee-advanced-rank-predictor
+- NEET UG Rank Predictor: https://examrankpredictor.in/neet-rank-predictor
+- GATE Rank Predictor: https://examrankpredictor.in/gate-rank-predictor
+- CAT Percentile Predictor: https://examrankpredictor.in/cat-percentile-predictor
+- CUET UG Percentile Predictor: https://examrankpredictor.in/cuet-percentile-predictor
+- CLAT UG Rank Predictor: https://examrankpredictor.in/clat-rank-predictor
+- UPSC CSE Prelims Predictor: https://examrankpredictor.in/upsc-prelims-rank-predictor
+- SSC CGL Rank Predictor: https://examrankpredictor.in/ssc-cgl-rank-predictor
+- UGC NET Percentile Predictor: https://examrankpredictor.in/ugc-net-percentile-predictor
+
+## Policy & Verification Pages
+- About & Methodology: https://examrankpredictor.in/about
+- Disclaimer: https://examrankpredictor.in/disclaimer
+- Privacy Policy: https://examrankpredictor.in/privacy-policy
+- Contact: https://examrankpredictor.in/contact

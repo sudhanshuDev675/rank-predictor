@@ -17,6 +17,7 @@ import { DEDICATED_EXAM_ROUTES, GATE_HUB_SLUG } from "@/lib/dedicatedRoutes";
 import {
   ADSENSE_CLIENT,
   CONTACT_EMAIL,
+  GITHUB_REPO_URL,
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
   SITE_NAME,
@@ -83,6 +84,29 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col text-[#202B3C] dark:text-slate-100">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "EducationalOrganization",
+              "@id": `${SITE_URL}/#organization`,
+              name: SITE_NAME,
+              alternateName: ["examrankpredictor.in", "Exam Rank Predictor"],
+              url: SITE_URL,
+              logo: `${SITE_URL}/icon`,
+              email: CONTACT_EMAIL || "examrankpredictor@gmail.com",
+              sameAs: [GITHUB_REPO_URL],
+              contactPoint: {
+                "@type": "ContactPoint",
+                contactType: "customer support",
+                email: CONTACT_EMAIL || "examrankpredictor@gmail.com",
+                url: `${SITE_URL}/contact`,
+                availableLanguage: ["English", "Hindi"],
+              },
+            }),
+          }}
+        />
         {ADSENSE_CLIENT ? (
           <Script
             id="google-adsense-script"

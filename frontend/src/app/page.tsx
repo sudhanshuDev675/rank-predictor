@@ -27,9 +27,11 @@ export default function HomePage() {
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
       name: SITE_NAME,
-      alternateName: ["ExamRankPredictor.in"],
+      alternateName: ["ExamRankPredictor.in", "Exam Rank Predictor"],
       url: `${SITE_URL}/`,
+      publisher: { "@id": `${SITE_URL}/#organization` },
     },
     {
       "@context": "https://schema.org",
@@ -39,6 +41,7 @@ export default function HomePage() {
       applicationCategory: "EducationalApplication",
       operatingSystem: "Any",
       description: SITE_DESCRIPTION,
+      publisher: { "@id": `${SITE_URL}/#organization` },
       offers: {
         "@type": "Offer",
         price: "0",

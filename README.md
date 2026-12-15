@@ -1,8 +1,8 @@
-# Rank Predictor
+# ExamRankPredictor
 
-A declarative, config-driven competitive exam rank prediction platform powered by **LightGBM Quantile Regression**, **Equipercentile Shift Normalization**, **FastAPI**, and **Next.js**.
+A declarative, config-driven competitive exam **Rank & College Prediction Platform** powered by **LightGBM Quantile Regression**, **Equipercentile Shift Normalization**, **Official JoSAA / CSAB / MCC / NIRF Cutoffs**, **FastAPI**, and **Next.js**.
 
-**Live Website:** [examrankpredictor.in](https://examrankpredictor.in/) · [All Exams Directory](https://examrankpredictor.in/exams)
+**Live Website:** [https://examrankpredictor.in/](https://examrankpredictor.in/) · [College Predictor](https://examrankpredictor.in/college-predictor) · [All Exams Directory](https://examrankpredictor.in/exams) · [Contact](mailto:examrankpredictor@gmail.com)
 
 ## Architecture
 
