@@ -4,8 +4,8 @@
   "short_name": "CLAT UG",
   "conducting_body": "Consortium of NLUs",
   "academic_year": 2027,
-  "total_candidates": 73000,
-  "description": "Common Law Admission Test (UG) scored out of 120 across 5 passage-based sections (+1 / -0.25) for National Law University admissions.",
+  "total_candidates": 78000,
+  "description": "Consortium of NLUs CLAT UG (120 MCQs across 5 passage-based sections, +1/-0.25) calibrated for 2027 admission benchmarks.",
   "theme_accent": "#db2777",
   "is_active": true,
   "scoring": {
@@ -127,10 +127,10 @@
   ],
   "distribution_profile": {
     "score_curve": "skewed_normal",
-    "top_0_1_percent_marks": 105,
-    "top_1_percent_marks": 95,
-    "top_10_percent_marks": 79,
-    "median_marks": 56,
+    "top_0_1_percent_marks": 107,
+    "top_1_percent_marks": 96,
+    "top_10_percent_marks": 81,
+    "median_marks": 58,
     "noise_std_marks": 2.2
   },
   "training_config": {

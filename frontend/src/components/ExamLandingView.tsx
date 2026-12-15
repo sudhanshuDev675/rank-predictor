@@ -124,10 +124,10 @@ export function ExamLandingView({
           </div>
           <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB] p-3.5 dark:border-slate-800 dark:bg-[#0B1221] tabular-nums">
             <div className="text-[11px] font-semibold uppercase text-[#5A677D] dark:text-slate-400">
-              Candidate Pool
+              {bp.academic_year} Est. Pool
             </div>
             <div className="mt-0.5 font-display text-xl font-extrabold text-[#101B33] dark:text-white">
-              {formatCandidatesCompact(bp.total_candidates)}
+              ~{formatCandidatesCompact(bp.total_candidates)}
             </div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB] p-3.5 dark:border-slate-800 dark:bg-[#0B1221] tabular-nums">
@@ -154,12 +154,16 @@ export function ExamLandingView({
       {/* SSR Reference Tables for Googlebot & Students */}
       <section className="no-print grid gap-6 lg:grid-cols-12">
         <div className="min-w-0 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] lg:col-span-6">
+          <div className="mb-1.5 inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+            Historical Reference Data (Prior Cycle)
+          </div>
           <h2 className="font-display text-lg font-extrabold text-[#101B33] dark:text-white">
-            {bp.short_name} {bp.academic_year} Marks vs Rank Benchmarks
+            Historical {bp.short_name} Marks vs Rank Benchmarks
           </h2>
           <p className="mt-1 text-xs text-[#5A677D] dark:text-slate-400">
-            Calibrated reference thresholds mapping raw marks to expected All-India Rank ranges
-            across {formatCandidatesCompact(bp.total_candidates)} aspirants.
+            Prior-cycle score-to-rank reference thresholds scaled to the projected{" "}
+            {bp.academic_year} pool (~{formatCandidatesCompact(bp.total_candidates)} aspirants).
+            Official {bp.academic_year} ranks depend on actual paper difficulty and turnout.
           </p>
 
           <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
@@ -197,7 +201,7 @@ export function ExamLandingView({
         <div className="min-w-0 space-y-6 lg:col-span-6">
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33]">
             <h2 className="font-display text-lg font-extrabold text-[#101B33] dark:text-white">
-              {bp.short_name} Section Breakdown &amp; Tie-Breaker Order
+              {bp.short_name} {bp.academic_year} Pattern &amp; Tie-Breaker Order
             </h2>
             <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
               <table className="w-full text-left text-xs tabular-nums">
@@ -232,9 +236,16 @@ export function ExamLandingView({
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33]">
+            <div className="mb-1 inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+              Historical Reference Cutoffs
+            </div>
             <h2 className="font-display text-lg font-extrabold text-[#101B33] dark:text-white">
-              {bp.short_name} Category Qualifying Cutoffs
+              {bp.short_name} Prior-Cycle Qualifying Cutoffs
             </h2>
+            <p className="mt-1 text-[11px] text-[#5A677D] dark:text-slate-400">
+              Historical category percentile benchmarks for guidance only; official{" "}
+              {bp.academic_year} cutoffs are published post-exam by {bp.conducting_body}.
+            </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {bp.categories.map((cat) => (
                 <div

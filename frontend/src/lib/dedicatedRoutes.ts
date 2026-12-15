@@ -130,7 +130,7 @@ export const DEDICATED_EXAM_ROUTES: readonly DedicatedExamRouteSpec[] = [
     keywordPrefix: "SSC CGL Rank Predictor",
     mode: "rank",
     descriptionTemplate:
-      "Predict your SSC CGL {year} Tier-II rank and percentile out of 390 marks across all sections. Free shift-normalized calculator with cutoffs.",
+      "Predict your SSC CGL {year} Tier-I rank and percentile out of 200 marks across Reasoning, GA, Quant & English. Free calculator with cutoffs.",
   },
 ] as const;
 

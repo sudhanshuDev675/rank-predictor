@@ -2,10 +2,10 @@
   "exam_id": "gate_ece",
   "display_name": "GATE ECE (Electronics & Communication)",
   "short_name": "GATE ECE",
-  "conducting_body": "IIT / GATE",
+  "conducting_body": "IIT Madras (GATE)",
   "academic_year": 2027,
-  "total_candidates": 96000,
-  "description": "Graduate Aptitude Test in Engineering (ECE) 100-mark rank predictor covering General Aptitude, Engineering Mathematics, and Core ECE subjects.",
+  "total_candidates": 98000,
+  "description": "GATE 2027 (organized by IIT Madras) ECE 100-mark estimator covering GA, Engineering Math & Core ECE (MCQ negative marking, 0 on MSQ/NAT) grounded in 95,752 settled 2026 appeared candidates.",
   "theme_accent": "#0284c7",
   "is_active": true,
   "scoring": {

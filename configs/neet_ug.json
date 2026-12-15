@@ -4,8 +4,8 @@
   "short_name": "NEET UG",
   "conducting_body": "NTA",
   "academic_year": 2027,
-  "total_candidates": 2350000,
-  "description": "Single-tier national medical entrance test scored out of 720 across Physics, Chemistry, Botany, and Zoology with biology-first tie-breaking.",
+  "total_candidates": 2050000,
+  "description": "NTA NEET UG medical entrance estimator (180 compulsory MCQs across Physics, Chemistry, Botany & Zoology; +4/-1 out of 720) grounded in ~20.0L settled 2026 appeared candidates.",
   "theme_accent": "#059669",
   "is_active": true,
   "scoring": {
@@ -125,10 +125,10 @@
   ],
   "distribution_profile": {
     "score_curve": "skewed_normal",
-    "top_0_1_percent_marks": 696,
-    "top_1_percent_marks": 650,
-    "top_10_percent_marks": 470,
-    "median_marks": 164,
+    "top_0_1_percent_marks": 682,
+    "top_1_percent_marks": 615,
+    "top_10_percent_marks": 455,
+    "median_marks": 210,
     "noise_std_marks": 5.5
   },
   "training_config": {

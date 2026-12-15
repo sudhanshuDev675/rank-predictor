@@ -5,13 +5,13 @@
     "short_name": "CAT",
     "conducting_body": "IIM",
     "academic_year": 2027,
-    "total_candidates": 330000,
-    "description": "National management entrance examination scored out of 198 across VARC, DILR, and QA with 3-slot difficulty scaling and percentile-first ranking.",
+    "total_candidates": 250000,
+    "description": "IIM Common Admission Test scored out of 204 marks across 68 questions (VARC 24, DILR 22, QA 22; +3/-1 MCQ, 0 TITA) with 3-slot normalization grounded in ~2.44L settled CAT 2026 turnout.",
     "theme_accent": "#7c3aed",
     "is_active": true,
     "scoring": {
-      "total_max_marks": 198,
-      "min_possible_marks": -66,
+      "total_max_marks": 204,
+      "min_possible_marks": -68,
       "correct_marks": 3,
       "incorrect_marks": -1,
       "rank_scale": "PERCENTILE_FIRST"
@@ -22,16 +22,16 @@
         "label": "VARC (Verbal Ability & RC)",
         "max_marks": 72,
         "min_marks": -24,
-        "weight": 0.3636,
+        "weight": 0.3529,
         "difficulty_sensitivity": 1,
         "tie_breaker_priority": 2
       },
       {
         "id": "dilr",
         "label": "DILR (Data Interpretation & LR)",
-        "max_marks": 60,
-        "min_marks": -20,
-        "weight": 0.303,
+        "max_marks": 66,
+        "min_marks": -22,
+        "weight": 0.3235,
         "difficulty_sensitivity": 1.25,
         "tie_breaker_priority": 1
       },
@@ -40,7 +40,7 @@
         "label": "QA (Quantitative Ability)",
         "max_marks": 66,
         "min_marks": -22,
-        "weight": 0.3334,
+        "weight": 0.3236,
         "difficulty_sensitivity": 1.15,
         "tie_breaker_priority": 3
       }
@@ -117,10 +117,10 @@
     ],
     "distribution_profile": {
       "score_curve": "skewed_normal",
-      "top_0_1_percent_marks": 115,
+      "top_0_1_percent_marks": 110,
       "top_1_percent_marks": 84,
       "top_10_percent_marks": 49,
-      "median_marks": 18,
+      "median_marks": 19,
       "noise_std_marks": 2.6
     },
     "training_config": {
@@ -146,8 +146,8 @@
     "short_name": "CLAT UG",
     "conducting_body": "Consortium of NLUs",
     "academic_year": 2027,
-    "total_candidates": 73000,
-    "description": "Common Law Admission Test (UG) scored out of 120 across 5 passage-based sections (+1 / -0.25) for National Law University admissions.",
+    "total_candidates": 78000,
+    "description": "Consortium of NLUs CLAT UG (120 MCQs across 5 passage-based sections, +1/-0.25) calibrated for 2027 admission benchmarks.",
     "theme_accent": "#db2777",
     "is_active": true,
     "scoring": {
@@ -269,10 +269,10 @@
     ],
     "distribution_profile": {
       "score_curve": "skewed_normal",
-      "top_0_1_percent_marks": 105,
-      "top_1_percent_marks": 95,
-      "top_10_percent_marks": 79,
-      "median_marks": 56,
+      "top_0_1_percent_marks": 107,
+      "top_1_percent_marks": 96,
+      "top_10_percent_marks": 81,
+      "median_marks": 58,
       "noise_std_marks": 2.2
     },
     "training_config": {
@@ -294,17 +294,17 @@
   },
   {
     "exam_id": "cuet_ug",
-    "display_name": "CUET UG (4-Paper 800-Mark Composite)",
+    "display_name": "CUET UG (4-Paper 1000-Mark Composite)",
     "short_name": "CUET UG",
     "conducting_body": "NTA",
     "academic_year": 2027,
-    "total_candidates": 1350000,
-    "description": "Common University Entrance Test UG composite estimator across Language and three Domain papers (+5 / -1 marking) with multi-slot equipercentile normalization.",
+    "total_candidates": 1200000,
+    "description": "NTA CUET UG 4-paper composite estimator (50 compulsory MCQs per subject, 250 marks each, +5/-1) projected from ~11.64L settled prior-cycle unique test takers.",
     "theme_accent": "#0284c7",
     "is_active": true,
     "scoring": {
-      "total_max_marks": 800,
-      "min_possible_marks": -160,
+      "total_max_marks": 1000,
+      "min_possible_marks": -200,
       "correct_marks": 5,
       "incorrect_marks": -1,
       "rank_scale": "PERCENTILE_FIRST"
@@ -313,8 +313,8 @@
       {
         "id": "language",
         "label": "Language Paper",
-        "max_marks": 200,
-        "min_marks": -40,
+        "max_marks": 250,
+        "min_marks": -50,
         "weight": 0.25,
         "difficulty_sensitivity": 0.85,
         "tie_breaker_priority": 4
@@ -322,8 +322,8 @@
       {
         "id": "domain_1",
         "label": "Domain Subject 1",
-        "max_marks": 200,
-        "min_marks": -40,
+        "max_marks": 250,
+        "min_marks": -50,
         "weight": 0.25,
         "difficulty_sensitivity": 1.05,
         "tie_breaker_priority": 1
@@ -331,8 +331,8 @@
       {
         "id": "domain_2",
         "label": "Domain Subject 2",
-        "max_marks": 200,
-        "min_marks": -40,
+        "max_marks": 250,
+        "min_marks": -50,
         "weight": 0.25,
         "difficulty_sensitivity": 1.05,
         "tie_breaker_priority": 2
@@ -340,8 +340,8 @@
       {
         "id": "domain_3",
         "label": "Domain Subject 3",
-        "max_marks": 200,
-        "min_marks": -40,
+        "max_marks": 250,
+        "min_marks": -50,
         "weight": 0.25,
         "difficulty_sensitivity": 1.05,
         "tie_breaker_priority": 3
@@ -352,7 +352,7 @@
         "id": "slot_easy",
         "label": "Morning Slot — Easy (High Scoring)",
         "difficulty_index": -0.65,
-        "mean_shift_offset": 32,
+        "mean_shift_offset": 40,
         "std_scale": 1.04,
         "candidate_share": 0.25
       },
@@ -368,7 +368,7 @@
         "id": "slot_hard_1",
         "label": "Morning Slot — Challenging",
         "difficulty_index": 0.45,
-        "mean_shift_offset": -24,
+        "mean_shift_offset": -30,
         "std_scale": 0.96,
         "candidate_share": 0.25
       },
@@ -376,7 +376,7 @@
         "id": "slot_hard_2",
         "label": "Evening Slot — Tough Normalization",
         "difficulty_index": 0.8,
-        "mean_shift_offset": -42,
+        "mean_shift_offset": -52,
         "std_scale": 0.91,
         "candidate_share": 0.15
       }
@@ -427,11 +427,11 @@
     ],
     "distribution_profile": {
       "score_curve": "power_tail",
-      "top_0_1_percent_marks": 778,
-      "top_1_percent_marks": 728,
-      "top_10_percent_marks": 595,
-      "median_marks": 345,
-      "noise_std_marks": 7.5
+      "top_0_1_percent_marks": 978,
+      "top_1_percent_marks": 960,
+      "top_10_percent_marks": 885,
+      "median_marks": 540,
+      "noise_std_marks": 9
     },
     "training_config": {
       "synthetic_samples": 35000,
@@ -454,10 +454,10 @@
     "exam_id": "gate_cs",
     "display_name": "GATE CS (Computer Science & IT)",
     "short_name": "GATE CS",
-    "conducting_body": "IIT / GATE",
+    "conducting_body": "IIT Madras (GATE)",
     "academic_year": 2027,
-    "total_candidates": 211000,
-    "description": "Graduate Aptitude Test in Engineering (CS) 100-mark multi-session rank predictor covering General Aptitude, Engineering Math, and Core CS.",
+    "total_candidates": 220000,
+    "description": "GATE 2027 (organized by IIT Madras) CS 100-mark estimator across GA, Math & Core CS (MCQ negative marking, zero negative on MSQ/NAT) grounded in 2,11,020 settled 2026 appeared candidates.",
     "theme_accent": "#4f46e5",
     "is_active": true,
     "scoring": {
@@ -588,10 +588,10 @@
     "exam_id": "gate_ece",
     "display_name": "GATE ECE (Electronics & Communication)",
     "short_name": "GATE ECE",
-    "conducting_body": "IIT / GATE",
+    "conducting_body": "IIT Madras (GATE)",
     "academic_year": 2027,
-    "total_candidates": 96000,
-    "description": "Graduate Aptitude Test in Engineering (ECE) 100-mark rank predictor covering General Aptitude, Engineering Mathematics, and Core ECE subjects.",
+    "total_candidates": 98000,
+    "description": "GATE 2027 (organized by IIT Madras) ECE 100-mark estimator covering GA, Engineering Math & Core ECE (MCQ negative marking, 0 on MSQ/NAT) grounded in 95,752 settled 2026 appeared candidates.",
     "theme_accent": "#0284c7",
     "is_active": true,
     "scoring": {
@@ -722,10 +722,10 @@
     "exam_id": "gate_ee",
     "display_name": "GATE EE (Electrical Engineering)",
     "short_name": "GATE EE",
-    "conducting_body": "IIT / GATE",
+    "conducting_body": "IIT Madras (GATE)",
     "academic_year": 2027,
-    "total_candidates": 66000,
-    "description": "Graduate Aptitude Test in Engineering (EE) 100-mark rank predictor covering General Aptitude, Engineering Mathematics, and Core Electrical subjects.",
+    "total_candidates": 67000,
+    "description": "GATE 2027 (organized by IIT Madras) EE 100-mark estimator covering GA, Engineering Math & Core EE (MCQ negative marking, 0 on MSQ/NAT) grounded in 65,801 settled 2026 appeared candidates.",
     "theme_accent": "#2563eb",
     "is_active": true,
     "scoring": {
@@ -856,10 +856,10 @@
     "exam_id": "jee_adv",
     "display_name": "JEE Advanced (IIT Admission — Paper 1 & 2)",
     "short_name": "JEE Advanced",
-    "conducting_body": "IIT (JAB)",
+    "conducting_body": "IIT Delhi (JAB)",
     "academic_year": 2027,
-    "total_candidates": 185000,
-    "description": "IIT Joint Entrance Examination Advanced 360-mark composite AIR & category rank estimator across Paper 1 and Paper 2 Physics, Chemistry, and Mathematics.",
+    "total_candidates": 182000,
+    "description": "JEE Advanced 2027 (organized by IIT Delhi, scheduled May 23, 2027 with an on-screen basic calculator) composite Paper 1 & 2 estimator grounded in ~1.80L settled appeared turnout.",
     "theme_accent": "#ea580c",
     "is_active": true,
     "scoring": {
@@ -992,8 +992,8 @@
     "short_name": "JEE Main",
     "conducting_body": "NTA",
     "academic_year": 2027,
-    "total_candidates": 1420000,
-    "description": "National engineering entrance exam featuring 300-mark multi-shift testing across Physics, Chemistry, and Mathematics with NTA equipercentile normalization.",
+    "total_candidates": 1550000,
+    "description": "NTA JEE Main Paper 1 (75 compulsory questions: 20 MCQ + 5 Numerical per subject, +4/-1 across Physics, Chemistry & Math) projected from 15.38L settled 2026 appeared candidates.",
     "theme_accent": "#2563eb",
     "is_active": true,
     "scoring": {
@@ -1079,35 +1079,35 @@
         "id": "GEN",
         "label": "General (UR)",
         "population_share": 0.36,
-        "cutoff_percentile": 93.2,
+        "cutoff_percentile": 93.41,
         "rank_ratio_multiplier": 1
       },
       {
         "id": "GEN_EWS",
         "label": "General-EWS",
         "population_share": 0.11,
-        "cutoff_percentile": 81.3,
+        "cutoff_percentile": 82.41,
         "rank_ratio_multiplier": 0.15
       },
       {
         "id": "OBC_NCL",
         "label": "OBC-NCL",
         "population_share": 0.36,
-        "cutoff_percentile": 79.7,
+        "cutoff_percentile": 80.92,
         "rank_ratio_multiplier": 0.34
       },
       {
         "id": "SC",
         "label": "SC",
         "population_share": 0.11,
-        "cutoff_percentile": 60.1,
+        "cutoff_percentile": 63.92,
         "rank_ratio_multiplier": 0.09
       },
       {
         "id": "ST",
         "label": "ST",
         "population_share": 0.05,
-        "cutoff_percentile": 46.9,
+        "cutoff_percentile": 52.02,
         "rank_ratio_multiplier": 0.038
       },
       {
@@ -1149,8 +1149,8 @@
     "short_name": "NEET UG",
     "conducting_body": "NTA",
     "academic_year": 2027,
-    "total_candidates": 2350000,
-    "description": "Single-tier national medical entrance test scored out of 720 across Physics, Chemistry, Botany, and Zoology with biology-first tie-breaking.",
+    "total_candidates": 2050000,
+    "description": "NTA NEET UG medical entrance estimator (180 compulsory MCQs across Physics, Chemistry, Botany & Zoology; +4/-1 out of 720) grounded in ~20.0L settled 2026 appeared candidates.",
     "theme_accent": "#059669",
     "is_active": true,
     "scoring": {
@@ -1270,10 +1270,10 @@
     ],
     "distribution_profile": {
       "score_curve": "skewed_normal",
-      "top_0_1_percent_marks": 696,
-      "top_1_percent_marks": 650,
-      "top_10_percent_marks": 470,
-      "median_marks": 164,
+      "top_0_1_percent_marks": 682,
+      "top_1_percent_marks": 615,
+      "top_10_percent_marks": 455,
+      "median_marks": 210,
       "noise_std_marks": 5.5
     },
     "training_config": {
@@ -1300,7 +1300,7 @@
     "conducting_body": "SSC",
     "academic_year": 2027,
     "total_candidates": 1800000,
-    "description": "Staff Selection Commission Combined Graduate Level Tier-I examination out of 200 marks across Reasoning, General Awareness, Quantitative Aptitude, and English with multi-shift normalization.",
+    "description": "SSC CGL Tier-I CBT estimator out of 200 marks (+2/-0.50 with strict 15-minute sectional timing across Reasoning, GA, Quant & English) with multi-shift normalization.",
     "theme_accent": "#dc2626",
     "is_active": true,
     "scoring": {
@@ -1457,8 +1457,8 @@
     "short_name": "UGC NET",
     "conducting_body": "NTA",
     "academic_year": 2027,
-    "total_candidates": 900000,
-    "description": "University Grants Commission National Eligibility Test (300 marks, zero negative marking) with multi-shift equipercentile normalization for JRF and Assistant Professor cutoffs.",
+    "total_candidates": 850000,
+    "description": "NTA UGC NET estimator (150 Qs across Paper I & Paper II out of 300 marks, zero negative marking, top 6% Assistant Professor & JRF normalization) grounded in 7–9L session candidates.",
     "theme_accent": "#0d9488",
     "is_active": true,
     "scoring": {
@@ -1582,8 +1582,8 @@
     "short_name": "UPSC Prelims",
     "conducting_body": "UPSC",
     "academic_year": 2027,
-    "total_candidates": 650000,
-    "description": "Civil Services Preliminary Examination General Studies Paper I merit rank & Mains qualification estimator across five core syllabus domains (assumes CSAT 33% qualifying cleared).",
+    "total_candidates": 600000,
+    "description": "UPSC CSE Prelims GS Paper I (100 Qs, 200 marks, +2/-0.66; assumes CSAT 33% qualifying cleared) Mains qualification estimator grounded in ~5.5–6.0L appeared candidates and historical cutoffs.",
     "theme_accent": "#b45309",
     "is_active": true,
     "scoring": {
@@ -1713,9 +1713,9 @@
     "distribution_profile": {
       "score_curve": "skewed_normal",
       "top_0_1_percent_marks": 128,
-      "top_1_percent_marks": 104,
-      "top_10_percent_marks": 79,
-      "median_marks": 52,
+      "top_1_percent_marks": 105,
+      "top_10_percent_marks": 80,
+      "median_marks": 54,
       "noise_std_marks": 3.2
     },
     "training_config": {

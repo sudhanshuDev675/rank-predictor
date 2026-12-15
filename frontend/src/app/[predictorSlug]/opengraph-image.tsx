@@ -44,7 +44,7 @@ export default async function DedicatedPredictorOpenGraphImage({
         value: `+${bp.scoring.correct_marks} / ${bp.scoring.incorrect_marks}`,
       },
       {
-        label: "Candidate Pool",
+        label: `${bp.academic_year} Est. Pool`,
         value: `~${formatCandidatesCompact(bp.total_candidates)}`,
       },
       { label: "Quantile Output", value: "P10 / P50 / P90" },

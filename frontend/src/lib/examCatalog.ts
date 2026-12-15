@@ -171,19 +171,19 @@ export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
   const faqs: ExamFaqEntry[] = [
     {
       question: `How does the ${bp.short_name} ${bp.academic_year} Rank Predictor calculate All-India Rank?`,
-      answer: `Our engine evaluates your marks across ${subjectNames} (out of ${bp.scoring.total_max_marks} total marks with ${markingLabel} scoring), applies equipercentile normalization across ${bp.shifts.length} paper difficulty variants, and uses three LightGBM quantile regressors (P10, P50, P90) calibrated for a ~${poolLabel} candidate pool.`,
+      answer: `Our engine evaluates your marks across ${subjectNames} (out of ${bp.scoring.total_max_marks} total marks with ${markingLabel} scoring), applies equipercentile normalization across ${bp.shifts.length} paper difficulty variants, and uses three LightGBM quantile regressors (P10, P50, P90) calibrated for a ~${poolLabel} projected ${bp.academic_year} candidate pool.`,
     },
     {
-      question: `What score is considered Top 10% or Top 1% in ${bp.short_name}?`,
-      answer: `Based on the ${bp.short_name} (${bp.academic_year}) distribution profile, ~${dp.median_marks} marks corresponds to the median (50th percentile), ~${dp.top_10_percent_marks} marks aligns with the Top 10% bracket (~AIR #${formatRank(top10Air)}), ~${dp.top_1_percent_marks} marks aligns with the Top 1% bracket (~AIR #${formatRank(top1Air)}), and ~${dp.top_0_1_percent_marks} marks enters the Top 0.1% tier.`,
+      question: `What historical scores correspond to Top 10% or Top 1% in ${bp.short_name}?`,
+      answer: `Based on historical prior-cycle benchmarks calibrated for ${bp.short_name} (~${dp.median_marks} marks near the 50th percentile), ~${dp.top_10_percent_marks} marks aligns with the historical Top 10% bracket (~AIR #${formatRank(top10Air)} on the projected pool), ~${dp.top_1_percent_marks} marks with Top 1% (~AIR #${formatRank(top1Air)}), and ~${dp.top_0_1_percent_marks} marks with Top 0.1%. Actual ${bp.academic_year} cutoffs depend on official exam difficulty.`,
     },
     {
       question: `Can I use my ${bp.short_name} response sheet or answer key URL directly?`,
       answer: `Yes. Inside Step 2 of the ${bp.short_name} calculator, switch to "Import Response Sheet" and paste your official response link or upload a saved .html, .csv, .json, or .txt file to automatically apply ${markingLabel} negative marking and section-wise accuracy.`,
     },
     {
-      question: `How are ${bp.short_name} category ranks and cutoff badges estimated?`,
-      answer: `Category ranks scale proportionally across ${bp.categories.length} configured reservation pools${firstCat ? ` (including ${firstCat.label} at a ~${firstCat.cutoff_percentile}%ile reference qualifying cutoff)` : ""}. All results show statistical estimates and an 80% confidence interval—always verify counseling decisions with ${bp.conducting_body} official scorecards.`,
+      question: `How are ${bp.short_name} category ranks and historical cutoff badges estimated?`,
+      answer: `Category ranks scale proportionally across ${bp.categories.length} configured reservation pools${firstCat ? ` (referencing ~${firstCat.cutoff_percentile}%ile as the prior-cycle historical qualifying cutoff for ${firstCat.label})` : ""}. All outputs show statistical estimates and an 80% confidence interval—official ${bp.academic_year} cutoffs are released only by ${bp.conducting_body}.`,
     },
   ];
 
@@ -224,22 +224,22 @@ export function buildGateHubSeoBundle(branches: ExamBlueprintConfig[]): ExamSeoB
     faqs: [
       {
         question: `Which GATE papers are supported in the GATE ${year} Rank Predictor?`,
-        answer: `Our GATE hub supports ${branchLabels} out of 100 marks, covering multi-session shift normalization, response-sheet key parsing, and dedicated CS, ECE, and EE quantile rank models.`,
+        answer: `GATE ${year} (organized by IIT Madras) supports ${branchLabels} out of 100 marks, covering multi-session shift normalization, response-sheet key parsing, and quantile models grounded in historical GATE 2026 statistics (CS 2.11L, ECE 95.8k, EE 65.8k appeared).`,
       },
       {
         question: "How is GATE rank predicted from raw marks out of 100?",
         answer:
-          "Marks out of 100 across General Aptitude and Core Technical subjects are shift-normalized against paper difficulty before predicting Optimistic (P10), Expected (P50), and Conservative (P90) All-India Rank bounds and percentile estimates.",
+          "Marks out of 100 across General Aptitude (15), Engineering Mathematics (13), and Core Technical questions (72) are shift-normalized against paper difficulty before predicting Optimistic (P10), Expected (P50), and Conservative (P90) All-India Rank bounds.",
       },
       {
         question: "Can I import my GATE response sheet URL or HTML file?",
         answer:
-          "Yes. Choose your paper (CS, ECE, or EE) above, open Import Response Sheet in Step 2, and upload your GATE response file or paste the official URL to apply GATE negative marking automatically.",
+          "Yes. Choose your paper (CS, ECE, or EE) above, open Import Response Sheet in Step 2, and upload your GATE response file or paste the official URL to apply GATE MCQ negative marking automatically.",
       },
       {
-        question: "How accurate are GATE qualifying cutoff badges across General, OBC-NCL, EWS, SC, and ST?",
+        question: "Are the GATE qualifying cutoffs official 2027 thresholds or historical?",
         answer:
-          "Cutoff badges reflect branch-specific historical percentile thresholds configured for each paper. Always treat predicted ranks as statistical confidence intervals and confirm final GATE Score and AIR on your official IIT/IISc scorecard.",
+          "Qualifying badges compare your percentile against prior-cycle historical GATE benchmarks (for reference, settled GATE 2026 General qualifying marks were CS 30.0, ECE 26.4, and EE 27.7). Official 2027 qualifying marks depend on IIT Madras post-exam statistics.",
       },
     ],
   };

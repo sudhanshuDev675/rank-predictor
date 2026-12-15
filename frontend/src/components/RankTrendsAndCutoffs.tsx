@@ -77,13 +77,14 @@ export function RankTrendsAndCutoffs({
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3478F6]/10 px-3 py-1 text-xs font-bold text-[#3478F6] dark:bg-[#4F8BFF]/15 dark:text-[#4F8BFF]">
             <BarChart2 className="h-3.5 w-3.5" />
-            Calibrated Rank Trends &amp; Cutoff Explorer
+            Historical Benchmarks &amp; 2027 Blueprint Explorer
           </span>
           <h2 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-2xl">
-            Marks vs Percentile Benchmarks &amp; Category Cutoffs
+            Historical Marks Benchmarks &amp; Category Cutoffs
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[#5A677D] dark:text-slate-400">
-            Inspect calibrated score-to-rank benchmarks, shift difficulty offsets, and historical qualifying cutoffs directly from each exam blueprint.
+            Inspect prior-cycle reference thresholds, shift normalization spreads, and historical
+            qualifying cutoffs calibrated for each exam&apos;s 2027 blueprint.
           </p>
         </div>
 
@@ -123,10 +124,11 @@ export function RankTrendsAndCutoffs({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-[#101B33] dark:text-white">
                 <SlidersHorizontal className="h-4 w-4 text-[#3478F6]" />
-                <span>Score vs Percentile Rank Tiers</span>
+                <span>Historical Score vs Percentile Tiers</span>
               </div>
               <span className="rounded-lg bg-[#F5F7FB] px-2.5 py-1 text-[11px] font-semibold text-[#5A677D] dark:bg-[#16233F] dark:text-slate-300 tabular-nums">
-                Pool: {formatCandidatesCompact(bp.total_candidates)} · Max {bp.scoring.total_max_marks}
+                {bp.academic_year} Est. Pool: ~{formatCandidatesCompact(bp.total_candidates)} · Max{" "}
+                {bp.scoring.total_max_marks}
               </span>
             </div>
 
@@ -215,10 +217,10 @@ export function RankTrendsAndCutoffs({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-[#101B33] dark:text-white">
                 <GitCompare className="h-4 w-4 text-[#16A36A]" />
-                <span>Category-Wise Reference Qualifying Cutoffs</span>
+                <span>Historical Category Qualifying Cutoffs</span>
               </div>
-              <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#16A36A] dark:bg-emerald-950/50 dark:text-emerald-300">
-                {bp.categories.length} Categories
+              <span className="rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                Prior-Cycle Reference ({bp.categories.length})
               </span>
             </div>
 
@@ -253,10 +255,10 @@ export function RankTrendsAndCutoffs({
             </div>
 
             <p className="rounded-xl border border-slate-200/80 bg-[#F5F7FB] p-3 text-[11px] leading-relaxed text-[#5A677D] dark:border-slate-800 dark:bg-[#16233F] dark:text-slate-300">
-              <strong>Data Transparency:</strong> Benchmarks reflect the calibrated{" "}
-              <code className="font-mono">{bp.distribution_profile.score_curve}</code> score
-              distribution and historical reference cutoffs stored in the{" "}
-              <strong>{bp.short_name}</strong> blueprint ({bp.academic_year}).
+              <strong>Historical vs {bp.academic_year} Projection:</strong> Score benchmarks and
+              qualifying percentiles above reflect settled prior-cycle reference data, whereas candidate
+              pool estimates and pattern rules in the <strong>{bp.short_name}</strong> blueprint reflect{" "}
+              {bp.academic_year} targets.
             </p>
           </div>
         </div>

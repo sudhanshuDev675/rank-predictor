@@ -4,8 +4,8 @@
   "short_name": "JEE Main",
   "conducting_body": "NTA",
   "academic_year": 2027,
-  "total_candidates": 1420000,
-  "description": "National engineering entrance exam featuring 300-mark multi-shift testing across Physics, Chemistry, and Mathematics with NTA equipercentile normalization.",
+  "total_candidates": 1550000,
+  "description": "NTA JEE Main Paper 1 (75 compulsory questions: 20 MCQ + 5 Numerical per subject, +4/-1 across Physics, Chemistry & Math) projected from 15.38L settled 2026 appeared candidates.",
   "theme_accent": "#2563eb",
   "is_active": true,
   "scoring": {
@@ -91,35 +91,35 @@
       "id": "GEN",
       "label": "General (UR)",
       "population_share": 0.36,
-      "cutoff_percentile": 93.2,
+      "cutoff_percentile": 93.41,
       "rank_ratio_multiplier": 1.0
     },
     {
       "id": "GEN_EWS",
       "label": "General-EWS",
       "population_share": 0.11,
-      "cutoff_percentile": 81.3,
+      "cutoff_percentile": 82.41,
       "rank_ratio_multiplier": 0.15
     },
     {
       "id": "OBC_NCL",
       "label": "OBC-NCL",
       "population_share": 0.36,
-      "cutoff_percentile": 79.7,
+      "cutoff_percentile": 80.92,
       "rank_ratio_multiplier": 0.34
     },
     {
       "id": "SC",
       "label": "SC",
       "population_share": 0.11,
-      "cutoff_percentile": 60.1,
+      "cutoff_percentile": 63.92,
       "rank_ratio_multiplier": 0.09
     },
     {
       "id": "ST",
       "label": "ST",
       "population_share": 0.05,
-      "cutoff_percentile": 46.9,
+      "cutoff_percentile": 52.02,
       "rank_ratio_multiplier": 0.038
     },
     {

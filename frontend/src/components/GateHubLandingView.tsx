@@ -58,7 +58,7 @@ export function GateHubLandingView({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3478F6]/10 px-3 py-1 text-xs font-bold text-[#3478F6] dark:bg-[#4F8BFF]/15 dark:text-[#4F8BFF]">
                 <Sparkles className="h-3.5 w-3.5" />
-                IIT / IISc · {defaultBranch.academic_year} Cycle
+                {defaultBranch.conducting_body} · {defaultBranch.academic_year} Cycle
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-[#16A36A] dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -110,7 +110,7 @@ export function GateHubLandingView({
                     {branch.short_name}
                   </span>
                   <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#5A677D] ring-1 ring-slate-200 dark:bg-[#16233F] dark:text-slate-300 dark:ring-slate-700 tabular-nums">
-                    ~{formatCandidatesCompact(branch.total_candidates)} Pool
+                    ~{formatCandidatesCompact(branch.total_candidates)} Est.
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-[#5A677D] dark:text-slate-400">
@@ -140,12 +140,16 @@ export function GateHubLandingView({
       <section className="no-print rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
+            <div className="mb-1.5 inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+              Historical Reference (Settled GATE 2026 Baseline)
+            </div>
             <h2 className="font-display text-lg font-extrabold text-[#101B33] dark:text-white">
-              GATE {defaultBranch.academic_year} Marks vs Percentile Benchmarks (CS, ECE, EE)
+              Historical GATE Marks vs Percentile Benchmarks (CS, ECE, EE)
             </h2>
             <p className="mt-1 text-xs text-[#5A677D] dark:text-slate-400">
-              Side-by-side distribution anchors across ~{formatCandidatesCompact(totalGatePool)}{" "}
-              combined aspirants (out of 100 total marks).
+              Historical distribution anchors derived from GATE 2026 settled data (CS 2.11L, ECE
+              95.8k, EE 65.8k appeared) alongside projected {defaultBranch.academic_year} pools (~
+              {formatCandidatesCompact(totalGatePool)} combined out of 100 marks).
             </p>
           </div>
         </div>
@@ -155,11 +159,11 @@ export function GateHubLandingView({
             <thead className="bg-[#F5F7FB] text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:bg-[#16233F] dark:text-slate-300">
               <tr>
                 <th className="px-4 py-3">Paper</th>
-                <th className="px-4 py-3">Pool Size</th>
-                <th className="px-4 py-3">Median (50%ile)</th>
-                <th className="px-4 py-3">Top 10%</th>
-                <th className="px-4 py-3">Top 1%</th>
-                <th className="px-4 py-3">Top 0.1%</th>
+                <th className="px-4 py-3">{defaultBranch.academic_year} Est. Pool</th>
+                <th className="px-4 py-3">Hist. Median</th>
+                <th className="px-4 py-3">Hist. Top 10%</th>
+                <th className="px-4 py-3">Hist. Top 1%</th>
+                <th className="px-4 py-3">Hist. Top 0.1%</th>
                 <th className="px-4 py-3 text-right">Calculator</th>
               </tr>
             </thead>

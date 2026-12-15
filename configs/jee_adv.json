@@ -2,10 +2,10 @@
   "exam_id": "jee_adv",
   "display_name": "JEE Advanced (IIT Admission — Paper 1 & 2)",
   "short_name": "JEE Advanced",
-  "conducting_body": "IIT (JAB)",
+  "conducting_body": "IIT Delhi (JAB)",
   "academic_year": 2027,
-  "total_candidates": 185000,
-  "description": "IIT Joint Entrance Examination Advanced 360-mark composite AIR & category rank estimator across Paper 1 and Paper 2 Physics, Chemistry, and Mathematics.",
+  "total_candidates": 182000,
+  "description": "JEE Advanced 2027 (organized by IIT Delhi, scheduled May 23, 2027 with an on-screen basic calculator) composite Paper 1 & 2 estimator grounded in ~1.80L settled appeared turnout.",
   "theme_accent": "#ea580c",
   "is_active": true,
   "scoring": {

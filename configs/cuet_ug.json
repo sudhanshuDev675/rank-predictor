@@ -1,16 +1,16 @@
 {
   "exam_id": "cuet_ug",
-  "display_name": "CUET UG (4-Paper 800-Mark Composite)",
+  "display_name": "CUET UG (4-Paper 1000-Mark Composite)",
   "short_name": "CUET UG",
   "conducting_body": "NTA",
   "academic_year": 2027,
-  "total_candidates": 1350000,
-  "description": "Common University Entrance Test UG composite estimator across Language and three Domain papers (+5 / -1 marking) with multi-slot equipercentile normalization.",
+  "total_candidates": 1200000,
+  "description": "NTA CUET UG 4-paper composite estimator (50 compulsory MCQs per subject, 250 marks each, +5/-1) projected from ~11.64L settled prior-cycle unique test takers.",
   "theme_accent": "#0284c7",
   "is_active": true,
   "scoring": {
-    "total_max_marks": 800,
-    "min_possible_marks": -160,
+    "total_max_marks": 1000,
+    "min_possible_marks": -200,
     "correct_marks": 5,
     "incorrect_marks": -1,
     "rank_scale": "PERCENTILE_FIRST"
@@ -19,8 +19,8 @@
     {
       "id": "language",
       "label": "Language Paper",
-      "max_marks": 200,
-      "min_marks": -40,
+      "max_marks": 250,
+      "min_marks": -50,
       "weight": 0.25,
       "difficulty_sensitivity": 0.85,
       "tie_breaker_priority": 4
@@ -28,8 +28,8 @@
     {
       "id": "domain_1",
       "label": "Domain Subject 1",
-      "max_marks": 200,
-      "min_marks": -40,
+      "max_marks": 250,
+      "min_marks": -50,
       "weight": 0.25,
       "difficulty_sensitivity": 1.05,
       "tie_breaker_priority": 1
@@ -37,8 +37,8 @@
     {
       "id": "domain_2",
       "label": "Domain Subject 2",
-      "max_marks": 200,
-      "min_marks": -40,
+      "max_marks": 250,
+      "min_marks": -50,
       "weight": 0.25,
       "difficulty_sensitivity": 1.05,
       "tie_breaker_priority": 2
@@ -46,8 +46,8 @@
     {
       "id": "domain_3",
       "label": "Domain Subject 3",
-      "max_marks": 200,
-      "min_marks": -40,
+      "max_marks": 250,
+      "min_marks": -50,
       "weight": 0.25,
       "difficulty_sensitivity": 1.05,
       "tie_breaker_priority": 3
@@ -58,7 +58,7 @@
       "id": "slot_easy",
       "label": "Morning Slot — Easy (High Scoring)",
       "difficulty_index": -0.65,
-      "mean_shift_offset": 32.0,
+      "mean_shift_offset": 40.0,
       "std_scale": 1.04,
       "candidate_share": 0.25
     },
@@ -74,7 +74,7 @@
       "id": "slot_hard_1",
       "label": "Morning Slot — Challenging",
       "difficulty_index": 0.45,
-      "mean_shift_offset": -24.0,
+      "mean_shift_offset": -30.0,
       "std_scale": 0.96,
       "candidate_share": 0.25
     },
@@ -82,7 +82,7 @@
       "id": "slot_hard_2",
       "label": "Evening Slot — Tough Normalization",
       "difficulty_index": 0.8,
-      "mean_shift_offset": -42.0,
+      "mean_shift_offset": -52.0,
       "std_scale": 0.91,
       "candidate_share": 0.15
     }
@@ -133,11 +133,11 @@
   ],
   "distribution_profile": {
     "score_curve": "power_tail",
-    "top_0_1_percent_marks": 778,
-    "top_1_percent_marks": 728,
-    "top_10_percent_marks": 595,
-    "median_marks": 345,
-    "noise_std_marks": 7.5
+    "top_0_1_percent_marks": 978,
+    "top_1_percent_marks": 960,
+    "top_10_percent_marks": 885,
+    "median_marks": 540,
+    "noise_std_marks": 9.0
   },
   "training_config": {
     "synthetic_samples": 35000,

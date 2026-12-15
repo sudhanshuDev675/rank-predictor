@@ -796,7 +796,7 @@ export function PredictorWorkbench({
                           {exam.scoring.total_max_marks} Max
                         </span>
                         <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 dark:bg-[#16233F]">
-                          {formatCandidatesCompact(exam.total_candidates)} Pool
+                          {formatCandidatesCompact(exam.total_candidates)} Est.
                         </span>
                         <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 dark:bg-[#16233F]">
                           {exam.subject_count} Sec

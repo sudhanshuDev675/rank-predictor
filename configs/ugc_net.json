@@ -4,8 +4,8 @@
   "short_name": "UGC NET",
   "conducting_body": "NTA",
   "academic_year": 2027,
-  "total_candidates": 900000,
-  "description": "University Grants Commission National Eligibility Test (300 marks, zero negative marking) with multi-shift equipercentile normalization for JRF and Assistant Professor cutoffs.",
+  "total_candidates": 850000,
+  "description": "NTA UGC NET estimator (150 Qs across Paper I & Paper II out of 300 marks, zero negative marking, top 6% Assistant Professor & JRF normalization) grounded in 7–9L session candidates.",
   "theme_accent": "#0d9488",
   "is_active": true,
   "scoring": {

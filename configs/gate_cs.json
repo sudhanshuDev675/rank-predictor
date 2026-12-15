@@ -2,10 +2,10 @@
   "exam_id": "gate_cs",
   "display_name": "GATE CS (Computer Science & IT)",
   "short_name": "GATE CS",
-  "conducting_body": "IIT / GATE",
+  "conducting_body": "IIT Madras (GATE)",
   "academic_year": 2027,
-  "total_candidates": 211000,
-  "description": "Graduate Aptitude Test in Engineering (CS) 100-mark multi-session rank predictor covering General Aptitude, Engineering Math, and Core CS.",
+  "total_candidates": 220000,
+  "description": "GATE 2027 (organized by IIT Madras) CS 100-mark estimator across GA, Math & Core CS (MCQ negative marking, zero negative on MSQ/NAT) grounded in 2,11,020 settled 2026 appeared candidates.",
   "theme_accent": "#4f46e5",
   "is_active": true,
   "scoring": {

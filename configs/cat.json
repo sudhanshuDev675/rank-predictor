@@ -4,13 +4,13 @@
   "short_name": "CAT",
   "conducting_body": "IIM",
   "academic_year": 2027,
-  "total_candidates": 330000,
-  "description": "National management entrance examination scored out of 198 across VARC, DILR, and QA with 3-slot difficulty scaling and percentile-first ranking.",
+  "total_candidates": 250000,
+  "description": "IIM Common Admission Test scored out of 204 marks across 68 questions (VARC 24, DILR 22, QA 22; +3/-1 MCQ, 0 TITA) with 3-slot normalization grounded in ~2.44L settled CAT 2026 turnout.",
   "theme_accent": "#7c3aed",
   "is_active": true,
   "scoring": {
-    "total_max_marks": 198,
-    "min_possible_marks": -66,
+    "total_max_marks": 204,
+    "min_possible_marks": -68,
     "correct_marks": 3,
     "incorrect_marks": -1,
     "rank_scale": "PERCENTILE_FIRST"
@@ -21,16 +21,16 @@
       "label": "VARC (Verbal Ability & RC)",
       "max_marks": 72,
       "min_marks": -24,
-      "weight": 0.3636,
+      "weight": 0.3529,
       "difficulty_sensitivity": 1.0,
       "tie_breaker_priority": 2
     },
     {
       "id": "dilr",
       "label": "DILR (Data Interpretation & LR)",
-      "max_marks": 60,
-      "min_marks": -20,
-      "weight": 0.303,
+      "max_marks": 66,
+      "min_marks": -22,
+      "weight": 0.3235,
       "difficulty_sensitivity": 1.25,
       "tie_breaker_priority": 1
     },
@@ -39,7 +39,7 @@
       "label": "QA (Quantitative Ability)",
       "max_marks": 66,
       "min_marks": -22,
-      "weight": 0.3334,
+      "weight": 0.3236,
       "difficulty_sensitivity": 1.15,
       "tie_breaker_priority": 3
     }
@@ -116,10 +116,10 @@
   ],
   "distribution_profile": {
     "score_curve": "skewed_normal",
-    "top_0_1_percent_marks": 115,
+    "top_0_1_percent_marks": 110,
     "top_1_percent_marks": 84,
     "top_10_percent_marks": 49,
-    "median_marks": 18,
+    "median_marks": 19,
     "noise_std_marks": 2.6
   },
   "training_config": {

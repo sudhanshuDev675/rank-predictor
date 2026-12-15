@@ -342,7 +342,8 @@ export function PredictionResultCard({
                     Marks: {shift_analysis.raw_total_marks} / {blueprint.scoring.total_max_marks}
                   </span>
                   <span className="rounded-lg bg-white/10 px-2.5 py-1">
-                    Pool: {formatCandidatesCompact(result.total_candidates)}
+                    {blueprint.academic_year} Est. Pool:{" "}
+                    {formatCandidatesCompact(result.total_candidates)}
                   </span>
                 </div>
               </>
@@ -387,7 +388,7 @@ export function PredictionResultCard({
                 Top {(100 - result.predicted_percentile).toFixed(2)}%
               </div>
               <div className="text-slate-400">
-                of {formatCandidatesCompact(result.total_candidates)} pool
+                of ~{formatCandidatesCompact(result.total_candidates)} est. pool
               </div>
             </div>
           </div>
@@ -738,11 +739,11 @@ export function PredictionResultCard({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="text-sm font-bold text-[#101B33] dark:text-white">
-                Category-Wise Cutoff &amp; Qualification Matrix
+                Category-Wise Historical Cutoff Comparison
               </h4>
               <p className="text-xs text-[#5A677D] dark:text-slate-400">
-                Compares your {result.predicted_percentile.toFixed(2)}%ile standing across all
-                configured reservation cutoffs in {blueprint.short_name}.
+                Compares your {result.predicted_percentile.toFixed(2)}%ile estimate against historical
+                prior-cycle qualifying percentiles in {blueprint.short_name}.
               </p>
             </div>
           </div>
@@ -752,7 +753,7 @@ export function PredictionResultCard({
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:border-slate-800 dark:text-slate-400">
                   <th className="py-2 pr-3">Category</th>
-                  <th className="py-2 px-3">Ref Cutoff</th>
+                  <th className="py-2 px-3">Historical Cutoff</th>
                   <th className="py-2 px-3">Margin</th>
                   <th className="py-2 px-3">Est. Cat Rank</th>
                   <th className="py-2 pl-3 text-right">Status</th>

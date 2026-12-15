@@ -2,10 +2,10 @@
   "exam_id": "gate_ee",
   "display_name": "GATE EE (Electrical Engineering)",
   "short_name": "GATE EE",
-  "conducting_body": "IIT / GATE",
+  "conducting_body": "IIT Madras (GATE)",
   "academic_year": 2027,
-  "total_candidates": 66000,
-  "description": "Graduate Aptitude Test in Engineering (EE) 100-mark rank predictor covering General Aptitude, Engineering Mathematics, and Core Electrical subjects.",
+  "total_candidates": 67000,
+  "description": "GATE 2027 (organized by IIT Madras) EE 100-mark estimator covering GA, Engineering Math & Core EE (MCQ negative marking, 0 on MSQ/NAT) grounded in 65,801 settled 2026 appeared candidates.",
   "theme_accent": "#2563eb",
   "is_active": true,
   "scoring": {
