@@ -1,11 +1,7 @@
 import { ImageResponse } from "next/og";
 
 import { formatCandidatesCompact } from "@/lib/blueprintUtils";
-import {
-  examIdToSlug,
-  getAllStaticBlueprints,
-  getStaticBlueprintBySlug,
-} from "@/lib/examCatalog";
+import { getAllDedicatedPredictorSlugs, getDedicatedRouteMatch } from "@/lib/examCatalog";
 
 export const size = {
   width: 1200,
@@ -15,45 +11,56 @@ export const size = {
 export const contentType = "image/png";
 
 export function generateStaticParams() {
-  return getAllStaticBlueprints().map((bp) => ({
-    slug: examIdToSlug(bp.exam_id),
+  return getAllDedicatedPredictorSlugs().map((predictorSlug) => ({
+    predictorSlug,
   }));
 }
 
-export default async function ExamOpenGraphImage({
+export default async function DedicatedPredictorOpenGraphImage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ predictorSlug: string }>;
 }) {
-  const { slug } = await params;
-  const bp = getStaticBlueprintBySlug(slug);
+  const { predictorSlug } = await params;
+  const match = getDedicatedRouteMatch(predictorSlug);
 
-  const heading = bp
-    ? `${bp.short_name} Rank Predictor ${bp.academic_year}`
-    : "ExamRankPredictor";
-  const subheading = bp
-    ? `${bp.display_name} · Conducted by ${bp.conducting_body}`
-    : "Predict P10 / P50 / P90 All-India & Category Ranks";
+  let heading = "ExamRankPredictor";
+  let subheading = "Predict P10 / P50 / P90 All-India & Category Ranks";
+  let metrics = [
+    { label: "Exams Supported", value: "12+ National Tests" },
+    { label: "Quantile Output", value: "P10 / P50 / P90" },
+    { label: "Normalization", value: "Equipercentile" },
+    { label: "Access", value: "Free · Zero Signup" },
+  ];
 
-  const metrics = bp
-    ? [
-        { label: "Max Marks", value: `${bp.scoring.total_max_marks}` },
-        {
-          label: "Marking Scheme",
-          value: `+${bp.scoring.correct_marks} / ${bp.scoring.incorrect_marks}`,
-        },
-        {
-          label: "Candidate Pool",
-          value: `~${formatCandidatesCompact(bp.total_candidates)}`,
-        },
-        { label: "Quantile Output", value: "P10 / P50 / P90" },
-      ]
-    : [
-        { label: "Exams Supported", value: "12+ National Tests" },
-        { label: "Quantile Output", value: "P10 / P50 / P90" },
-        { label: "Normalization", value: "Equipercentile" },
-        { label: "Access", value: "Free · Zero Signup" },
-      ];
+  if (match?.kind === "exam") {
+    const { blueprint: bp, seo } = match;
+    heading = seo.heading;
+    subheading = `${bp.display_name} · Conducted by ${bp.conducting_body}`;
+    metrics = [
+      { label: "Max Marks", value: `${bp.scoring.total_max_marks}` },
+      {
+        label: "Marking Scheme",
+        value: `+${bp.scoring.correct_marks} / ${bp.scoring.incorrect_marks}`,
+      },
+      {
+        label: "Candidate Pool",
+        value: `~${formatCandidatesCompact(bp.total_candidates)}`,
+      },
+      { label: "Quantile Output", value: "P10 / P50 / P90" },
+    ];
+  } else if (match?.kind === "gate_hub") {
+    const year = match.branches[0]?.academic_year ?? 2026;
+    const totalPool = match.branches.reduce((acc, item) => acc + item.total_candidates, 0);
+    heading = `GATE Rank Predictor ${year} — CS, ECE & EE`;
+    subheading = "Graduate Aptitude Test in Engineering · Multi-Branch Rank & Cutoff Estimator";
+    metrics = [
+      { label: "Supported Papers", value: "CS · ECE · EE" },
+      { label: "Max Marks", value: "100 Marks" },
+      { label: "Combined Pool", value: `~${formatCandidatesCompact(totalPool)}` },
+      { label: "Quantile Output", value: "P10 / P50 / P90" },
+    ];
+  }
 
   return new ImageResponse(
     (
@@ -138,7 +145,7 @@ export default async function ExamOpenGraphImage({
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div
             style={{
-              fontSize: "54px",
+              fontSize: "52px",
               fontWeight: 800,
               lineHeight: 1.12,
               letterSpacing: "-0.03em",

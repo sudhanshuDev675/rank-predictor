@@ -1,5 +1,12 @@
 import blueprintsData from "@/data/blueprints.json";
 import { formatCandidatesCompact, formatRank } from "./blueprintUtils";
+import {
+  DEDICATED_EXAM_ROUTES,
+  GATE_BRANCH_EXAM_IDS,
+  GATE_HUB_SLUG,
+  getLegacyExamRedirects,
+  type DedicatedExamRouteSpec,
+} from "./dedicatedRoutes";
 import type {
   ExamBlueprintConfig,
   ExamDetailResponse,
@@ -7,6 +14,17 @@ import type {
 } from "./types";
 
 const STATIC_BLUEPRINTS = blueprintsData as ExamBlueprintConfig[];
+
+export {
+  DEDICATED_EXAM_ROUTES,
+  GATE_BRANCH_EXAM_IDS,
+  GATE_HUB_SLUG,
+  getLegacyExamRedirects,
+  type DedicatedExamRouteSpec,
+};
+
+const ROUTE_BY_EXAM_ID = new Map(DEDICATED_EXAM_ROUTES.map((item) => [item.examId, item]));
+const ROUTE_BY_SLUG = new Map(DEDICATED_EXAM_ROUTES.map((item) => [item.slug, item]));
 
 export function examIdToSlug(examId: string): string {
   return examId.trim().toLowerCase().replace(/_/g, "-");
@@ -16,8 +34,33 @@ export function slugToExamId(slug: string): string {
   return slug.trim().toLowerCase().replace(/-/g, "_");
 }
 
+/**
+ * Canonical dedicated landing-page path (e.g. /jee-main-rank-predictor) for an exam.
+ */
+export function getExamPath(examId: string): string {
+  const configured = ROUTE_BY_EXAM_ID.get(examId);
+  if (configured) {
+    return `/${configured.slug}`;
+  }
+  return `/${examIdToSlug(examId)}-rank-predictor`;
+}
+
 export function getAllStaticBlueprints(): ExamBlueprintConfig[] {
   return STATIC_BLUEPRINTS.filter((bp) => bp.is_active !== false);
+}
+
+export function getGateBranchBlueprints(): ExamBlueprintConfig[] {
+  return GATE_BRANCH_EXAM_IDS.map((id) =>
+    STATIC_BLUEPRINTS.find((bp) => bp.exam_id === id && bp.is_active !== false)
+  ).filter((bp): bp is ExamBlueprintConfig => Boolean(bp));
+}
+
+export function getAllDedicatedPredictorSlugs(): string[] {
+  const examSlugs = getAllStaticBlueprints().map((bp) => getExamPath(bp.exam_id).slice(1));
+  if (getGateBranchBlueprints().length > 0 && !examSlugs.includes(GATE_HUB_SLUG)) {
+    examSlugs.push(GATE_HUB_SLUG);
+  }
+  return examSlugs;
 }
 
 export function getStaticBlueprintBySlug(slug: string): ExamBlueprintConfig | undefined {
@@ -68,14 +111,19 @@ export interface ExamFaqEntry {
 
 export interface ExamSeoBundle {
   slug: string;
+  path: string;
   title: string;
+  heading: string;
   description: string;
   keywords: string[];
   faqs: ExamFaqEntry[];
 }
 
 export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
-  const slug = examIdToSlug(bp.exam_id);
+  const routeSpec = ROUTE_BY_EXAM_ID.get(bp.exam_id);
+  const path = getExamPath(bp.exam_id);
+  const slug = path.slice(1);
+  const heading = `${routeSpec ? routeSpec.keywordPrefix : `${bp.short_name} Rank Predictor`} ${bp.academic_year}`;
   const outcomeSummary =
     bp.scoring.rank_scale === "PERCENTILE_FIRST"
       ? "percentile, P10–P90 rank"
@@ -84,15 +132,17 @@ export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
   const poolLabel = formatCandidatesCompact(bp.total_candidates);
   const markingLabel = `+${bp.scoring.correct_marks} / ${bp.scoring.incorrect_marks}`;
 
-  const title = `${bp.short_name} Rank Predictor ${bp.academic_year}`;
-  const description = `Free ${bp.short_name} Rank Predictor ${bp.academic_year} (${bp.scoring.total_max_marks} marks): get ${outcomeSummary}, category cutoffs & shift normalization. No signup.`;
+  const title = heading;
+  const description = `Free ${bp.short_name} ${routeSpec?.mode === "percentile" ? "Percentile & Rank Predictor" : "Rank Predictor"} ${bp.academic_year} (${bp.scoring.total_max_marks} marks): get ${outcomeSummary}, category cutoffs & shift normalization. No signup.`;
 
   // Algorithmic keyword variations (e.g. "NEET UG" also adds "NEET rank predictor")
   const tokens = bp.short_name.split(/\s+/).filter(Boolean);
   const baseToken = tokens.length > 1 ? tokens[0] : "";
   const rawKeywords = [
+    routeSpec ? routeSpec.keywordPrefix : `${bp.short_name} rank predictor`,
     `${bp.short_name} rank predictor`,
     `${bp.short_name} rank predictor ${bp.academic_year}`,
+    `${bp.short_name} percentile predictor`,
     `${bp.short_name} marks vs rank`,
     `${bp.short_name} marks vs percentile`,
     `${bp.short_name} cutoff ${bp.academic_year}`,
@@ -105,6 +155,7 @@ export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
   if (baseToken && baseToken.length >= 3 && baseToken.toUpperCase() !== "GATE") {
     rawKeywords.push(
       `${baseToken} rank predictor`,
+      `${baseToken} percentile predictor`,
       `${baseToken} rank predictor ${bp.academic_year}`,
       `${baseToken} marks vs rank`
     );
@@ -136,9 +187,115 @@ export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
 
   return {
     slug,
+    path,
     title,
+    heading,
     description,
     keywords: Array.from(new Set(rawKeywords)),
     faqs,
   };
+}
+
+export function buildGateHubSeoBundle(branches: ExamBlueprintConfig[]): ExamSeoBundle {
+  const year = branches[0]?.academic_year ?? 2026;
+  const branchLabels = branches.map((b) => b.short_name).join(", ");
+  const title = `GATE Rank Predictor ${year} (CS, ECE, EE)`;
+  const description = `Free GATE ${year} Rank Predictor for CS, ECE & EE (100 marks): estimate P10–P90 All-India Rank, percentile, category cutoffs & shift scaling. Zero signup.`;
+
+  return {
+    slug: GATE_HUB_SLUG,
+    path: `/${GATE_HUB_SLUG}`,
+    title,
+    heading: `GATE Rank Predictor ${year}`,
+    description,
+    keywords: [
+      "GATE rank predictor",
+      `GATE rank predictor ${year}`,
+      "GATE marks vs rank",
+      "GATE score vs rank",
+      "GATE CS rank predictor",
+      "GATE ECE rank predictor",
+      "GATE EE rank predictor",
+      "GATE percentile calculator",
+      "GATE normalization calculator",
+    ],
+    faqs: [
+      {
+        question: `Which GATE papers are supported in the GATE ${year} Rank Predictor?`,
+        answer: `Our GATE hub supports ${branchLabels} out of 100 marks, covering multi-session shift normalization, response-sheet key parsing, and dedicated CS, ECE, and EE quantile rank models.`,
+      },
+      {
+        question: "How is GATE rank predicted from raw marks out of 100?",
+        answer:
+          "Marks out of 100 across General Aptitude and Core Technical subjects are shift-normalized against paper difficulty before predicting Optimistic (P10), Expected (P50), and Conservative (P90) All-India Rank bounds and percentile estimates.",
+      },
+      {
+        question: "Can I import my GATE response sheet URL or HTML file?",
+        answer:
+          "Yes. Choose your paper (CS, ECE, or EE) above, open Import Response Sheet in Step 2, and upload your GATE response file or paste the official URL to apply GATE negative marking automatically.",
+      },
+      {
+        question: "How accurate are GATE qualifying cutoff badges across General, OBC-NCL, EWS, SC, and ST?",
+        answer:
+          "Cutoff badges reflect branch-specific historical percentile thresholds configured for each paper. Always treat predicted ranks as statistical confidence intervals and confirm final GATE Score and AIR on your official IIT/IISc scorecard.",
+      },
+    ],
+  };
+}
+
+export type DedicatedRouteMatch =
+  | {
+      kind: "exam";
+      slug: string;
+      blueprint: ExamBlueprintConfig;
+      seo: ExamSeoBundle;
+    }
+  | {
+      kind: "gate_hub";
+      slug: string;
+      branches: ExamBlueprintConfig[];
+      seo: ExamSeoBundle;
+    };
+
+export function getDedicatedRouteMatch(predictorSlug: string): DedicatedRouteMatch | undefined {
+  const normalized = predictorSlug.trim().toLowerCase();
+  if (normalized === GATE_HUB_SLUG) {
+    const branches = getGateBranchBlueprints();
+    if (branches.length === 0) return undefined;
+    return {
+      kind: "gate_hub",
+      slug: GATE_HUB_SLUG,
+      branches,
+      seo: buildGateHubSeoBundle(branches),
+    };
+  }
+
+  const routeSpec = ROUTE_BY_SLUG.get(normalized);
+  if (routeSpec) {
+    const bp = STATIC_BLUEPRINTS.find(
+      (item) => item.exam_id === routeSpec.examId && item.is_active !== false
+    );
+    if (!bp) return undefined;
+    return {
+      kind: "exam",
+      slug: routeSpec.slug,
+      blueprint: bp,
+      seo: buildExamSeoBundle(bp),
+    };
+  }
+
+  if (normalized.endsWith("-rank-predictor")) {
+    const rawSlug = normalized.slice(0, -"-rank-predictor".length);
+    const bp = getStaticBlueprintBySlug(rawSlug);
+    if (bp && bp.is_active !== false) {
+      return {
+        kind: "exam",
+        slug: normalized,
+        blueprint: bp,
+        seo: buildExamSeoBundle(bp),
+      };
+    }
+  }
+
+  return undefined;
 }

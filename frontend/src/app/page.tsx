@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 
 import { PredictorWorkbench } from "@/components/PredictorWorkbench";
-import { examIdToSlug, getAllStaticBlueprints, getStaticExamSummaries } from "@/lib/examCatalog";
+import {
+  GATE_HUB_SLUG,
+  getAllStaticBlueprints,
+  getExamPath,
+  getStaticExamSummaries,
+} from "@/lib/examCatalog";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -31,11 +36,18 @@ export default function HomePage() {
       price: "0",
       priceCurrency: "INR",
     },
-    about: staticBlueprints.map((bp) => ({
-      "@type": "Thing",
-      name: `${bp.short_name} Rank Predictor`,
-      url: `${SITE_URL}/exams/${examIdToSlug(bp.exam_id)}`,
-    })),
+    about: [
+      {
+        "@type": "Thing",
+        name: "GATE Rank Predictor",
+        url: `${SITE_URL}/${GATE_HUB_SLUG}`,
+      },
+      ...staticBlueprints.map((bp) => ({
+        "@type": "Thing",
+        name: `${bp.short_name} Rank Predictor`,
+        url: `${SITE_URL}${getExamPath(bp.exam_id)}`,
+      })),
+    ],
   };
 
   return (

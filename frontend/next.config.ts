@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { getLegacyExamRedirects } from "./src/lib/dedicatedRoutes";
+
 const backendOrigin = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
 const securityHeaders = [
@@ -14,6 +16,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     optimizePackageImports: ["lucide-react"],
+  },
+  async redirects() {
+    return getLegacyExamRedirects().map(({ source, destination }) => ({
+      source,
+      destination,
+      permanent: true,
+    }));
   },
   async headers() {
     return [

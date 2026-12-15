@@ -13,6 +13,7 @@ import "@fontsource/manrope/latin-800.css";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Navbar } from "@/components/Navbar";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { DEDICATED_EXAM_ROUTES, GATE_HUB_SLUG } from "@/lib/dedicatedRoutes";
 import {
   ADSENSE_CLIENT,
   CONTACT_EMAIL,
@@ -153,6 +154,32 @@ export default function RootLayout({
                   >
                     Contact
                   </Link>
+                </nav>
+              </div>
+
+              <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800/80">
+                <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:text-slate-400">
+                  Dedicated Exam Rank &amp; Percentile Predictors
+                </div>
+                <nav
+                  aria-label="Dedicated exam predictors"
+                  className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-[#5A677D] dark:text-slate-400"
+                >
+                  <Link
+                    href={`/${GATE_HUB_SLUG}`}
+                    className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                  >
+                    GATE Rank Predictor
+                  </Link>
+                  {DEDICATED_EXAM_ROUTES.map((item) => (
+                    <Link
+                      key={item.examId}
+                      href={`/${item.slug}`}
+                      className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                    >
+                      {item.keywordPrefix}
+                    </Link>
+                  ))}
                 </nav>
               </div>
             </div>

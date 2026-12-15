@@ -4,7 +4,12 @@ import { ArrowLeft, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 
 import { ExamIcon } from "@/components/ExamIcon";
 import { formatCandidatesCompact } from "@/lib/blueprintUtils";
-import { examIdToSlug, getAllStaticBlueprints } from "@/lib/examCatalog";
+import {
+  GATE_HUB_SLUG,
+  getAllStaticBlueprints,
+  getExamPath,
+  getGateBranchBlueprints,
+} from "@/lib/examCatalog";
 import { buildStaticPageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = buildStaticPageMetadata({
@@ -16,17 +21,30 @@ export const metadata: Metadata = buildStaticPageMetadata({
 
 export default function AllExamsDirectoryPage() {
   const blueprints = getAllStaticBlueprints();
+  const gateBranches = getGateBranchBlueprints();
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: `${SITE_NAME} Supported Competitive Exam Calculators`,
-    itemListElement: blueprints.map((bp, idx) => ({
-      "@type": "ListItem",
-      position: idx + 1,
-      name: `${bp.short_name} Rank Predictor`,
-      url: `${SITE_URL}/exams/${examIdToSlug(bp.exam_id)}`,
-    })),
+    itemListElement: [
+      ...(gateBranches.length > 0
+        ? [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "GATE Rank Predictor (CS, ECE, EE)",
+              url: `${SITE_URL}/${GATE_HUB_SLUG}`,
+            },
+          ]
+        : []),
+      ...blueprints.map((bp, idx) => ({
+        "@type": "ListItem",
+        position: (gateBranches.length > 0 ? 2 : 1) + idx,
+        name: `${bp.short_name} Rank Predictor`,
+        url: `${SITE_URL}${getExamPath(bp.exam_id)}`,
+      })),
+    ],
   };
 
   return (
@@ -65,12 +83,57 @@ export default function AllExamsDirectoryPage() {
         </p>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {gateBranches.length > 0 ? (
+            <Link
+              href={`/${GATE_HUB_SLUG}`}
+              className="group flex flex-col justify-between rounded-2xl border border-[#3478F6]/35 bg-[#3478F6]/5 p-5 transition hover:-translate-y-0.5 hover:border-[#3478F6] hover:bg-white hover:shadow-sm dark:border-[#4F8BFF]/40 dark:bg-[#16233F]/70 dark:hover:border-[#4F8BFF]"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3478F6] text-white">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#3478F6] ring-1 ring-[#3478F6]/25 dark:bg-[#111C33] dark:text-[#4F8BFF]">
+                    Multi-Branch Hub
+                  </span>
+                </div>
+
+                <h2 className="mt-3.5 font-display text-base font-extrabold text-[#101B33] group-hover:text-[#3478F6] dark:text-white">
+                  GATE Rank Predictor (2026)
+                </h2>
+                <p className="mt-1 text-xs font-medium text-[#5A677D] dark:text-slate-400">
+                  Graduate Aptitude Test in Engineering · CS, ECE &amp; EE
+                </p>
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+                  Unified GATE calculator with live switching between Computer Science, Electronics,
+                  and Electrical papers plus side-by-side cutoff benchmarks.
+                </p>
+              </div>
+
+              <div className="mt-4 space-y-3 border-t border-slate-200/70 pt-3 dark:border-slate-800">
+                <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold text-[#202B3C] dark:text-slate-300 tabular-nums">
+                  <span className="rounded-md bg-white px-2 py-0.5 ring-1 ring-slate-200/80 dark:bg-[#16233F] dark:ring-slate-700">
+                    CS · ECE · EE
+                  </span>
+                  <span className="rounded-md bg-white px-2 py-0.5 ring-1 ring-slate-200/80 dark:bg-[#16233F] dark:ring-slate-700">
+                    Max 100
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs font-bold text-[#3478F6] dark:text-[#4F8BFF]">
+                  <span>Open GATE Rank Predictor</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </div>
+            </Link>
+          ) : null}
+
           {blueprints.map((bp) => {
-            const slug = examIdToSlug(bp.exam_id);
+            const targetPath = getExamPath(bp.exam_id);
             return (
               <Link
                 key={bp.exam_id}
-                href={`/exams/${slug}`}
+                href={targetPath}
                 className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#F5F7FB]/70 p-5 transition hover:-translate-y-0.5 hover:border-[#3478F6] hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-[#0B1221] dark:hover:border-[#4F8BFF]"
               >
                 <div>

@@ -46,7 +46,7 @@ import {
   savePredictionToHistory,
   type PredictionHistoryItem,
 } from "@/lib/historyStorage";
-import { examIdToSlug } from "@/lib/examCatalog";
+import { getExamPath } from "@/lib/examCatalog";
 import { getShiftDifficultyTone } from "@/lib/themeUtils";
 import type {
   ExamBlueprintConfig,
@@ -72,6 +72,7 @@ interface PredictorWorkbenchProps {
   initialExams?: ExamSummary[];
   initialDetail?: ExamDetailResponse | null;
   lockedExamId?: string;
+  examOptions?: ExamSummary[];
   hideGuideAndFaq?: boolean;
 }
 
@@ -119,10 +120,13 @@ export function PredictorWorkbench({
   initialExams = [],
   initialDetail = null,
   lockedExamId,
+  examOptions,
   hideGuideAndFaq = false,
 }: PredictorWorkbenchProps) {
+  const isFocusedPage = Boolean(lockedExamId || (examOptions && examOptions.length > 0));
   const initialBp = initialDetail?.blueprint ?? null;
-  const initialSelectionId = lockedExamId || initialBp?.exam_id || initialExams[0]?.exam_id || "";
+  const initialSelectionId =
+    lockedExamId || initialBp?.exam_id || examOptions?.[0]?.exam_id || initialExams[0]?.exam_id || "";
   const seededDefaults = initialBp ? resolveDefaultInputs(initialBp, null, null) : null;
 
   const [exams, setExams] = useState<ExamSummary[]>(initialExams);
@@ -215,15 +219,23 @@ export function PredictorWorkbench({
         const list = await fetchActiveExams();
         setExams(list);
         if (list.length > 0) {
+          const allowedSet = examOptions ? new Set(examOptions.map((o) => o.exam_id)) : null;
           const deepId = lockedExamId || pendingDeepLinkRef.current?.examId;
-          const matchedDeep = deepId ? list.find((e) => e.exam_id === deepId) : undefined;
+          const matchedDeep =
+            deepId && (!allowedSet || allowedSet.has(deepId))
+              ? list.find((e) => e.exam_id === deepId)
+              : undefined;
           setSelectedExamId((prev) => {
             if (matchedDeep) return matchedDeep.exam_id;
-            return prev && list.some((e) => e.exam_id === prev) ? prev : list[0].exam_id;
+            return prev && list.some((e) => e.exam_id === prev)
+              ? prev
+              : examOptions?.[0]?.exam_id || list[0].exam_id;
           });
           setHeroExamId((prev) => {
             if (matchedDeep) return matchedDeep.exam_id;
-            return prev && list.some((e) => e.exam_id === prev) ? prev : list[0].exam_id;
+            return prev && list.some((e) => e.exam_id === prev)
+              ? prev
+              : examOptions?.[0]?.exam_id || list[0].exam_id;
           });
         } else if (!silent) {
           setSelectedExamId("");
@@ -242,7 +254,7 @@ export function PredictorWorkbench({
         if (!silent) setLoadingExams(false);
       }
     },
-    [lockedExamId]
+    [lockedExamId, examOptions]
   );
 
   useEffect(() => {
@@ -520,7 +532,7 @@ export function PredictorWorkbench({
   return (
     <>
       <div className="space-y-10">
-        {!lockedExamId ? (
+        {!isFocusedPage ? (
           <>
             {/* HERO SECTION */}
             <section
@@ -767,7 +779,7 @@ export function PredictorWorkbench({
 
                       <h3 className="mt-3 font-display text-sm font-extrabold text-[#101B33] dark:text-white">
                         <Link
-                          href={`/exams/${examIdToSlug(exam.exam_id)}`}
+                          href={getExamPath(exam.exam_id)}
                           className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
                         >
                           {exam.short_name}
@@ -805,7 +817,7 @@ export function PredictorWorkbench({
                           <ChevronRight className="h-3.5 w-3.5" />
                         </button>
                         <Link
-                          href={`/exams/${examIdToSlug(exam.exam_id)}`}
+                          href={getExamPath(exam.exam_id)}
                           title={`Open dedicated ${exam.short_name} Rank Predictor page`}
                           className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-bold text-[#5A677D] transition hover:border-[#3478F6] hover:text-[#3478F6] dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-300"
                         >
@@ -919,6 +931,34 @@ export function PredictorWorkbench({
                 {/* LEFT COLUMN: Structured Predictor Form */}
                 <div className="no-print min-w-0 space-y-6 lg:col-span-6">
                   <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-6">
+                    {/* Optional Paper / Branch Switcher for Multi-Branch Hubs (e.g. GATE) */}
+                    {examOptions && examOptions.length > 1 ? (
+                      <div className="mb-5">
+                        <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:text-slate-400">
+                          Select Paper / Track
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {examOptions.map((option) => {
+                            const active = selectedExamId === option.exam_id;
+                            return (
+                              <button
+                                key={option.exam_id}
+                                type="button"
+                                onClick={() => setSelectedExamId(option.exam_id)}
+                                className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                                  active
+                                    ? "border-[#101B33] bg-[#101B33] text-white dark:border-[#3478F6] dark:bg-[#3478F6]"
+                                    : "border-slate-200 bg-[#F5F7FB] text-[#101B33] hover:border-[#3478F6] hover:text-[#3478F6] dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-200"
+                                }`}
+                              >
+                                {option.short_name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : null}
+
                     {/* Exam Context Header */}
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
                       <div>

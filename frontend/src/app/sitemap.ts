@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 
-import { examIdToSlug, getAllStaticBlueprints } from "@/lib/examCatalog";
+import { getAllDedicatedPredictorSlugs } from "@/lib/examCatalog";
 import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date("2026-12-15T00:00:00.000Z");
 
-  const examEntries: MetadataRoute.Sitemap = getAllStaticBlueprints().map((bp) => ({
-    url: `${SITE_URL}/exams/${examIdToSlug(bp.exam_id)}`,
+  const predictorEntries: MetadataRoute.Sitemap = getAllDedicatedPredictorSlugs().map((slug) => ({
+    url: `${SITE_URL}/${slug}`,
     lastModified,
     changeFrequency: "weekly",
     priority: 0.9,
@@ -26,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
-    ...examEntries,
+    ...predictorEntries,
     {
       url: `${SITE_URL}/about`,
       lastModified,
