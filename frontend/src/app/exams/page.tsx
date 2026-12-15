@@ -12,12 +12,19 @@ import {
 } from "@/lib/examCatalog";
 import { buildStaticPageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const metadata: Metadata = buildStaticPageMetadata({
-  title: "All Competitive Exam Predictors (2026)",
+const directoryMetadata = buildStaticPageMetadata({
+  title: "All Competitive Exam Predictors 2027",
   description:
-    "Free rank & percentile predictors for JEE Main, JEE Advanced, NEET UG, GATE (CS, ECE, EE), CAT, CUET, CLAT, UPSC, UGC NET & SSC CGL. Zero signup.",
+    "Explore free rank and percentile calculators for JEE Main, JEE Advanced, NEET UG, GATE (CS, ECE, EE), CAT, CLAT, CUET, UPSC Prelims, UGC NET & SSC CGL.",
   path: "/exams",
 });
+
+export const metadata: Metadata = {
+  ...directoryMetadata,
+  title: {
+    absolute: `All Competitive Exam Predictors 2027 - ${SITE_NAME}`,
+  },
+};
 
 export default function AllExamsDirectoryPage() {
   const blueprints = getAllStaticBlueprints();
@@ -99,7 +106,7 @@ export default function AllExamsDirectoryPage() {
                 </div>
 
                 <h2 className="mt-3.5 font-display text-base font-extrabold text-[#101B33] group-hover:text-[#3478F6] dark:text-white">
-                  GATE Rank Predictor (2026)
+                  GATE Rank Predictor ({gateBranches[0]?.academic_year ?? 2027})
                 </h2>
                 <p className="mt-1 text-xs font-medium text-[#5A677D] dark:text-slate-400">
                   Graduate Aptitude Test in Engineering · CS, ECE &amp; EE

@@ -23,32 +23,41 @@ export default function HomePage() {
   const staticBlueprints = getAllStaticBlueprints();
   const initialExams = getStaticExamSummaries();
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: SITE_NAME,
-    url: SITE_URL,
-    applicationCategory: "EducationalApplication",
-    operatingSystem: "Any",
-    description: SITE_DESCRIPTION,
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "INR",
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: SITE_NAME,
+      alternateName: ["ExamRankPredictor.in"],
+      url: `${SITE_URL}/`,
     },
-    about: [
-      {
-        "@type": "Thing",
-        name: "GATE Rank Predictor",
-        url: `${SITE_URL}/${GATE_HUB_SLUG}`,
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: SITE_NAME,
+      url: SITE_URL,
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Any",
+      description: SITE_DESCRIPTION,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "INR",
       },
-      ...staticBlueprints.map((bp) => ({
-        "@type": "Thing",
-        name: `${bp.short_name} Rank Predictor`,
-        url: `${SITE_URL}${getExamPath(bp.exam_id)}`,
-      })),
-    ],
-  };
+      about: [
+        {
+          "@type": "Thing",
+          name: "GATE Rank Predictor",
+          url: `${SITE_URL}/${GATE_HUB_SLUG}`,
+        },
+        ...staticBlueprints.map((bp) => ({
+          "@type": "Thing",
+          name: `${bp.short_name} Rank Predictor`,
+          url: `${SITE_URL}${getExamPath(bp.exam_id)}`,
+        })),
+      ],
+    },
+  ];
 
   return (
     <>

@@ -37,7 +37,9 @@ export async function generateMetadata({
   const socialTitle = `${seo.title} | ${SITE_NAME}`;
 
   return {
-    title: seo.title,
+    title: {
+      absolute: seo.title,
+    },
     description: seo.description,
     keywords: seo.keywords,
     alternates: {

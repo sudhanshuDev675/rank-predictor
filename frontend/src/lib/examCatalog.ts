@@ -126,14 +126,16 @@ export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
   const heading = `${routeSpec ? routeSpec.keywordPrefix : `${bp.short_name} Rank Predictor`} ${bp.academic_year}`;
   const outcomeSummary =
     bp.scoring.rank_scale === "PERCENTILE_FIRST"
-      ? "percentile, P10–P90 rank"
-      : "P10–P90 All-India Rank, percentile";
+      ? "percentile and rank"
+      : "rank and percentile";
   const subjectNames = bp.subjects.map((s) => s.label).join(", ");
   const poolLabel = formatCandidatesCompact(bp.total_candidates);
   const markingLabel = `+${bp.scoring.correct_marks} / ${bp.scoring.incorrect_marks}`;
 
-  const title = heading;
-  const description = `Free ${bp.short_name} ${routeSpec?.mode === "percentile" ? "Percentile & Rank Predictor" : "Rank Predictor"} ${bp.academic_year} (${bp.scoring.total_max_marks} marks): get ${outcomeSummary}, category cutoffs & shift normalization. No signup.`;
+  const title = `${heading} - Free Calculator`;
+  const description = routeSpec
+    ? routeSpec.descriptionTemplate.replace(/\{year\}/g, String(bp.academic_year))
+    : `Predict your ${bp.short_name} ${bp.academic_year} ${outcomeSummary} out of ${bp.scoring.total_max_marks} expected marks. Free calculator with cutoff benchmarks.`;
 
   // Algorithmic keyword variations (e.g. "NEET UG" also adds "NEET rank predictor")
   const tokens = bp.short_name.split(/\s+/).filter(Boolean);
@@ -197,10 +199,10 @@ export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
 }
 
 export function buildGateHubSeoBundle(branches: ExamBlueprintConfig[]): ExamSeoBundle {
-  const year = branches[0]?.academic_year ?? 2026;
+  const year = branches[0]?.academic_year ?? 2027;
   const branchLabels = branches.map((b) => b.short_name).join(", ");
-  const title = `GATE Rank Predictor ${year} (CS, ECE, EE)`;
-  const description = `Free GATE ${year} Rank Predictor for CS, ECE & EE (100 marks): estimate P10–P90 All-India Rank, percentile, category cutoffs & shift scaling. Zero signup.`;
+  const title = `GATE Rank Predictor ${year} - Free Calculator`;
+  const description = `Predict your GATE ${year} All-India Rank and percentile for CS, ECE & EE out of 100 marks. Free multi-branch calculator with qualifying cutoffs.`;
 
   return {
     slug: GATE_HUB_SLUG,

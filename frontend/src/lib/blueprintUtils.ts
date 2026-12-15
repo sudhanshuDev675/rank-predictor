@@ -171,7 +171,7 @@ export function createStarterExamBlueprint(): ExamBlueprintConfig {
     display_name: "GATE Computer Science & IT",
     short_name: "GATE CS",
     conducting_body: "IIT",
-    academic_year: 2026,
+    academic_year: 2027,
     total_candidates: 150000,
     description:
       "Graduate Aptitude Test in Engineering — Computer Science blueprint with 100-mark multi-session normalization.",

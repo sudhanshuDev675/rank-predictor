@@ -17,6 +17,11 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "any",
         type: "image/svg+xml",
       },
+      {
+        src: "/icon",
+        sizes: "96x96",
+        type: "image/png",
+      },
     ],
   };
 }
