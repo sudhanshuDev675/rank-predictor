@@ -130,6 +130,12 @@ export default function RootLayout({
                   <Link href="/" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
                     Home
                   </Link>
+                  <Link
+                    href="/college-predictor"
+                    className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                  >
+                    College Predictor
+                  </Link>
                   <Link href="/exams" className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]">
                     All Exams
                   </Link>
@@ -159,12 +165,30 @@ export default function RootLayout({
 
               <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800/80">
                 <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:text-slate-400">
-                  Dedicated Exam Rank &amp; Percentile Predictors
+                  Dedicated Exam Rank &amp; College Predictors
                 </div>
                 <nav
                   aria-label="Dedicated exam predictors"
                   className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-[#5A677D] dark:text-slate-400"
                 >
+                  <Link
+                    href="/jee-main-college-predictor"
+                    className="font-semibold text-[#101B33] transition hover:text-[#3478F6] dark:text-slate-200 dark:hover:text-[#4F8BFF]"
+                  >
+                    JEE Main College Predictor
+                  </Link>
+                  <Link
+                    href="/jee-advanced-college-predictor"
+                    className="font-semibold text-[#101B33] transition hover:text-[#3478F6] dark:text-slate-200 dark:hover:text-[#4F8BFF]"
+                  >
+                    JEE Advanced College Predictor
+                  </Link>
+                  <Link
+                    href="/neet-college-predictor"
+                    className="font-semibold text-[#101B33] transition hover:text-[#3478F6] dark:text-slate-200 dark:hover:text-[#4F8BFF]"
+                  >
+                    NEET UG College Predictor
+                  </Link>
                   <Link
                     href={`/${GATE_HUB_SLUG}`}
                     className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"

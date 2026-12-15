@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  Building2,
   Check,
   ChevronRight,
   Cpu,
@@ -1229,6 +1230,64 @@ export function PredictorWorkbench({
               />
             </div>
           ) : null}
+        </section>
+
+        {/* OFFICIAL COLLEGE PREDICTOR SPOTLIGHT */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-[#111C33]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#3478F6] dark:text-[#4F8BFF]">
+                <Building2 className="h-3.5 w-3.5" />
+                Official Admission Cutoffs &amp; Counselling Tools
+              </div>
+              <h2 className="mt-1 font-display text-xl font-extrabold text-[#101B33] dark:text-white">
+                Already Have a Rank? Predict Your Colleges
+              </h2>
+              <p className="mt-1 text-xs text-[#5A677D] dark:text-slate-400">
+                Compare Safe, Moderate, and Ambitious institutions with JoSAA, CSAB &amp; MCC historical cutoffs and build your choice list.
+              </p>
+            </div>
+            <Link
+              href="/college-predictor"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#101B33] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3159] dark:bg-[#3478F6]"
+            >
+              Open College Predictor Hub <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                href: "/jee-main-college-predictor",
+                title: "JEE Main College Predictor",
+                desc: "NITs, IIITs & GFTIs via JoSAA + CSAB Special cutoffs, Home State quotas, and CRL vs Category rank handling.",
+              },
+              {
+                href: "/jee-advanced-college-predictor",
+                title: "JEE Advanced IIT Predictor",
+                desc: "All participating IITs across JoSAA All-India (AI) opening/closing ranks and Female-only pools.",
+              },
+              {
+                href: "/neet-college-predictor",
+                title: "NEET UG Medical Predictor",
+                desc: "AIIMS, JIPMER, 15% AIQ, Central Universities, Deemed Universities & Dental colleges via MCC cutoffs.",
+              },
+            ].map((card) => (
+              <Link
+                key={card.href}
+                href={card.href}
+                className="group rounded-xl border border-slate-200 bg-[#F5F7FB] p-4 transition hover:border-[#3478F6] dark:border-slate-800 dark:bg-[#0B1221]"
+              >
+                <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#101B33] group-hover:text-[#3478F6] dark:text-white">
+                  <span>{card.title}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-[#3478F6]" />
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-400">
+                  {card.desc}
+                </p>
+              </Link>
+            ))}
+          </div>
         </section>
 
         {/* HOW IT WORKS, TRENDS, WHY US, METHODOLOGY, FAQ */}

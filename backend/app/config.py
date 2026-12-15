@@ -13,15 +13,18 @@ if str(ROOT_DIR) not in sys.path:
 
 BUNDLED_CONFIGS_DIR = ROOT_DIR / "configs"
 BUNDLED_MODELS_DIR = ROOT_DIR / "models"
+BUNDLED_DATA_DIR = ROOT_DIR / "data"
 
 
-def _resolve_runtime_dirs() -> tuple[Path, Path]:
+def _resolve_runtime_dirs() -> tuple[Path, Path, Path]:
     if os.environ.get("VERCEL") and "RANK_PREDICTOR_CONFIGS_DIR" not in os.environ:
         tmp_root = Path(os.environ.get("TMPDIR", "/tmp")) / "rank-predictor"
         tmp_configs = tmp_root / "configs"
         tmp_models = tmp_root / "models"
+        tmp_data = tmp_root / "data"
         tmp_configs.mkdir(parents=True, exist_ok=True)
         tmp_models.mkdir(parents=True, exist_ok=True)
+        tmp_data.mkdir(parents=True, exist_ok=True)
         for src in BUNDLED_CONFIGS_DIR.glob("*.json"):
             dst = tmp_configs / src.name
             if not dst.exists():
@@ -30,16 +33,23 @@ def _resolve_runtime_dirs() -> tuple[Path, Path]:
             dst = tmp_models / src.name
             if not dst.exists():
                 shutil.copy2(src, dst)
-        return tmp_configs, tmp_models
+        if BUNDLED_DATA_DIR.exists():
+            for src in BUNDLED_DATA_DIR.glob("*.db"):
+                dst = tmp_data / src.name
+                if not dst.exists():
+                    shutil.copy2(src, dst)
+        return tmp_configs, tmp_models, tmp_data
 
     return (
         Path(os.environ.get("RANK_PREDICTOR_CONFIGS_DIR", BUNDLED_CONFIGS_DIR)),
         Path(os.environ.get("RANK_PREDICTOR_MODELS_DIR", BUNDLED_MODELS_DIR)),
+        Path(os.environ.get("RANK_PREDICTOR_DATA_DIR", BUNDLED_DATA_DIR)),
     )
 
 
-CONFIGS_DIR, MODELS_DIR = _resolve_runtime_dirs()
+CONFIGS_DIR, MODELS_DIR, DATA_DIR = _resolve_runtime_dirs()
 SCHEMA_PATH = CONFIGS_DIR / "schema.json"
+COLLEGE_DB_PATH = Path(os.environ.get("RANK_PREDICTOR_DB_PATH", DATA_DIR / "college_predictor.db"))
 
 ALLOWED_ORIGINS = [
     origin.strip()

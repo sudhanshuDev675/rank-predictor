@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir -r requirements.txt "uvicorn[standard]>=0.30.0"
 
 COPY configs ./configs
 COPY models ./models
+COPY data ./data
+RUN if [ -f data/college_predictor.db.gz ] && [ ! -f data/college_predictor.db ]; then gunzip -k data/college_predictor.db.gz; fi
 COPY ml_pipeline ./ml_pipeline
 COPY backend/app ./backend/app
 

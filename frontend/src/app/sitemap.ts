@@ -26,6 +26,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    {
+      url: `${SITE_URL}/college-predictor`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/jee-main-college-predictor`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/jee-advanced-college-predictor`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/neet-college-predictor`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
     ...predictorEntries,
     {
       url: `${SITE_URL}/about`,

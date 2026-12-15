@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   Award,
+  Building2,
   Check,
   CheckCircle2,
   Download,
@@ -442,6 +445,65 @@ export function PredictionResultCard({
           </div>
         </div>
       </div>
+
+      {/* Prominent College Predictor Handoff CTA */}
+      {result.exam_id === "jee_main" || result.exam_id === "jee_adv" || result.exam_id === "neet_ug" ? (
+        (() => {
+          const targetRoute =
+            result.exam_id === "jee_adv"
+              ? "/jee-advanced-college-predictor"
+              : result.exam_id === "neet_ug"
+              ? "/neet-college-predictor"
+              : "/jee-main-college-predictor";
+          const rawCat = category_rank.category_id.toUpperCase();
+          const mappedCat = rawCat.includes("EWS")
+            ? "EWS"
+            : rawCat.includes("OBC")
+            ? "OBC-NCL"
+            : rawCat.includes("SC")
+            ? "SC"
+            : rawCat.includes("ST")
+            ? "ST"
+            : "OPEN";
+          const params = new URLSearchParams({
+            exam: result.exam_id,
+            crl: String(air_rank.expected),
+            catRank: String(category_rank.expected),
+            cat: mappedCat,
+            optCrl: String(air_rank.optimistic),
+            expCrl: String(air_rank.expected),
+            consCrl: String(air_rank.conservative),
+            optCat: String(category_rank.optimistic),
+            expCat: String(category_rank.expected),
+            consCat: String(category_rank.conservative),
+            fromRankPredictor: "1",
+          });
+          return (
+            <div className="no-print flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#3478F6]/30 bg-gradient-to-r from-[#3478F6]/10 via-white to-emerald-50/70 p-4 shadow-sm dark:border-[#3478F6]/40 dark:from-[#3478F6]/20 dark:via-[#111C33] dark:to-emerald-950/30">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3478F6] text-white shadow-sm">
+                  <Building2 className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="text-sm font-extrabold text-[#101B33] dark:text-white">
+                    See Which Colleges You Could Get at Predicted Rank #{formatRank(air_rank.expected)}
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#5A677D] dark:text-slate-300">
+                    Compare Best-Case (#{formatRank(air_rank.optimistic)}), Expected (#{formatRank(air_rank.expected)}), and Conservative (#{formatRank(air_rank.conservative)}) estimates against historical JoSAA, CSAB &amp; MCC cutoffs.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href={`${targetRoute}?${params.toString()}`}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#3478F6] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#2563EB]"
+              >
+                <span>Find Colleges Based on My Rank</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          );
+        })()
+      ) : null}
 
       {/* Dashboard Interactive Mode Tabs */}
       <div className="no-print grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-[#111C33]">

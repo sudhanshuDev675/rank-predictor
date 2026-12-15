@@ -46,9 +46,15 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    from backend.app.college_db import init_college_db
+    from backend.app.routers import admin_datasets, colleges
+
+    init_college_db()
     app.include_router(exams.router)
     app.include_router(predict.router)
     app.include_router(admin.router)
+    app.include_router(colleges.router)
+    app.include_router(admin_datasets.router)
 
     @app.get("/health", tags=["health"])
     def health(request: Request) -> dict[str, object]:

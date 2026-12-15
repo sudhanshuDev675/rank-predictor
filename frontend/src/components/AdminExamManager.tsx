@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Code2,
   Cpu,
+  Database,
   Edit3,
   FilePlus2,
   KeyRound,
@@ -19,6 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { AdminDatasetManager } from "@/components/AdminDatasetManager";
 import {
   ApiError,
   adminCreateExam,
@@ -63,6 +65,7 @@ export function AdminExamManager() {
   const [authConfigured, setAuthConfigured] = useState<boolean>(true);
   const [adminKeyInput, setAdminKeyInput] = useState<string>("");
   const [authSubmitting, setAuthSubmitting] = useState<boolean>(false);
+  const [adminTab, setAdminTab] = useState<"exams" | "datasets">("exams");
 
   const loadExams = useCallback(async () => {
     setLoading(true);
@@ -374,7 +377,41 @@ export function AdminExamManager() {
         </div>
       ) : null}
 
-      {/* Registered Exams Table */}
+      {/* Top Admin Workspace Mode Switcher */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setAdminTab("exams")}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            adminTab === "exams"
+              ? "bg-[#101B33] text-white"
+              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          <Cpu className="h-3.5 w-3.5" />
+          Exam Blueprints &amp; Rank Models
+        </button>
+        <button
+          type="button"
+          onClick={() => setAdminTab("datasets")}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            adminTab === "datasets"
+              ? "bg-[#101B33] text-white"
+              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          <Database className="h-3.5 w-3.5" />
+          College Cutoff Datasets, Fees &amp; Rollbacks
+        </button>
+      </div>
+
+      {adminTab === "datasets" ? (
+        <AdminDatasetManager isAdmin={isAdmin} />
+      ) : null}
+
+      {adminTab === "exams" ? (
+        <>
+          {/* Registered Exams Table */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div className="border-b border-slate-200 px-6 py-4">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
@@ -1131,6 +1168,8 @@ export function AdminExamManager() {
             </button>
           </div>
         </section>
+      ) : null}
+        </>
       ) : null}
     </div>
   );

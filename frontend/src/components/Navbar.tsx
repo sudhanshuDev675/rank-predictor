@@ -18,6 +18,7 @@ import { ADMIN_AUTH_EVENT, fetchAdminAuthStatus } from "@/lib/api";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
+  { href: "/college-predictor", label: "College Predictor" },
   { href: "/#exams", label: "All Exams" },
   { href: "/#how-it-works", label: "How It Works" },
   { href: "/#methodology", label: "Methodology" },

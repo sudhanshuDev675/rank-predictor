@@ -227,3 +227,264 @@ export interface ResponseSheetPredictionResponse {
   response_analysis: ResponseAnalysisSummary;
   prediction: PredictResponse;
 }
+
+export type ExamCollegeCode = "jee_main" | "jee_adv" | "neet_ug";
+export type LikelihoodLabel = "Safe" | "Moderate" | "Ambitious" | "Unlikely" | "Insufficient Data";
+export type CollegeSortBy = "likelihood" | "closing_rank" | "fees" | "nirf";
+
+export interface CollegeCompareItem {
+  institution_id: number;
+  programme_id?: number | null;
+}
+
+export interface CollegePredictRequest {
+  examination_code: ExamCollegeCode;
+  crl_rank?: number | null;
+  category_rank?: number | null;
+  category: string;
+  is_pwd?: boolean;
+  gender?: "Gender-Neutral" | "Female-only";
+  home_state?: string | null;
+  authority?: string | null;
+  quota?: string | null;
+  preferred_branches?: string[] | null;
+  preferred_institute?: string | null;
+  college_types?: string[] | null;
+  preferred_states?: string[] | null;
+  counselling_year?: number | null;
+  round_number?: number | null;
+  max_fee_inr?: number | null;
+  max_nirf_rank?: number | null;
+  include_unlikely?: boolean;
+  include_open_seats?: boolean;
+  sort_by?: CollegeSortBy;
+  page?: number;
+  page_size?: number;
+}
+
+export interface HistoricalYearCutoff {
+  year: number;
+  opening_rank: number;
+  closing_rank: number;
+}
+
+export interface CollegePredictionItem {
+  ocr_id: number;
+  institution_id: number;
+  institute_code: string;
+  college_name: string;
+  college_type: string;
+  city: string;
+  state: string;
+  state_code: string | null;
+  programme_id: number;
+  course_or_branch: string;
+  branch_group: string;
+  degree: string;
+  user_applicable_rank: number;
+  applicable_rank_label: string;
+  rank_type: string;
+  opening_rank: number;
+  closing_rank: number;
+  allotted_count: number | null;
+  previous_year_cutoffs: HistoricalYearCutoff[];
+  counselling_authority: string;
+  counselling_authority_name: string;
+  quota: string;
+  quota_label: string;
+  category: string;
+  seat_pool: string;
+  counselling_round: number;
+  counselling_round_label: string;
+  counselling_year: number;
+  likelihood: LikelihoodLabel;
+  explanation: string;
+  annual_tuition_fee_inr: number | null;
+  nirf_rank: number | null;
+  nirf_year: number | null;
+  nirf_category: string | null;
+  median_salary_inr: number | null;
+  placement_year: string | null;
+  official_website: string | null;
+  source_url: string;
+  last_updated_at: string;
+}
+
+export interface CollegePredictResponse {
+  examination_code: string;
+  examination_name: string;
+  counselling_year: number;
+  total_matches: number;
+  page: number;
+  page_size: number;
+  counts_by_likelihood: Record<string, number>;
+  notices: string[];
+  disclaimer: string;
+  results: CollegePredictionItem[];
+}
+
+export interface CollegeFilterOptions {
+  years: number[];
+  authorities: { code: string; name: string; official_url: string }[];
+  rounds: { authority_code: string; year: number; round_number: number; round_label: string; is_final_round: number }[];
+  college_types: string[];
+  states: { state: string; state_code: string | null }[];
+  branches: string[];
+  quotas: { code: string; label: string }[];
+  categories: { code: string; base_category: string; is_pwd: number; label: string }[];
+}
+
+export interface CollegeSearchItem {
+  id: number;
+  canonical_code: string;
+  name: string;
+  college_type: string;
+  city: string | null;
+  state: string | null;
+  state_code: string | null;
+  official_website: string | null;
+  nirf_rank: number | null;
+  nirf_year: number | null;
+  nirf_category: string | null;
+  annual_tuition_fee_inr: number | null;
+  median_salary_inr: number | null;
+  programme_count: number;
+}
+
+export interface CollegeDetailResponse {
+  institution: {
+    id: number;
+    canonical_code: string;
+    name: string;
+    short_name: string | null;
+    college_type: string;
+    city: string | null;
+    state: string | null;
+    state_code: string | null;
+    official_website: string | null;
+    nirf_rank: number | null;
+    nirf_year: number | null;
+    nirf_category: string | null;
+    updated_at: string;
+  };
+  fees: {
+    id: number;
+    programme_group: string;
+    academic_year: number;
+    annual_tuition_fee_inr: number | null;
+    total_annual_fee_inr: number | null;
+    fee_notes: string | null;
+    source_url: string;
+    last_updated_at: string;
+  }[];
+  rankings: {
+    id: number;
+    framework: string;
+    category: string;
+    year: number;
+    rank_value: number;
+    score: number | null;
+    source_url: string;
+  }[];
+  placements: {
+    id: number;
+    programme_level: string;
+    academic_year: string;
+    graduated_count: number | null;
+    placed_count: number | null;
+    median_salary_inr: number;
+    source_url: string;
+  }[];
+  programmes: {
+    id: number;
+    code: string;
+    name: string;
+    branch_group: string;
+    degree: string | null;
+    duration_years: number | null;
+  }[];
+}
+
+export interface CollegeCutoffRecord {
+  examination_code: string;
+  authority_code: string;
+  counselling_year: number;
+  round_number: number;
+  round_label: string;
+  programme_id: number;
+  programme_name: string;
+  branch_group: string;
+  quota_code: string;
+  category_code: string;
+  seat_pool_code: string;
+  rank_type: string;
+  opening_rank: number;
+  closing_rank: number;
+  allotted_count: number | null;
+  source_url: string;
+  last_updated_at: string;
+}
+
+export interface DatasetVersionSummary {
+  id: number;
+  version_tag: string;
+  examination_code: string;
+  authority_code: string;
+  counselling_year: number;
+  round_number: number | null;
+  status: string;
+  record_count: number;
+  source_name: string;
+  source_url: string;
+  publication_date: string | null;
+  last_updated_at: string;
+  published_at: string | null;
+  notes: string | null;
+  import_log_id?: number | null;
+  filename?: string | null;
+  file_format?: string | null;
+  total_rows?: number | null;
+  inserted_rows?: number | null;
+  duplicate_rows?: number | null;
+  invalid_rows?: number | null;
+  import_status?: string | null;
+  verified_at?: string | null;
+}
+
+export interface DatasetImportResponse {
+  import_log_id: number | null;
+  version_id: number | null;
+  version_tag: string | null;
+  status: string;
+  file_format: string;
+  total_rows: number;
+  inserted_rows: number;
+  duplicate_rows: number;
+  invalid_rows: number;
+  errors: string[];
+  preview: Record<string, unknown>[];
+}
+
+export interface ChoiceListEntry {
+  key: string;
+  institution_id: number;
+  programme_id: number;
+  college_name: string;
+  college_type: string;
+  city: string;
+  state: string;
+  course_or_branch: string;
+  branch_group: string;
+  authority: string;
+  quota: string;
+  category: string;
+  seat_pool: string;
+  counselling_year: number;
+  counselling_round: number;
+  opening_rank: number;
+  closing_rank: number;
+  likelihood: LikelihoodLabel;
+  annual_tuition_fee_inr: number | null;
+  nirf_rank: number | null;
+  source_url: string;
+}
