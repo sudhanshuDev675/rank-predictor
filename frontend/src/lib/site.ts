@@ -9,7 +9,7 @@ const rawProductionUrl =
 export const SITE_URL = rawProductionUrl.replace(/\/$/, "");
 
 export const SITE_NAME = "ExamRankPredictor";
-export const SITE_TITLE = "ExamRankPredictor - Free Exam Rank & Percentile Calculator";
+export const SITE_TITLE = "Exam Rank Predictor 2027 – JEE, NEET, GATE & More";
 export const SITE_DESCRIPTION =
   "Predict expected All-India Rank, category rank & percentile for JEE, NEET, GATE, CAT, CLAT, CUET, UPSC & SSC CGL. Free calculators with zero signup.";
 export const SITE_KEYWORDS = [
