@@ -194,6 +194,61 @@ export function CollegePredictorPageShell({
         </div>
       </section>
 
+      {/* Descriptive SSR Methodology & Quota Rules (Search + User Clarity) */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111C33]">
+        <h2 className="text-lg font-extrabold text-[#101B33] dark:text-white">
+          Counselling Methodology, Quota Rules &amp; Official Data Sources
+        </h2>
+        <p className="mt-2 text-xs leading-relaxed text-[#5A677D] sm:text-sm dark:text-slate-300">
+          Every college recommendation is evaluated deterministically against multi-year official opening and closing ranks published by participating counselling authorities, matching your exact examination, counselling authority, category, PwD status, gender pool, and quota eligibility.
+        </p>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          <div className="rounded-xl border border-slate-100 bg-[#F5F7FB] p-4 dark:border-slate-800 dark:bg-[#0B1221]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#101B33] dark:text-white">
+              Rank Type &amp; Quota Matching
+            </h3>
+            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+              <li>
+                <strong>JoSAA Engineering:</strong> OPEN seats compare your CRL Rank; EWS, OBC-NCL, SC, ST, and PwD seats compare your Category Rank. IIT programmes apply All-India (AI) quota strictly without NIT-style Home State quotas.
+              </li>
+              <li>
+                <strong>CSAB Special:</strong> All categories for NITs, IIITs, and GFTIs are evaluated on CRL Rank.
+              </li>
+              <li>
+                <strong>MCC NEET UG:</strong> Evaluates 15% AIQ, 100% Open Seat (AIIMS/BHU/JIPMER), DU/IP Delhi domicile, JIPMER Puducherry UT, AMU, Jamia, ESIC-IP, and Deemed seats independently using NEET All-India Rank.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-slate-100 bg-[#F5F7FB] p-4 dark:border-slate-800 dark:bg-[#0B1221]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#16A36A]">
+              Admission Likelihood Bands
+            </h3>
+            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+              <li>
+                <strong>Safe (Green):</strong> Your applicable rank is ahead of historical Opening Rank or comfortably inside multi-year Closing Ranks.
+              </li>
+              <li>
+                <strong>Moderate (Amber):</strong> Your rank lies near recent Closing Ranks or within multi-year cutoff fluctuation.
+              </li>
+              <li>
+                <strong>Ambitious (Orange):</strong> Your rank sits slightly beyond recent Closing Ranks but remains a reach option under historical variation. These bands are deterministic rank-ratio heuristics, not calibrated allotment probabilities.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-slate-100 bg-[#F5F7FB] p-4 dark:border-slate-800 dark:bg-[#0B1221]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#3478F6]">
+              Verified Provenance Policy
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
+              Official records are ingested from JoSAA (josaa.nic.in), CSAB Special (csab.nic.in), MCC DGHS (mcc.nic.in), and NIRF 2025 rankings and UG median placement reports (nirfindia.org). Missing annual fees, placements, or unimported State Medical Quota datasets are explicitly marked <em>Data unavailable</em> rather than estimated.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* FAQs */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111C33]">
         <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#101B33] dark:text-white">

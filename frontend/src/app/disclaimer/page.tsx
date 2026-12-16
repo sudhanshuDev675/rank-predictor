@@ -16,7 +16,7 @@ export default function DisclaimerPage() {
       badge="Accuracy & Terms"
       title="Statistical Estimate Disclaimer"
       subtitle="Important details about how predicted ranks, percentiles, and category cutoffs should be interpreted."
-      lastUpdated="December 12, 2026"
+      lastUpdated="December 16, 2026"
     >
       <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
         <p className="font-semibold">
@@ -55,7 +55,24 @@ export default function DisclaimerPage() {
 
       <section className="space-y-2">
         <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
-          3. Questions or Corrections
+          3. College Cutoff &amp; Choice List Disclaimer
+        </h2>
+        <p>
+          Historical opening and closing ranks displayed across the{" "}
+          <Link href="/college-predictor" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
+            College Predictor
+          </Link>{" "}
+          are reference benchmarks extracted from published JoSAA, CSAB, and MCC counselling rounds
+          and do not guarantee seat allotment. Admission likelihood badges (<em>Safe</em>,{" "}
+          <em>Moderate</em>, <em>Ambitious</em>, <em>Unlikely</em>) represent deterministic
+          rank-threshold heuristics rather than calibrated probabilities, and exported counselling
+          choice lists are planning aids rather than official portal submissions.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
+          4. Questions or Corrections
         </h2>
         <p>
           Spot an outdated marking scheme or candidate-pool figure? Let us know through the{" "}

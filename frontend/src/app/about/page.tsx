@@ -16,21 +16,22 @@ export default function AboutPage() {
       badge="Methodology"
       title={`About ${SITE_NAME}`}
       subtitle="A transparent, config-driven exam rank and percentile estimator covering India’s major competitive tests."
-      lastUpdated="December 12, 2026"
+      lastUpdated="December 16, 2026"
     >
       <section className="space-y-2">
         <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
           What {SITE_NAME} Does
         </h2>
         <p>
-          {SITE_NAME} helps students estimate their All-India Rank, Category Rank, and Percentile
-          for major competitive examinations including <strong>JEE Main</strong>,{" "}
+          {SITE_NAME} is a free, zero-registration Indian competitive exam analytics platform combining
+          machine-learning rank estimation and deterministic college cutoff exploration. Students can
+          estimate their All-India Rank, Category Rank, and Percentile for <strong>JEE Main</strong>,{" "}
           <strong>JEE Advanced</strong>, <strong>NEET UG</strong>,{" "}
           <strong>GATE (CS, ECE, EE)</strong>, <strong>CLAT UG</strong>,{" "}
           <strong>UPSC CSE Prelims</strong>, <strong>CUET UG</strong>,{" "}
-          <strong>CAT</strong>, <strong>UGC NET</strong>, and <strong>SSC CGL</strong>. Each exam
-          runs on an explicit declarative blueprint covering subject weights, negative marking, shift
-          difficulty profiles, and category reservation curves.
+          <strong>CAT</strong>, <strong>UGC NET</strong>, and <strong>SSC CGL</strong>, and match
+          JEE/NEET ranks directly against verified <strong>JoSAA, CSAB Special, MCC, and NIRF</strong>{" "}
+          admission cutoffs.
         </p>
       </section>
 
@@ -67,6 +68,23 @@ export default function AboutPage() {
             </p>
           </div>
         </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
+          Verified College Cutoffs &amp; Choice Planning
+        </h2>
+        <p>
+          Our dedicated{" "}
+          <Link href="/college-predictor" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
+            College Predictor
+          </Link>{" "}
+          matches official and predicted ranks against historical JoSAA (IITs, NITs, IIITs, GFTIs),
+          CSAB Special rounds, MCC NEET UG (AIIMS, JIPMER, 15% AIQ, Central Universities, Deemed
+          Universities, and Dental Colleges), and NIRF 2025 rankings &amp; median salary records. Every
+          dataset carries source provenance and publication dates, and any missing tuition fee,
+          placement metric, or state quota record is shown honestly as <em>Data unavailable</em>.
+        </p>
       </section>
 
       <section className="space-y-2">
