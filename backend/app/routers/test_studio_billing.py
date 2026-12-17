@@ -257,6 +257,12 @@ def get_exam_specific_pricing() -> dict[str, Any]:
             subjects = session.scalars(
                 select(Subject).where(Subject.examination_id == ex.id).order_by(Subject.display_order.asc())
             ).all()
+            seen_subject_codes: set[str] = set()
+            unique_subjects: list[dict[str, str]] = []
+            for s in subjects:
+                if s.code not in seen_subject_codes:
+                    seen_subject_codes.add(s.code)
+                    unique_subjects.append({"code": s.code, "name": s.name})
             exam_cards.append(
                 {
                     "examination_code": ex.code,
@@ -264,7 +270,7 @@ def get_exam_specific_pricing() -> dict[str, Any]:
                     "short_name": ex.short_name,
                     "conducting_body": ex.conducting_body,
                     "description": ex.description,
-                    "subjects": [s.name for s in subjects],
+                    "subjects": unique_subjects,
                     "test_types": [
                         "Chapter-wise Tests",
                         "Subject-wise Tests",

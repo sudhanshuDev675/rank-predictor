@@ -333,14 +333,18 @@ export default function PricingClientPage() {
 
                   {card.subjects.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {card.subjects.slice(0, 4).map((s) => (
-                        <span
-                          key={s.code}
-                          className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                        >
-                          {s.name}
-                        </span>
-                      ))}
+                      {card.subjects.slice(0, 4).map((s, idx) => {
+                        const subjLabel = typeof s === "string" ? s : s.name;
+                        const subjKey = typeof s === "string" ? `${s}-${idx}` : `${s.code}-${idx}`;
+                        return (
+                          <span
+                            key={subjKey}
+                            className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          >
+                            {subjLabel}
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
 
