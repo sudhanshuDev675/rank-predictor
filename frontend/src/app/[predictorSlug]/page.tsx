@@ -3,17 +3,22 @@ import { notFound } from "next/navigation";
 
 import { ExamLandingView } from "@/components/ExamLandingView";
 import { GateHubLandingView } from "@/components/GateHubLandingView";
+import { TestGeneratorLandingView } from "@/components/test-studio/TestGeneratorLandingView";
 import {
   getAllDedicatedPredictorSlugs,
   getAllStaticBlueprints,
   getDedicatedRouteMatch,
 } from "@/lib/examCatalog";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import {
+  getAllTestGeneratorSlugs,
+  getTestGeneratorSpecBySlug,
+} from "@/lib/testGeneratorSeo";
+import { buildStaticPageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return getAllDedicatedPredictorSlugs().map((predictorSlug) => ({
+  return [...getAllDedicatedPredictorSlugs(), ...getAllTestGeneratorSlugs()].map((predictorSlug) => ({
     predictorSlug,
   }));
 }
@@ -24,6 +29,15 @@ export async function generateMetadata({
   params: Promise<{ predictorSlug: string }>;
 }): Promise<Metadata> {
   const { predictorSlug } = await params;
+  const tgSpec = getTestGeneratorSpecBySlug(predictorSlug);
+  if (tgSpec) {
+    return buildStaticPageMetadata({
+      title: tgSpec.title,
+      description: tgSpec.description,
+      path: `/${tgSpec.slug}`,
+    });
+  }
+
   const match = getDedicatedRouteMatch(predictorSlug);
   if (!match) {
     return {
@@ -76,6 +90,11 @@ export default async function DedicatedPredictorPage({
   params: Promise<{ predictorSlug: string }>;
 }) {
   const { predictorSlug } = await params;
+  const tgSpec = getTestGeneratorSpecBySlug(predictorSlug);
+  if (tgSpec) {
+    return <TestGeneratorLandingView spec={tgSpec} />;
+  }
+
   const match = getDedicatedRouteMatch(predictorSlug);
   if (!match) {
     notFound();

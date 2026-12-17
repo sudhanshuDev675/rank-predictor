@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { AdminDatasetManager } from "@/components/AdminDatasetManager";
+import { AdminTestStudioPanel } from "@/components/test-studio/AdminTestStudioPanel";
 import {
   ApiError,
   adminCreateExam,
@@ -65,7 +66,7 @@ export function AdminExamManager() {
   const [authConfigured, setAuthConfigured] = useState<boolean>(true);
   const [adminKeyInput, setAdminKeyInput] = useState<string>("");
   const [authSubmitting, setAuthSubmitting] = useState<boolean>(false);
-  const [adminTab, setAdminTab] = useState<"exams" | "datasets">("exams");
+  const [adminTab, setAdminTab] = useState<"exams" | "datasets" | "test_studio">("exams");
 
   const loadExams = useCallback(async () => {
     setLoading(true);
@@ -403,10 +404,26 @@ export function AdminExamManager() {
           <Database className="h-3.5 w-3.5" />
           College Cutoff Datasets, Fees &amp; Rollbacks
         </button>
+        <button
+          type="button"
+          onClick={() => setAdminTab("test_studio")}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            adminTab === "test_studio"
+              ? "bg-[#101B33] text-white"
+              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          <Sliders className="h-3.5 w-3.5" />
+          ExamRank Test Studio (Patterns, Queue, Billing &amp; AI Costs)
+        </button>
       </div>
 
       {adminTab === "datasets" ? (
         <AdminDatasetManager isAdmin={isAdmin} />
+      ) : null}
+
+      {adminTab === "test_studio" ? (
+        <AdminTestStudioPanel isAdmin={isAdmin} />
       ) : null}
 
       {adminTab === "exams" ? (

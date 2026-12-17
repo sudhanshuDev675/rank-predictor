@@ -19,6 +19,7 @@ import {
   type ExamSeoBundle,
 } from "@/lib/examCatalog";
 import { ADSENSE_SLOT_HOME, SITE_URL } from "@/lib/site";
+import { getTestGeneratorPathForExam } from "@/lib/testGeneratorSeo";
 import type { ExamBlueprintConfig } from "@/lib/types";
 
 export function ExamLandingView({
@@ -95,6 +96,13 @@ export function ExamLandingView({
                 All GATE Branches
               </Link>
             ) : null}
+            <Link
+              href={getTestGeneratorPathForExam(bp.exam_id)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#101B33] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#3478F6] dark:bg-[#3478F6]"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {bp.short_name} AI Test Generator
+            </Link>
             <Link
               href="/exams"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F5F7FB] px-3.5 py-2 text-xs font-bold text-[#101B33] transition hover:border-[#3478F6] hover:text-[#3478F6] dark:border-slate-700 dark:bg-[#16233F] dark:text-white"

@@ -18,10 +18,10 @@ import { ADMIN_AUTH_EVENT, fetchAdminAuthStatus } from "@/lib/api";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
+  { href: "/ai-test-paper-generator", label: "AI Test Generator" },
   { href: "/college-predictor", label: "College Predictor" },
   { href: "/#exams", label: "All Exams" },
-  { href: "/#how-it-works", label: "How It Works" },
-  { href: "/#methodology", label: "Methodology" },
+  { href: "/test-studio/dashboard", label: "Student Dashboard" },
   { href: "/about", label: "About Us" },
 ];
 

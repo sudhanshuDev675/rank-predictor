@@ -27,6 +27,17 @@ async def lifespan(app: FastAPI):
     )
     registry.refresh()
     app.state.registry = registry
+
+    from backend.app.test_studio.database import get_db_session, get_engine
+    from backend.app.test_studio.exam_engine import sync_examinations_from_registry
+    from backend.app.test_studio.models import Base
+    from backend.app.test_studio.syllabus import ensure_all_syllabuses_seeded
+
+    Base.metadata.create_all(get_engine())
+    with get_db_session() as session:
+        sync_examinations_from_registry(session, registry)
+        ensure_all_syllabuses_seeded(session)
+
     yield
 
 
@@ -47,7 +58,17 @@ def create_app() -> FastAPI:
     )
 
     from backend.app.college_db import init_college_db
-    from backend.app.routers import admin_datasets, colleges
+    from backend.app.routers import (
+        admin_datasets,
+        colleges,
+        test_studio_assembly,
+        test_studio_attempts,
+        test_studio_bank,
+        test_studio_billing,
+        test_studio_dashboards,
+        test_studio_exams,
+        test_studio_papers,
+    )
 
     init_college_db()
     app.include_router(exams.router)
@@ -55,6 +76,17 @@ def create_app() -> FastAPI:
     app.include_router(admin.router)
     app.include_router(colleges.router)
     app.include_router(admin_datasets.router)
+    app.include_router(test_studio_exams.public_router)
+    app.include_router(test_studio_exams.admin_router)
+    app.include_router(test_studio_bank.public_router)
+    app.include_router(test_studio_bank.admin_router)
+    app.include_router(test_studio_assembly.public_router)
+    app.include_router(test_studio_assembly.admin_router)
+    app.include_router(test_studio_papers.router)
+    app.include_router(test_studio_billing.router)
+    app.include_router(test_studio_attempts.router)
+    app.include_router(test_studio_dashboards.student_router)
+    app.include_router(test_studio_dashboards.admin_router)
 
     @app.get("/health", tags=["health"])
     def health(request: Request) -> dict[str, object]:

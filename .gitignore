@@ -14,12 +14,12 @@ frontend/tsconfig.tsbuildinfo
 # Environment & Local OS files
 .env
 .env.*
+.env*
 !.env.example
 .DS_Store
 Thumbs.db
 
 .vercel
-.env*
 
 data/*.db
 data/*.db-wal
