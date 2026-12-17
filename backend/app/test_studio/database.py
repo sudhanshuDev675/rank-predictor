@@ -33,7 +33,10 @@ def resolve_database_url(db_url: str | None = None) -> str:
             return raw.replace("postgresql://", "postgresql+psycopg://", 1)
         return raw
 
-    default_sqlite = Path(DATA_DIR) / "test_studio.db"
+    if os.environ.get("VERCEL") or not os.access(DATA_DIR, os.W_OK):
+        default_sqlite = Path("/tmp/examrank_test_studio.db")
+    else:
+        default_sqlite = Path(DATA_DIR) / "test_studio.db"
     default_sqlite.parent.mkdir(parents=True, exist_ok=True)
     return f"sqlite:///{default_sqlite.as_posix()}"
 
