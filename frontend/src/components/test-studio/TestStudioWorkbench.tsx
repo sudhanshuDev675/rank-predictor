@@ -22,6 +22,7 @@ import { MathText, QuestionDataVisual } from "@/components/test-studio/MathText"
 import {
   assembleTestPaper,
   bootstrapDemoPaper,
+  fetchCurrentStudent,
   fetchExamSyllabus,
   fetchStudioExams,
   fetchTestPaper,
@@ -30,6 +31,7 @@ import {
   renameTestPaper,
   reportQuestionDefect,
   requestPdfExportJob,
+  type StudentSessionData,
 } from "@/lib/testStudioApi";
 import type {
   AssembledTestPaper,
@@ -70,6 +72,7 @@ export function TestStudioWorkbench({
 }) {
   const [exams, setExams] = useState<StudioExamSummary[]>([]);
   const [selectedExamCode, setSelectedExamCode] = useState<string>(initialExamCode);
+  const [session, setSession] = useState<StudentSessionData | null>(null);
   const [syllabus, setSyllabus] = useState<ExamSyllabusTree | null>(null);
   const [loadingExams, setLoadingExams] = useState(true);
 
@@ -116,19 +119,27 @@ export function TestStudioWorkbench({
 
   useEffect(() => {
     let active = true;
-    fetchStudioExams()
-      .then((list) => {
-        if (!active) return;
-        setExams(list);
-        setLoadingExams(false);
-      })
-      .catch(() => {
-        if (active) setLoadingExams(false);
-      });
+    Promise.all([
+      fetchStudioExams().catch(() => []),
+      fetchCurrentStudent().catch(() => null),
+    ]).then(([list, me]) => {
+      if (!active) return;
+      setExams(list);
+      setSession(me);
+      if (
+        me?.subscription?.active &&
+        !me.subscription.is_legacy_all_exam &&
+        me.subscription.subscribed_examination?.code &&
+        initialExamCode === "jee_main"
+      ) {
+        setSelectedExamCode(me.subscription.subscribed_examination.code);
+      }
+      setLoadingExams(false);
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialExamCode]);
 
   useEffect(() => {
     let active = true;
@@ -152,6 +163,15 @@ export function TestStudioWorkbench({
     () => exams.find((e) => e.code === selectedExamCode) ?? null,
     [exams, selectedExamCode]
   );
+
+  const isSubscribed = Boolean(session?.subscription?.active);
+  const subExamCode = session?.subscription?.subscribed_examination?.code ?? null;
+  const subExamName = session?.subscription?.subscribed_examination?.name ?? null;
+  const isLegacyAllExam = Boolean(session?.subscription?.is_legacy_all_exam);
+  const isSelectedExamLocked = Boolean(
+    isSubscribed && !isLegacyAllExam && subExamCode && subExamCode !== selectedExamCode
+  );
+  const dailyUsage = session?.daily_usage ?? paper?.daily_usage ?? null;
 
   const diffSum = easyPct + mediumPct + hardPct;
   const activePattern = currentExam?.latest_verified_pattern ?? currentExam?.latest_unverified_pattern ?? null;
@@ -214,6 +234,11 @@ export function TestStudioWorkbench({
         shuffle_seed: Math.floor(Math.random() * 10000) + 1,
       });
       setPaper(assembled);
+      if (assembled.daily_usage) {
+        setSession((prev) =>
+          prev ? { ...prev, daily_usage: assembled.daily_usage ?? prev.daily_usage } : prev
+        );
+      }
       setTitleDraft(assembled.title);
       setPaperSet("A");
       setStep(3);
@@ -317,10 +342,10 @@ export function TestStudioWorkbench({
               <Sparkles className="h-3.5 w-3.5" /> Free Visitor Demo + Single ₹49/mo Pro Plan
             </div>
             <h2 className="mt-1.5 text-lg font-bold">
-              Experience Verified Question Assembly & A4 Printable PDFs Instantly
+              Your Exam. Your AI Preparation. Just ₹49/month.
             </h2>
             <p className="mt-0.5 text-xs text-slate-300">
-              Try a real 5-question JEE Main demonstration paper free without registration, or unlock all 12+ exams for ₹49/month.
+              Try a real 5-question demonstration paper free without registration, or choose your competitive exam to generate up to 10 personalized mock tests daily.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -334,12 +359,34 @@ export function TestStudioWorkbench({
               {assembling ? "Loading Demo..." : "Try Free Demo Paper"}
             </button>
             <Link
-              href="/test-generator/pricing"
+              href={`/test-generator/pricing?exam=${encodeURIComponent(selectedExamCode)}`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
             >
-              ExamRank AI Pro — ₹49/mo <ArrowRight className="h-4 w-4" />
+              Subscribe This Exam — ₹49/mo <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
+        </div>
+      )}
+
+      {/* Active Subscriber Daily IST Allowance Bar */}
+      {isSubscribed && dailyUsage && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs dark:border-emerald-900/40 dark:bg-emerald-950/25">
+          <div className="flex items-center gap-2 font-semibold text-[#101B33] dark:text-white">
+            <CheckCircle2 className="h-4 w-4 text-[#16A36A]" />
+            <span>
+              {isLegacyAllExam
+                ? "Legacy All-Exam Access"
+                : `${subExamName || "Subscribed Exam"} Active Subscription`}
+              :{" "}
+              <strong>
+                {dailyUsage.completed_tests}/{dailyUsage.daily_limit} tests generated today
+              </strong>{" "}
+              ({dailyUsage.remaining_tests} remaining · {dailyUsage.reset_label})
+            </span>
+          </div>
+          <Link href="/test-studio/dashboard" className="font-bold text-[#3478F6] hover:underline">
+            Manage Subscription &amp; Exam Switch
+          </Link>
         </div>
       )}
 
@@ -414,11 +461,16 @@ export function TestStudioWorkbench({
                 className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-[#101B33] outline-none focus:border-[#3478F6] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               >
                 {exams.length > 0 ? (
-                  exams.map((ex) => (
-                    <option key={ex.code} value={ex.code}>
-                      {ex.name} ({ex.conducting_body})
-                    </option>
-                  ))
+                  exams.map((ex) => {
+                    const isActiveSubEx = isSubscribed && !isLegacyAllExam && subExamCode === ex.code;
+                    const isOtherLockedEx = isSubscribed && !isLegacyAllExam && subExamCode && subExamCode !== ex.code;
+                    return (
+                      <option key={ex.code} value={ex.code}>
+                        {ex.name} ({ex.conducting_body})
+                        {isActiveSubEx ? " — Active Subscription" : isOtherLockedEx ? " (Locked — Schedule Change)" : ""}
+                      </option>
+                    );
+                  })
                 ) : (
                   <option value={selectedExamCode}>{selectedExamCode.toUpperCase()}</option>
                 )}
@@ -507,6 +559,48 @@ export function TestStudioWorkbench({
               </span>{" "}
               {activePattern.total_questions} questions, {activePattern.duration_minutes} mins, max{" "}
               {activePattern.maximum_marks} marks ({activePattern.negative_marking_summary}).
+            </div>
+          )}
+
+          {isSelectedExamLocked && (
+            <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+              <div className="flex items-start gap-2.5">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+                <div className="space-y-2.5">
+                  <p className="font-semibold">
+                    Your current subscription is for {subExamName}. To access this examination, schedule an examination change for your next billing period.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {subExamCode && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedExamCode(subExamCode)}
+                        className="rounded-lg bg-[#101B33] px-3 py-1.5 font-semibold text-white"
+                      >
+                        Switch Back to {subExamName}
+                      </button>
+                    )}
+                    <Link
+                      href="/test-studio/dashboard"
+                      className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-semibold text-amber-900 dark:bg-slate-900 dark:text-amber-200"
+                    >
+                      View Current Subscription
+                    </Link>
+                    <Link
+                      href="/test-studio/dashboard?tab=subscription"
+                      className="rounded-lg bg-[#3478F6] px-3 py-1.5 font-semibold text-white"
+                    >
+                      Schedule Examination Change
+                    </Link>
+                    <Link
+                      href="/"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-[#101B33] dark:bg-slate-900 dark:text-white"
+                    >
+                      Explore Free Rank Predictor
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

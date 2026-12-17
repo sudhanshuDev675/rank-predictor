@@ -303,6 +303,7 @@ def test_secondary_solver_disagreement_routes_to_review_and_defect_restores_allo
 
 
 def _make_pro_headers(session) -> dict[str, str]:
+    exam = session.scalar(select(StudioExamination).where(StudioExamination.code == "jee_main"))
     user = User(email="pro3@examrankpredictor.in", auth_provider="email", role="student", is_active=True)
     session.add(user)
     session.flush()
@@ -310,8 +311,9 @@ def _make_pro_headers(session) -> dict[str, str]:
     session.add(
         Subscription(
             user_id=user.id,
+            examination_id=exam.id if exam else None,
             plan_code="examrank_ai_pro",
-            plan_name="ExamRank AI Pro",
+            plan_name="JEE Main AI Pro",
             amount_inr=49,
             currency="INR",
             billing_cycle="monthly",

@@ -30,7 +30,12 @@ from backend.app.test_studio.models import (
     Topic,
 )
 from backend.app.test_studio.question_bank import serialize_question
-from backend.app.test_studio.subscriptions import enforce_student_entitlement
+from backend.app.test_studio.subscriptions import (
+    enforce_student_entitlement,
+    finalize_daily_test_slot,
+    release_daily_test_slot,
+    reserve_daily_test_slot,
+)
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -157,7 +162,16 @@ def start_or_resume_attempt(
     if paper is None:
         raise ValueError(f"Test paper '{paper_uid}' not found.")
 
-    enforce_student_entitlement(session, user_id=user_id, is_demo=paper.is_demo)
+    exam = session.get(StudioExamination, paper.examination_id)
+    # Students retain ability to reattempt/view their OWN previously generated historical papers even after expiration
+    is_own_saved_paper = user_id is not None and paper.user_id == user_id
+    if not is_own_saved_paper:
+        enforce_student_entitlement(
+            session,
+            user_id=user_id,
+            examination_code=exam.code if exam else None,
+            is_demo=paper.is_demo,
+        )
 
     now = datetime.now(timezone.utc)
     attempt: TestAttempt | None = None
@@ -757,76 +771,93 @@ def build_mistake_reattempt_paper(
     limit: int = 10,
 ) -> dict[str, Any]:
     """Assemble a targeted revision paper from the student's unmastered Mistake Notebook questions."""
-    enforce_student_entitlement(session, user_id=user_id, is_demo=False)
-    exam = session.scalar(select(StudioExamination).where(StudioExamination.code == exam_code))
-    if exam is None:
-        raise ValueError(f"Unknown examination '{exam_code}'.")
+    slot = reserve_daily_test_slot(session, user_id=user_id, examination_code=exam_code)
+    try:
+        exam = session.scalar(select(StudioExamination).where(StudioExamination.code == slot["examination_code"]))
+        if exam is None:
+            raise ValueError(f"Unknown examination '{exam_code}'.")
 
-    entries = session.scalars(
-        select(MistakeNotebookEntry)
-        .where(
-            MistakeNotebookEntry.user_id == user_id,
-            MistakeNotebookEntry.examination_id == exam.id,
-            MistakeNotebookEntry.mastered.is_(False),
-        )
-        .order_by(MistakeNotebookEntry.mistake_count.desc(), MistakeNotebookEntry.next_review_at.asc())
-        .limit(limit)
-    ).all()
-    if not entries:
-        raise ValueError("No unmastered mistake notebook questions found for this examination.")
-
-    title = f"{exam.short_name} Mistake Notebook Revision Drill"
-    bp = TestBlueprint(
-        user_id=user_id,
-        examination_id=exam.id,
-        title=title,
-        test_type="weak_chapter",
-        mode="custom_practice",
-        config_json=json.dumps({"from_mistakes": True, "count": len(entries)}),
-    )
-    session.add(bp)
-    session.flush()
-
-    max_marks = 0.0
-    valid_qs: list[Question] = []
-    for e in entries:
-        q = session.get(Question, e.question_id)
-        if q and q.is_active:
-            valid_qs.append(q)
-            max_marks += q.max_marks
-
-    paper = TestPaper(
-        public_uid=f"mrev_{uuid.uuid4().hex[:10]}",
-        blueprint_id=bp.id,
-        user_id=user_id,
-        examination_id=exam.id,
-        title=title,
-        mode="custom_practice",
-        test_type="weak_chapter",
-        is_demo=False,
-        is_official_pattern_eligible=False,
-        total_questions=len(valid_qs),
-        maximum_marks=round(max_marks, 2),
-        duration_minutes=max(10, len(valid_qs) * 2),
-        language="en",
-        status="ready",
-    )
-    session.add(paper)
-    session.flush()
-
-    for idx, q in enumerate(valid_qs, start=1):
-        subj = session.get(Subject, q.subject_id)
-        session.add(
-            TestQuestion(
-                test_paper_id=paper.id,
-                question_id=q.id,
-                section_name=subj.name if subj else "Revision",
-                question_number=idx,
-                max_marks=q.max_marks,
-                negative_marks=q.negative_marks,
-                partial_marking_rules_json=q.partial_marking_rules_json,
-                display_order=idx,
+        entries = session.scalars(
+            select(MistakeNotebookEntry)
+            .where(
+                MistakeNotebookEntry.user_id == user_id,
+                MistakeNotebookEntry.examination_id == exam.id,
+                MistakeNotebookEntry.mastered.is_(False),
             )
+            .order_by(MistakeNotebookEntry.mistake_count.desc(), MistakeNotebookEntry.next_review_at.asc())
+            .limit(limit)
+        ).all()
+        if not entries:
+            raise ValueError("No unmastered mistake notebook questions found for this examination.")
+
+        title = f"{exam.short_name} Mistake Notebook Revision Drill"
+        bp = TestBlueprint(
+            user_id=user_id,
+            examination_id=exam.id,
+            title=title,
+            test_type="weak_chapter",
+            mode="custom_practice",
+            config_json=json.dumps({"from_mistakes": True, "count": len(entries)}),
         )
-    session.commit()
-    return serialize_test_paper(session, paper.public_uid, include_answers=False)
+        session.add(bp)
+        session.flush()
+
+        max_marks = 0.0
+        valid_qs: list[Question] = []
+        for e in entries:
+            q = session.get(Question, e.question_id)
+            if q and q.is_active:
+                valid_qs.append(q)
+                max_marks += q.max_marks
+
+        paper = TestPaper(
+            public_uid=f"mrev_{uuid.uuid4().hex[:10]}",
+            blueprint_id=bp.id,
+            user_id=user_id,
+            examination_id=exam.id,
+            title=title,
+            mode="custom_practice",
+            test_type="weak_chapter",
+            is_demo=False,
+            is_official_pattern_eligible=False,
+            total_questions=len(valid_qs),
+            maximum_marks=round(max_marks, 2),
+            duration_minutes=max(10, len(valid_qs) * 2),
+            language="en",
+            status="ready",
+        )
+        session.add(paper)
+        session.flush()
+
+        for idx, q in enumerate(valid_qs, start=1):
+            subj = session.get(Subject, q.subject_id)
+            session.add(
+                TestQuestion(
+                    test_paper_id=paper.id,
+                    question_id=q.id,
+                    section_name=subj.name if subj else "Revision",
+                    question_number=idx,
+                    max_marks=q.max_marks,
+                    negative_marks=q.negative_marks,
+                    partial_marking_rules_json=q.partial_marking_rules_json,
+                    display_order=idx,
+                )
+            )
+        session.commit()
+        daily_usage = finalize_daily_test_slot(
+            session,
+            user_id=user_id,
+            examination_id=slot["examination_id"],
+            ist_date=slot["ist_date"],
+        )
+        out = serialize_test_paper(session, paper.public_uid, include_answers=False)
+        out["daily_usage"] = daily_usage
+        return out
+    except Exception:
+        release_daily_test_slot(
+            session,
+            user_id=user_id,
+            examination_id=slot["examination_id"],
+            ist_date=slot["ist_date"],
+        )
+        raise

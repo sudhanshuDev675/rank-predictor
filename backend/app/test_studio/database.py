@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -93,6 +93,40 @@ def reset_engine_cache() -> None:
         _DEFAULT_ENGINE.dispose()
     _DEFAULT_ENGINE = None
     _DEFAULT_SESSION_FACTORY = None
+
+
+def ensure_non_destructive_schema_upgrades(engine: Engine) -> None:
+    """Safely backfill exam-specific subscription columns on pre-existing DBs without destructive drops."""
+    insp = inspect(engine)
+    existing_tables = set(insp.get_table_names())
+    with engine.begin() as conn:
+        if "ts_examinations" in existing_tables:
+            cols = {c["name"] for c in insp.get_columns("ts_examinations")}
+            if "daily_test_limit" not in cols:
+                conn.execute(text("ALTER TABLE ts_examinations ADD COLUMN daily_test_limit INTEGER NOT NULL DEFAULT 10"))
+
+        if "ts_subscriptions" in existing_tables:
+            sub_cols = {c["name"] for c in insp.get_columns("ts_subscriptions")}
+            alters = {
+                "examination_id": "INTEGER",
+                "pending_examination_id": "INTEGER",
+                "razorpay_payment_id": "VARCHAR(120)",
+                "next_billing_at": "TIMESTAMP",
+                "is_legacy_all_exam": "BOOLEAN NOT NULL DEFAULT FALSE",
+                "exam_switch_requested_at": "TIMESTAMP",
+            }
+            for col_name, col_type in alters.items():
+                if col_name not in sub_cols:
+                    conn.execute(text(f"ALTER TABLE ts_subscriptions ADD COLUMN {col_name} {col_type}"))
+
+            # Preserve existing active/cancelled paid subscribers purchased prior to exam-specific launch
+            conn.execute(
+                text(
+                    "UPDATE ts_subscriptions SET is_legacy_all_exam = TRUE, "
+                    "next_billing_at = COALESCE(next_billing_at, current_period_end) "
+                    "WHERE examination_id IS NULL AND status IN ('active', 'cancelled')"
+                )
+            )
 
 
 @contextmanager

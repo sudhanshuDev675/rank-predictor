@@ -28,12 +28,18 @@ async def lifespan(app: FastAPI):
     registry.refresh()
     app.state.registry = registry
 
-    from backend.app.test_studio.database import get_db_session, get_engine
+    from backend.app.test_studio.database import (
+        ensure_non_destructive_schema_upgrades,
+        get_db_session,
+        get_engine,
+    )
     from backend.app.test_studio.exam_engine import sync_examinations_from_registry
     from backend.app.test_studio.models import Base
     from backend.app.test_studio.syllabus import ensure_all_syllabuses_seeded
 
-    Base.metadata.create_all(get_engine())
+    engine = get_engine()
+    Base.metadata.create_all(engine)
+    ensure_non_destructive_schema_upgrades(engine)
     with get_db_session() as session:
         sync_examinations_from_registry(session, registry)
         ensure_all_syllabuses_seeded(session)

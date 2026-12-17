@@ -85,7 +85,9 @@ def test_pricing_is_strictly_single_49_plan_and_dpdp_auth_lifecycle(
     assert plans[0]["plan_code"] == "examrank_ai_pro"
     assert plans[0]["amount_inr"] == 49
     assert plans[0]["currency"] == "INR"
-    assert plans[0]["cta_label"] == "Start Practicing for ₹49/month"
+    assert plans[0]["daily_test_limit"] == 10
+    assert plans[0]["includes_one_selected_exam_only"] is True
+    assert len(pricing.json()["exam_cards"]) >= 12
 
     # Minor without guardian consent rejected (DPDP privacy protection)
     minor_fail = phase5_client.post(
@@ -188,14 +190,21 @@ def test_razorpay_checkout_signature_webhooks_cancellation_expiry_and_refund(pha
     )
 
     # Attempting to checkout any other tier fails
-    bad_plan = phase5_client.post("/api/test-studio/billing/checkout", json={"plan_code": "teacher_pro"})
+    bad_plan = phase5_client.post(
+        "/api/test-studio/billing/checkout",
+        json={"examination_code": "jee_main", "confirm_selected_exam": True, "plan_code": "teacher_pro"},
+    )
     assert bad_plan.status_code == 422
 
-    # Create ₹49 ExamRank AI Pro checkout
-    chk = phase5_client.post("/api/test-studio/billing/checkout", json={"plan_code": "examrank_ai_pro"})
+    # Create ₹49 ExamRank AI Pro checkout bound to JEE Main
+    chk = phase5_client.post(
+        "/api/test-studio/billing/checkout",
+        json={"examination_code": "jee_main", "confirm_selected_exam": True, "plan_code": "examrank_ai_pro"},
+    )
     assert chk.status_code == 200
     order_id = chk.json()["razorpay_order_id"]
     assert chk.json()["amount_inr"] == 49
+    assert chk.json()["examination_code"] == "jee_main"
 
     # Forged signature MUST NOT activate subscription
     forged = phase5_client.post(
@@ -223,9 +232,13 @@ def test_razorpay_checkout_signature_webhooks_cancellation_expiry_and_refund(pha
     assert verified.status_code == 200
     assert verified.json()["status"] == "active"
 
-    # Duplicate checkout while already active is blocked
-    dup_chk = phase5_client.post("/api/test-studio/billing/checkout", json={"plan_code": "examrank_ai_pro"})
-    assert dup_chk.status_code == 422
+    # Duplicate checkout while already active is blocked with 409 ACTIVE_SUBSCRIPTION_EXISTS
+    dup_chk = phase5_client.post(
+        "/api/test-studio/billing/checkout",
+        json={"examination_code": "neet_ug", "confirm_selected_exam": True, "plan_code": "examrank_ai_pro"},
+    )
+    assert dup_chk.status_code == 409
+    assert dup_chk.json()["detail"]["error_code"] == "ACTIVE_SUBSCRIPTION_EXISTS"
 
     # Seed 5 validated questions and assemble a non-demo test -> checks reserve & bank_practice usage increment
     with get_db_session() as session:

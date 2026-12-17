@@ -1,4 +1,4 @@
-"""Student Authentication, Single ₹49/mo ExamRank AI Pro Plan, Razorpay Checkout & Webhooks, and Usage Allowances."""
+"""Student Auth, Exam-Specific ₹49/mo Subscription Checkout, Switching, Webhooks & Daily IST Allowance API."""
 
 from __future__ import annotations
 
@@ -28,19 +28,31 @@ from backend.app.test_studio.auth_student import (
     verify_password_reset_token,
 )
 from backend.app.test_studio.database import get_db_session
-from backend.app.test_studio.models import Payment, StudentProfile, Subscription, User
+from backend.app.test_studio.models import (
+    Payment,
+    StudioExamination,
+    StudentProfile,
+    Subject,
+    Subscription,
+    User,
+)
 from backend.app.test_studio.subscriptions import (
     BILLING_CYCLE,
+    DEFAULT_DAILY_TEST_LIMIT,
+    EntitlementError,
     PLAN_AMOUNT_INR,
     PLAN_CODE,
     PLAN_CURRENCY,
     PLAN_NAME,
     activate_subscription_after_verification,
+    cancel_scheduled_examination_switch,
     cancel_student_subscription,
     create_single_plan_checkout,
     ensure_usage_allowance_for_period,
     get_active_subscription,
+    get_daily_usage_status,
     process_razorpay_webhook,
+    schedule_examination_switch,
 )
 
 router = APIRouter(prefix="/api/test-studio", tags=["test-studio-auth-billing"])
@@ -56,6 +68,8 @@ class PasswordResetConfirmPayload(BaseModel):
 
 
 class CheckoutCreatePayload(BaseModel):
+    examination_code: str = Field(..., min_length=2, max_length=48)
+    confirm_selected_exam: bool = Field(True)
     plan_code: str = Field(PLAN_CODE)
     billing_mode: Literal["subscription", "order"] = "order"
 
@@ -65,6 +79,19 @@ class RazorpayVerifyPayload(BaseModel):
     razorpay_signature: str = Field(..., min_length=10, max_length=255)
     razorpay_order_id: str | None = Field(None, max_length=120)
     razorpay_subscription_id: str | None = Field(None, max_length=120)
+    examination_code: str | None = Field(None, max_length=48)
+
+
+class SwitchExamPayload(BaseModel):
+    target_examination_code: str = Field(..., min_length=2, max_length=48)
+    confirm_switch: bool = Field(True)
+
+
+def _raise_sub_http(exc: EntitlementError) -> None:
+    raise HTTPException(
+        status_code=exc.status_code,
+        detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+    ) from exc
 
 
 def _build_student_me_response(user_id: int) -> dict[str, Any]:
@@ -74,6 +101,30 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
             raise HTTPException(status_code=401, detail="Account inactive or deleted.")
         profile = session.get(StudentProfile, user.id)
         active_sub = get_active_subscription(session, user.id)
+
+        sub_exam = (
+            session.get(StudioExamination, active_sub.examination_id)
+            if (active_sub and active_sub.examination_id)
+            else None
+        )
+        pending_exam = (
+            session.get(StudioExamination, active_sub.pending_examination_id)
+            if (active_sub and active_sub.pending_examination_id)
+            else None
+        )
+
+        # Resolve daily allowance cleanly for the active exam (or preferred exam if legacy all-exam subscriber)
+        daily_usage = None
+        if active_sub is not None:
+            target_eid = active_sub.examination_id
+            if target_eid is None and profile and profile.preferred_exam_code:
+                pref = session.scalar(
+                    select(StudioExamination).where(StudioExamination.code == profile.preferred_exam_code)
+                )
+                target_eid = pref.id if pref else None
+            if target_eid is not None:
+                daily_usage = get_daily_usage_status(session, user_id=user.id, examination_id=target_eid)
+
         allowance = (
             ensure_usage_allowance_for_period(
                 session,
@@ -84,6 +135,19 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
             if active_sub is not None
             else None
         )
+
+        legacy_notice = None
+        if active_sub is not None and active_sub.is_legacy_all_exam:
+            end_str = (
+                active_sub.current_period_end.strftime("%d %b %Y")
+                if active_sub.current_period_end
+                else "the end of your billing period"
+            )
+            legacy_notice = (
+                f"You are on a legacy all-exam subscription whose full access is preserved until {end_str}. "
+                "Please select your primary exam for your next ₹49/month renewal cycle (10 new mock tests daily)."
+            )
+
         return {
             "user": {
                 "id": user.id,
@@ -91,7 +155,9 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
                 "role": user.role,
                 "auth_provider": user.auth_provider,
                 "display_name": profile.display_name if profile else None,
-                "preferred_exam_code": profile.preferred_exam_code if profile else None,
+                "preferred_exam_code": (
+                    sub_exam.code if sub_exam else (profile.preferred_exam_code if profile else None)
+                ),
                 "target_rank": profile.target_rank if profile else None,
                 "target_college_id": profile.target_college_id if profile else None,
                 "preferred_language": profile.preferred_language if profile else "en",
@@ -104,6 +170,29 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
                     "amount_inr": active_sub.amount_inr,
                     "currency": active_sub.currency,
                     "status": active_sub.status,
+                    "is_legacy_all_exam": active_sub.is_legacy_all_exam,
+                    "legacy_migration_notice": legacy_notice,
+                    "subscribed_examination": (
+                        {
+                            "id": sub_exam.id,
+                            "code": sub_exam.code,
+                            "name": sub_exam.name,
+                            "short_name": sub_exam.short_name,
+                            "daily_test_limit": sub_exam.daily_test_limit,
+                        }
+                        if sub_exam is not None
+                        else None
+                    ),
+                    "pending_examination": (
+                        {
+                            "id": pending_exam.id,
+                            "code": pending_exam.code,
+                            "name": pending_exam.name,
+                            "short_name": pending_exam.short_name,
+                        }
+                        if pending_exam is not None
+                        else None
+                    ),
                     "cancel_at_period_end": active_sub.cancel_at_period_end,
                     "current_period_start": active_sub.current_period_start.isoformat()
                     if active_sub.current_period_start
@@ -111,6 +200,11 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
                     "current_period_end": active_sub.current_period_end.isoformat()
                     if active_sub.current_period_end
                     else None,
+                    "next_billing_at": (
+                        active_sub.next_billing_at.isoformat()
+                        if active_sub.next_billing_at
+                        else (active_sub.current_period_end.isoformat() if active_sub.current_period_end else None)
+                    ),
                 }
                 if active_sub is not None
                 else {
@@ -120,8 +214,13 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
                     "amount_inr": PLAN_AMOUNT_INR,
                     "currency": PLAN_CURRENCY,
                     "status": "none",
+                    "subscribed_examination": None,
+                    "pending_examination": None,
+                    "is_legacy_all_exam": False,
+                    "legacy_migration_notice": None,
                 }
             ),
+            "daily_usage": daily_usage,
             "usage_allowance": (
                 {
                     "fresh_ai_questions_remaining": max(
@@ -147,9 +246,42 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
 
 
 @router.get("/pricing")
-def get_single_subscription_plan() -> dict[str, Any]:
-    """Single ₹49/month plan — zero additional paid tiers, credit packs, or institutional plans."""
+def get_exam_specific_pricing() -> dict[str, Any]:
+    """Single ₹49/month per-exam subscription built dynamically from registered active examinations."""
+    with get_db_session() as session:
+        exams = session.scalars(
+            select(StudioExamination).where(StudioExamination.is_active.is_(True)).order_by(StudioExamination.id.asc())
+        ).all()
+        exam_cards = []
+        for ex in exams:
+            subjects = session.scalars(
+                select(Subject).where(Subject.examination_id == ex.id).order_by(Subject.display_order.asc())
+            ).all()
+            exam_cards.append(
+                {
+                    "examination_code": ex.code,
+                    "name": ex.name,
+                    "short_name": ex.short_name,
+                    "conducting_body": ex.conducting_body,
+                    "description": ex.description,
+                    "subjects": [s.name for s in subjects],
+                    "test_types": [
+                        "Chapter-wise Tests",
+                        "Subject-wise Tests",
+                        "Full Syllabus Mock Tests",
+                        "Weak Chapter & Custom Practice",
+                    ],
+                    "amount_inr": PLAN_AMOUNT_INR,
+                    "currency": PLAN_CURRENCY,
+                    "billing_cycle": BILLING_CYCLE,
+                    "daily_test_limit": ex.daily_test_limit or DEFAULT_DAILY_TEST_LIMIT,
+                    "cta_label": f"Subscribe to {ex.short_name} — ₹49/month",
+                }
+            )
+
     return {
+        "headline": "Your Exam. Your AI Preparation. Just ₹49/month.",
+        "subheading": "Choose your competitive examination and generate up to 10 personalized mock tests every day.",
         "plans": [
             {
                 "plan_code": PLAN_CODE,
@@ -157,19 +289,25 @@ def get_single_subscription_plan() -> dict[str, Any]:
                 "amount_inr": PLAN_AMOUNT_INR,
                 "currency": PLAN_CURRENCY,
                 "billing_cycle": BILLING_CYCLE,
-                "cta_label": "Start Practicing for ₹49/month",
-                "includes_all_exams": True,
-                "terms": "Renews monthly at ₹49/month including applicable gateway charges. Cancel anytime from Account Settings; access continues until the end of your paid billing period.",
+                "daily_test_limit": DEFAULT_DAILY_TEST_LIMIT,
+                "reset_timezone": "Asia/Kolkata",
+                "cta_label": "Choose Your Exam & Subscribe — ₹49/month",
+                "includes_one_selected_exam_only": True,
+                "terms": (
+                    "₹49/month covers ONE selected examination only and unlocks up to 10 newly generated mock tests per day "
+                    "(resets midnight IST; unused tests do not carry forward). One active exam subscription per student at a time. "
+                    "You may schedule an examination change for your next billing period or cancel anytime while keeping access until your paid period ends."
+                ),
                 "features": [
-                    "All 12+ examinations (JEE, NEET, GATE CS/ECE/EE, CAT, CLAT, UPSC, CUET, UGC NET, SSC CGL)",
-                    "Chapter-wise, Topic-wise, Subject-wise & Full Syllabus Mock Tests",
-                    "AI question assembly, Answer Keys & Step-by-Step Solutions",
-                    "Printable A4 PDFs (Sets A-D, Single & Two-Column layouts)",
-                    "Online CBT Mock Tests, Analytics & AI Mistake Notebook",
-                    "Rank Predictor & College Predictor integration",
+                    "Dedicated access to your chosen examination (10 new mock tests every day)",
+                    "Chapter-wise, Topic-wise, Subject-wise & Full-Length Practice Tests",
+                    "Detailed Solutions, Answer Keys & A4 Printable PDFs",
+                    "Online Timed Mock Engine, Analytics & Mistake Notebook",
+                    "Switch your selected examination cleanly at your next billing cycle",
                 ],
             }
         ],
+        "exam_cards": exam_cards,
         "free_demo_available": True,
         "google_oauth_configured": bool(os.environ.get("GOOGLE_CLIENT_ID", "").strip()),
     }
@@ -235,7 +373,6 @@ def request_password_reset(payload: PasswordResetRequestPayload) -> dict[str, An
     clean_email = payload.email.strip().lower()
     with get_db_session() as session:
         user = session.scalar(select(User).where(User.email == clean_email, User.is_active.is_(True)))
-        # Never confirm account existence to anonymous callers in production; only expose preview token if explicit dev mode flag enabled
         reset_token = create_password_reset_token(user) if user is not None else None
         out: dict[str, Any] = {
             "requested": True,
@@ -269,7 +406,7 @@ def get_current_student_profile(
     student: dict[str, Any] | None = Depends(get_optional_student),
 ) -> dict[str, Any]:
     if student is None:
-        return {"authenticated": False, "user": None, "subscription": None, "usage_allowance": None}
+        return {"authenticated": False, "user": None, "subscription": None, "daily_usage": None, "usage_allowance": None}
     data = _build_student_me_response(student["id"])
     data["authenticated"] = True
     return data
@@ -296,9 +433,13 @@ def create_pro_checkout(
             return create_single_plan_checkout(
                 session,
                 student["id"],
+                examination_code=payload.examination_code,
+                confirm_selected_exam=payload.confirm_selected_exam,
                 plan_code=payload.plan_code,
                 billing_mode=payload.billing_mode,
             )
+        except EntitlementError as exc:
+            _raise_sub_http(exc)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -317,9 +458,42 @@ def verify_pro_checkout_payment(
                 razorpay_signature=payload.razorpay_signature,
                 razorpay_order_id=payload.razorpay_order_id,
                 razorpay_subscription_id=payload.razorpay_subscription_id,
+                requested_examination_code=payload.examination_code,
             )
+        except EntitlementError as exc:
+            _raise_sub_http(exc)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/billing/switch-exam")
+def schedule_exam_switch_endpoint(
+    payload: SwitchExamPayload,
+    student: dict[str, Any] = Depends(require_student),
+) -> dict[str, Any]:
+    with get_db_session() as session:
+        try:
+            return schedule_examination_switch(
+                session,
+                user_id=student["id"],
+                target_examination_code=payload.target_examination_code,
+                confirm_switch=payload.confirm_switch,
+            )
+        except EntitlementError as exc:
+            _raise_sub_http(exc)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.delete("/billing/switch-exam")
+def cancel_exam_switch_endpoint(student: dict[str, Any] = Depends(require_student)) -> dict[str, Any]:
+    with get_db_session() as session:
+        try:
+            return cancel_scheduled_examination_switch(session, user_id=student["id"])
+        except EntitlementError as exc:
+            _raise_sub_http(exc)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/billing/cancel")
@@ -334,6 +508,7 @@ def cancel_pro_subscription(student: dict[str, Any] = Depends(require_student)) 
 @router.get("/billing/history")
 def get_student_billing_history(student: dict[str, Any] = Depends(require_student)) -> dict[str, Any]:
     with get_db_session() as session:
+        exam_map = {e.id: e for e in session.scalars(select(StudioExamination)).all()}
         subs = session.scalars(
             select(Subscription)
             .where(Subscription.user_id == student["id"])
@@ -350,6 +525,11 @@ def get_student_billing_history(student: dict[str, Any] = Depends(require_studen
                     "id": s.id,
                     "plan_code": s.plan_code,
                     "plan_name": s.plan_name,
+                    "examination_code": exam_map[s.examination_id].code if s.examination_id in exam_map else None,
+                    "examination_name": exam_map[s.examination_id].name if s.examination_id in exam_map else None,
+                    "pending_examination_code": (
+                        exam_map[s.pending_examination_id].code if s.pending_examination_id in exam_map else None
+                    ),
                     "amount_inr": s.amount_inr,
                     "status": s.status,
                     "cancel_at_period_end": s.cancel_at_period_end,

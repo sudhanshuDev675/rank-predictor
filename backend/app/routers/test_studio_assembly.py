@@ -4,20 +4,22 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
 from backend.app.auth import require_admin
-from backend.app.test_studio.ai_generator import get_runtime_provider_config
+from backend.app.test_studio.ai_generator import AIBudgetExceededError, get_runtime_provider_config
 from backend.app.test_studio.auth_student import get_optional_student
 from backend.app.test_studio.subscriptions import (
     EntitlementError,
     UsageAllowanceExceededError,
-    enforce_student_entitlement,
+    finalize_daily_test_slot,
     finalize_fresh_ai_reservation,
+    release_daily_test_slot,
     release_usage_allowance,
+    reserve_daily_test_slot,
     reserve_usage_allowance,
 )
 from backend.app.test_studio.assembler import (
@@ -29,7 +31,12 @@ from backend.app.test_studio.assembler import (
     serialize_test_paper,
 )
 from backend.app.test_studio.database import get_db_session
-from backend.app.test_studio.models import Question, QuestionReport
+from backend.app.test_studio.models import (
+    Question,
+    QuestionReport,
+    TestBlueprint,
+    TestPaper,
+)
 from backend.app.test_studio.question_bank import serialize_question
 from backend.app.test_studio.validator import (
     admin_review_question,
@@ -168,7 +175,20 @@ def admin_resolve_report_endpoint(
 def public_assemble_test(
     payload: TestAssembleRequest,
     student: dict[str, Any] | None = Depends(get_optional_student),
+    idempotency_key: str | None = Header(default=None),
 ) -> dict[str, Any]:
+    effective_idem = payload.idempotency_key or idempotency_key
+    user_id = student["id"] if student else None
+
+    if payload.is_demo:
+        if payload.allow_ai_fallback:
+            raise HTTPException(
+                status_code=403,
+                detail={"error_code": "SUBSCRIPTION_REQUIRED", "message": "Live AI generation requires an active ₹49/month examination subscription."},
+            )
+        if payload.question_count > 5:
+            payload = payload.model_copy(update={"question_count": 5})
+
     ai_provider = None
     if payload.allow_ai_fallback:
         cfg = get_runtime_provider_config()
@@ -177,12 +197,38 @@ def public_assemble_test(
 
             ai_provider = build_llm_provider()
 
-    user_id = student["id"] if student else None
     with get_db_session() as session:
-        try:
-            enforce_student_entitlement(session, user_id=user_id, is_demo=payload.is_demo)
-        except EntitlementError as exc:
-            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        if effective_idem and user_id is not None:
+            existing_paper = session.scalar(
+                select(TestPaper)
+                .join(TestBlueprint, TestBlueprint.id == TestPaper.blueprint_id)
+                .where(
+                    TestPaper.user_id == user_id,
+                    TestBlueprint.config_json.contains(effective_idem),
+                )
+                .order_by(TestPaper.id.desc())
+            )
+            if existing_paper is not None:
+                return serialize_test_paper(session, existing_paper.public_uid, include_answers=False)
+
+        slot: dict[str, Any] | None = None
+        if not payload.is_demo:
+            try:
+                slot = reserve_daily_test_slot(
+                    session,
+                    user_id=user_id,  # type: ignore[arg-type]
+                    examination_code=payload.examination_code,
+                )
+            except EntitlementError as exc:
+                raise HTTPException(
+                    status_code=exc.status_code,
+                    detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+                ) from exc
+            except UsageAllowanceExceededError as exc:
+                raise HTTPException(
+                    status_code=429,
+                    detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+                ) from exc
 
         reserved_bank = False
         reserved_ai_units = 0
@@ -194,20 +240,49 @@ def public_assemble_test(
                     reserved_ai_units = min(payload.question_count, 20)
                     reserve_usage_allowance(session, user_id, "fresh_ai_questions", reserved_ai_units)
             except UsageAllowanceExceededError as exc:
+                if slot is not None:
+                    release_daily_test_slot(
+                        session,
+                        user_id=user_id,
+                        examination_id=slot["examination_id"],
+                        ist_date=slot["ist_date"],
+                    )
                 if reserved_bank:
                     release_usage_allowance(session, user_id, "bank_practice", 1)
-                raise HTTPException(status_code=429, detail=str(exc)) from exc
+                raise HTTPException(
+                    status_code=429,
+                    detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+                ) from exc
+
+        def _rollback_reservations() -> None:
+            if slot is not None and user_id is not None:
+                release_daily_test_slot(
+                    session,
+                    user_id=user_id,
+                    examination_id=slot["examination_id"],
+                    ist_date=slot["ist_date"],
+                )
+            if user_id is not None and reserved_bank:
+                release_usage_allowance(session, user_id, "bank_practice", 1)
+            if user_id is not None and reserved_ai_units > 0:
+                release_usage_allowance(session, user_id, "fresh_ai_questions", reserved_ai_units)
 
         try:
             paper = assemble_test_paper(
                 session,
-                payload,
+                payload.model_copy(update={"idempotency_key": effective_idem}),
                 user_id=user_id,
                 ai_provider=ai_provider,
                 actor="student_api",
             )
+            if slot is not None and user_id is not None:
+                paper["daily_usage"] = finalize_daily_test_slot(
+                    session,
+                    user_id=user_id,
+                    examination_id=slot["examination_id"],
+                    ist_date=slot["ist_date"],
+                )
             if user_id is not None and reserved_ai_units > 0:
-                # Charge only fresh AI questions actually generated in this run (0 if satisfied purely from bank)
                 finalize_fresh_ai_reservation(
                     session,
                     user_id,
@@ -215,32 +290,27 @@ def public_assemble_test(
                     succeeded_units=0,
                 )
             return paper
+        except AIBudgetExceededError as exc:
+            _rollback_reservations()
+            raise HTTPException(
+                status_code=429,
+                detail={"error_code": "GENERATION_BUDGET_EXCEEDED", "message": str(exc)},
+            ) from exc
         except UnverifiedPatternError as exc:
-            if user_id is not None and reserved_bank:
-                release_usage_allowance(session, user_id, "bank_practice", 1)
-            if user_id is not None and reserved_ai_units > 0:
-                release_usage_allowance(session, user_id, "fresh_ai_questions", reserved_ai_units)
+            _rollback_reservations()
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except InsufficientQuestionsError as exc:
-            if user_id is not None and reserved_bank:
-                release_usage_allowance(session, user_id, "bank_practice", 1)
-            if user_id is not None and reserved_ai_units > 0:
-                release_usage_allowance(session, user_id, "fresh_ai_questions", reserved_ai_units)
+            _rollback_reservations()
             raise HTTPException(
                 status_code=422,
-                detail={
-                    "message": str(exc),
-                    "shortage": exc.shortage_report,
-                },
+                detail={"message": str(exc), "shortage": exc.shortage_report},
             ) from exc
         except ValueError as exc:
-            if user_id is not None and reserved_bank:
-                release_usage_allowance(session, user_id, "bank_practice", 1)
-            if user_id is not None and reserved_ai_units > 0:
-                release_usage_allowance(session, user_id, "fresh_ai_questions", reserved_ai_units)
+            _rollback_reservations()
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception:
+            _rollback_reservations()
+            raise
 
 
 @public_router.get("/tests/{public_uid}")

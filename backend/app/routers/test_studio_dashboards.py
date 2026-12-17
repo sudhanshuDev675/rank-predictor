@@ -22,6 +22,7 @@ from backend.app.test_studio.models import (
     Bookmark,
     Chapter,
     ChapterMastery,
+    DailyTestAllowance,
     ExaminationPattern,
     MistakeNotebookEntry,
     Payment,
@@ -38,10 +39,13 @@ from backend.app.test_studio.models import (
     User,
 )
 from backend.app.test_studio.subscriptions import (
+    DEFAULT_DAILY_TEST_LIMIT,
     PLAN_AMOUNT_INR,
     ensure_usage_allowance_for_period,
     get_active_subscription,
+    get_daily_usage_status,
     get_fair_usage_config,
+    get_ist_date_and_next_reset,
     update_fair_usage_config,
 )
 
@@ -67,6 +71,12 @@ class FairUsageConfigPayload(BaseModel):
     explanations_limit: int = Field(..., ge=5, le=2000)
     bank_practice_limit: int = Field(..., ge=50, le=50000)
     max_concurrent_jobs_per_user: int = Field(2, ge=1, le=10)
+    daily_test_limit: int = Field(DEFAULT_DAILY_TEST_LIMIT, ge=1, le=50)
+
+
+class AdminExamSubscriptionConfigPayload(BaseModel):
+    is_active: bool = True
+    daily_test_limit: int = Field(DEFAULT_DAILY_TEST_LIMIT, ge=1, le=50)
 
 
 class QuestionLicensePayload(BaseModel):
@@ -232,7 +242,27 @@ def get_student_dashboard(
         # Target Rank & Indicative Predictor Context (kept clearly separate from official results)
         predictor_bridge: dict[str, Any] | None = None
         registry = getattr(request.app.state, "registry", None)
-        pref_exam = (profile.preferred_exam_code if profile else None) or "jee_main"
+        sub_exam = (
+            session.get(StudioExamination, active_sub.examination_id)
+            if (active_sub and active_sub.examination_id)
+            else None
+        )
+        pending_exam = (
+            session.get(StudioExamination, active_sub.pending_examination_id)
+            if (active_sub and active_sub.pending_examination_id)
+            else None
+        )
+        pref_exam = (sub_exam.code if sub_exam else None) or (profile.preferred_exam_code if profile else None) or "jee_main"
+
+        daily_usage = None
+        if active_sub is not None:
+            eid_for_daily = active_sub.examination_id
+            if eid_for_daily is None:
+                pref_row = session.scalar(select(StudioExamination).where(StudioExamination.code == pref_exam))
+                eid_for_daily = pref_row.id if pref_row else None
+            if eid_for_daily is not None:
+                daily_usage = get_daily_usage_status(session, user_id=uid, examination_id=eid_for_daily)
+
         if registry is not None and score_pct_list:
             latest_official_attempt = next(
                 (a for a in attempts if (session.get(TestPaper, a.test_paper_id) or object()).__dict__.get("is_official_pattern_eligible")),
@@ -253,7 +283,9 @@ def get_student_dashboard(
                         "notice": bridge["disclaimer"],
                     }
 
+        headline = f"Welcome to {sub_exam.short_name} AI Pro" if sub_exam else "Welcome to ExamRank Test Studio"
         return {
+            "headline": headline,
             "profile": {
                 "display_name": profile.display_name if profile else None,
                 "preferred_exam_code": pref_exam,
@@ -297,11 +329,39 @@ def get_student_dashboard(
                 "plan_name": active_sub.plan_name if active_sub else "ExamRank AI Pro",
                 "amount_inr": PLAN_AMOUNT_INR,
                 "status": active_sub.status if active_sub else "none",
+                "is_legacy_all_exam": active_sub.is_legacy_all_exam if active_sub else False,
+                "subscribed_examination": (
+                    {
+                        "id": sub_exam.id,
+                        "code": sub_exam.code,
+                        "name": sub_exam.name,
+                        "short_name": sub_exam.short_name,
+                        "daily_test_limit": sub_exam.daily_test_limit,
+                    }
+                    if sub_exam is not None
+                    else None
+                ),
+                "pending_examination": (
+                    {
+                        "id": pending_exam.id,
+                        "code": pending_exam.code,
+                        "name": pending_exam.name,
+                        "short_name": pending_exam.short_name,
+                    }
+                    if pending_exam is not None
+                    else None
+                ),
                 "cancel_at_period_end": active_sub.cancel_at_period_end if active_sub else False,
                 "current_period_end": active_sub.current_period_end.isoformat()
                 if (active_sub and active_sub.current_period_end)
                 else None,
+                "next_billing_at": (
+                    active_sub.next_billing_at.isoformat()
+                    if (active_sub and active_sub.next_billing_at)
+                    else (active_sub.current_period_end.isoformat() if (active_sub and active_sub.current_period_end) else None)
+                ),
             },
+            "daily_usage": daily_usage,
             "usage_allowance": (
                 {
                     "fresh_ai_questions_remaining": max(
@@ -429,6 +489,69 @@ def admin_test_studio_overview() -> dict[str, Any]:
             select(ExaminationPattern).order_by(ExaminationPattern.exam_year.desc(), ExaminationPattern.id.desc())
         ).all()
 
+        # Per-examination recorded revenue, subscriber count, daily tests generated & AI costs
+        today_ist, _ = get_ist_date_and_next_reset(now)
+        all_exams = session.scalars(select(StudioExamination).order_by(StudioExamination.id.asc())).all()
+        payment_failures_30d = session.scalar(
+            select(func.count(Payment.id)).where(Payment.status == "failed", Payment.created_at >= since_30d)
+        ) or 0
+        scheduled_switches = session.scalar(
+            select(func.count(Subscription.id)).where(
+                Subscription.status.in_(["active", "cancelled"]),
+                Subscription.pending_examination_id.is_not(None),
+            )
+        ) or 0
+
+        exam_metrics = []
+        total_tests_today = 0
+        for ex in all_exams:
+            ex_active_subs = session.scalar(
+                select(func.count(Subscription.id)).where(
+                    Subscription.examination_id == ex.id,
+                    Subscription.status == "active",
+                )
+            ) or 0
+            ex_tests_today = session.scalar(
+                select(func.coalesce(func.sum(DailyTestAllowance.completed_tests), 0)).where(
+                    DailyTestAllowance.examination_id == ex.id,
+                    DailyTestAllowance.ist_date == today_ist,
+                )
+            ) or 0
+            ex_total_papers = session.scalar(
+                select(func.count(TestPaper.id)).where(
+                    TestPaper.examination_id == ex.id,
+                    TestPaper.is_demo.is_(False),
+                )
+            ) or 0
+            ex_pending_switches = session.scalar(
+                select(func.count(Subscription.id)).where(
+                    Subscription.pending_examination_id == ex.id,
+                    Subscription.status.in_(["active", "cancelled"]),
+                )
+            ) or 0
+            ex_q_ids = select(Question.id).where(Question.examination_id == ex.id)
+            ex_q_count = session.scalar(select(func.count()).select_from(ex_q_ids.subquery())) or 0
+            total_tests_today += int(ex_tests_today)
+
+            exam_metrics.append(
+                {
+                    "examination_code": ex.code,
+                    "examination_name": ex.name,
+                    "short_name": ex.short_name,
+                    "is_active": ex.is_active,
+                    "daily_test_limit": ex.daily_test_limit,
+                    "active_subscribers": int(ex_active_subs),
+                    "monthly_revenue_inr": int(ex_active_subs) * PLAN_AMOUNT_INR,
+                    "tests_generated_today_ist": int(ex_tests_today),
+                    "total_papers_generated": int(ex_total_papers),
+                    "avg_tests_per_subscriber": (
+                        round(float(ex_total_papers) / float(ex_active_subs), 2) if ex_active_subs > 0 else None
+                    ),
+                    "pending_switches_to_exam": int(ex_pending_switches),
+                    "active_questions_count": int(ex_q_count),
+                }
+            )
+
         return {
             "business_metrics": {
                 "data_origin": "recorded_database_metrics",
@@ -438,6 +561,10 @@ def admin_test_studio_overview() -> dict[str, Any]:
                 "captured_revenue_30d_inr": int(captured_revenue_30d),
                 "new_subscriptions_30d": int(new_subs_30d),
                 "cancelled_subscriptions": int(cancelled_subs),
+                "payment_failures_30d": int(payment_failures_30d),
+                "scheduled_switches_count": int(scheduled_switches),
+                "total_tests_generated_today_ist": total_tests_today,
+                "today_ist_date": today_ist,
                 "retention_rate_pct": (
                     round(((total_paid_ever - cancelled_subs) / total_paid_ever) * 100.0, 1)
                     if total_paid_ever > 0
@@ -452,6 +579,7 @@ def admin_test_studio_overview() -> dict[str, Any]:
                 "reported_error_rate_pct": report_error_rate,
                 "estimated_contribution_margin_inr": round(float(captured_revenue_30d) - ai_cost_30d, 2),
             },
+            "exam_metrics": exam_metrics,
             "question_bank_stats": {
                 "total_active": int(total_q),
                 "validated": int(validated_q),
@@ -508,6 +636,36 @@ def admin_test_studio_overview() -> dict[str, Any]:
 @admin_router.patch("/fair-usage")
 def admin_update_fair_usage(payload: FairUsageConfigPayload) -> dict[str, int]:
     return update_fair_usage_config(payload.model_dump())
+
+
+@admin_router.patch("/examinations/{exam_code}")
+def admin_update_examination_subscription_settings(
+    exam_code: str,
+    payload: AdminExamSubscriptionConfigPayload,
+) -> dict[str, Any]:
+    with get_db_session() as session:
+        exam = session.scalar(select(StudioExamination).where(StudioExamination.code == exam_code.strip().lower()))
+        if exam is None:
+            raise HTTPException(status_code=404, detail=f"Examination '{exam_code}' not found.")
+        exam.is_active = payload.is_active
+        exam.daily_test_limit = payload.daily_test_limit
+        session.add(
+            AuditLog(
+                actor_role="admin",
+                action="update_exam_subscription_settings",
+                resource_type="examination",
+                resource_id=exam.code,
+                metadata_json=json.dumps(
+                    {"is_active": exam.is_active, "daily_test_limit": exam.daily_test_limit}
+                ),
+            )
+        )
+        session.commit()
+        return {
+            "examination_code": exam.code,
+            "is_active": exam.is_active,
+            "daily_test_limit": exam.daily_test_limit,
+        }
 
 
 @admin_router.patch("/questions/{question_id:int}/license")

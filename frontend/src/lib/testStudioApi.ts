@@ -6,14 +6,29 @@ import type {
   AssembledTestPaper,
   AttemptStateData,
   BookmarkItem,
+  DailyUsageStatus,
+  ExamSubscriptionCard,
   ExamSyllabusTree,
   MistakeNotebookItem,
   PDFJobResponse,
+  PendingExamRef,
   StudentDashboardData,
   StudioExamPattern,
   StudioExamSummary,
+  SubscribedExamRef,
   TestPaperSummary,
 } from "./testStudioTypes";
+
+export class TestStudioApiError extends ApiError {
+  errorCode?: string;
+  extra?: Record<string, unknown>;
+
+  constructor(status: number, detail: string, errorCode?: string, extra?: Record<string, unknown>) {
+    super(status, detail);
+    this.errorCode = errorCode;
+    this.extra = extra;
+  }
+}
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 
@@ -29,19 +44,23 @@ async function tsRequest<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
+    let errorCode: string | undefined;
+    let extra: Record<string, unknown> | undefined;
     try {
       const payload = (await response.json()) as { detail?: unknown };
       if (typeof payload.detail === "string") {
         detail = payload.detail;
       } else if (payload.detail && typeof payload.detail === "object") {
-        const obj = payload.detail as { message?: string };
+        const obj = payload.detail as Record<string, unknown> & { message?: string; error_code?: string };
         detail = obj.message || JSON.stringify(payload.detail);
+        errorCode = typeof obj.error_code === "string" ? obj.error_code : undefined;
+        extra = obj;
       }
     } catch {
       const txt = await response.text().catch(() => "");
       if (txt) detail = txt;
     }
-    throw new ApiError(response.status, detail);
+    throw new TestStudioApiError(response.status, detail, errorCode, extra);
   }
   return (await response.json()) as T;
 }
@@ -161,10 +180,17 @@ export interface StudentSessionData {
     amount_inr: number;
     currency: string;
     status: string;
+    is_legacy_all_exam?: boolean;
+    legacy_migration_notice?: string | null;
+    subscribed_examination?: SubscribedExamRef | null;
+    pending_examination?: PendingExamRef | null;
+    exam_switch_requested_at?: string | null;
     cancel_at_period_end?: boolean;
     current_period_start?: string | null;
     current_period_end?: string | null;
+    next_billing_at?: string | null;
   } | null;
+  daily_usage?: DailyUsageStatus | null;
   usage_allowance: {
     fresh_ai_questions_remaining: number;
     fresh_ai_questions_limit: number;
@@ -179,16 +205,22 @@ export interface StudentSessionData {
 }
 
 export function fetchPricingPlan(): Promise<{
+  headline?: string;
+  subheading?: string;
   plans: Array<{
     plan_code: string;
     plan_name: string;
     amount_inr: number;
     currency: string;
     billing_cycle: string;
+    daily_test_limit: number;
+    reset_timezone: string;
+    includes_one_selected_exam_only: boolean;
     cta_label: string;
     terms: string;
     features: string[];
   }>;
+  exam_cards: ExamSubscriptionCard[];
   free_demo_available: boolean;
   google_oauth_configured: boolean;
 }> {
@@ -236,10 +268,17 @@ export function deleteStudentAccount(): Promise<{ deleted: boolean; message: str
   return tsRequest("/api/test-studio/auth/account", { method: "DELETE" });
 }
 
-export function createProCheckout(billingMode: "order" | "subscription" = "order"): Promise<{
+export function createProCheckout(
+  examinationCode: string,
+  confirmSelectedExam = true,
+  billingMode: "order" | "subscription" = "order"
+): Promise<{
   subscription_id: number;
   plan_code: string;
   plan_name: string;
+  examination_code: string;
+  examination_name: string;
+  daily_test_limit: number;
   amount_inr: number;
   amount_paise: number;
   currency: string;
@@ -247,11 +286,19 @@ export function createProCheckout(billingMode: "order" | "subscription" = "order
   razorpay_order_id?: string | null;
   razorpay_subscription_id?: string | null;
   gateway_mode: string;
+  billing_cycle?: string;
   renewal_terms: string;
+  cancellation_policy?: string;
+  switching_policy?: string;
 }> {
   return tsRequest("/api/test-studio/billing/checkout", {
     method: "POST",
-    body: JSON.stringify({ plan_code: "examrank_ai_pro", billing_mode: billingMode }),
+    body: JSON.stringify({
+      examination_code: examinationCode,
+      confirm_selected_exam: confirmSelectedExam,
+      plan_code: "examrank_ai_pro",
+      billing_mode: billingMode,
+    }),
   });
 }
 
@@ -260,11 +307,40 @@ export function verifyProPayment(payload: {
   razorpay_signature: string;
   razorpay_order_id?: string | null;
   razorpay_subscription_id?: string | null;
-}): Promise<{ status: string; plan_name?: string; current_period_end?: string }> {
+  examination_code?: string | null;
+}): Promise<{
+  status: string;
+  plan_name?: string;
+  examination_code?: string | null;
+  examination_name?: string | null;
+  daily_test_limit?: number;
+  current_period_end?: string;
+}> {
   return tsRequest("/api/test-studio/billing/verify", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function scheduleExamSwitch(
+  targetExaminationCode: string,
+  confirmSwitch = true
+): Promise<{
+  status: string;
+  current_examination_code?: string | null;
+  pending_examination_code: string;
+  pending_examination_name: string;
+  effective_after?: string | null;
+  message: string;
+}> {
+  return tsRequest("/api/test-studio/billing/switch-exam", {
+    method: "POST",
+    body: JSON.stringify({ target_examination_code: targetExaminationCode, confirm_switch: confirmSwitch }),
+  });
+}
+
+export function cancelExamSwitch(): Promise<{ status: string; message: string }> {
+  return tsRequest("/api/test-studio/billing/switch-exam", { method: "DELETE" });
 }
 
 export function cancelProSubscription(): Promise<{
@@ -435,5 +511,20 @@ export function adminUpdateFairUsage(payload: {
 export function adminToggleUserActive(userId: number, active: boolean): Promise<{ user_id: number; is_active: boolean }> {
   return tsRequest(`/api/admin/test-studio/users/${userId}/toggle-active?active=${active}`, {
     method: "POST",
+  });
+}
+
+export function adminUpdateExamSettings(
+  examCode: string,
+  payload: { is_active?: boolean; daily_test_limit?: number }
+): Promise<{
+  examination_code: string;
+  name: string;
+  is_active: boolean;
+  daily_test_limit: number;
+}> {
+  return tsRequest(`/api/admin/test-studio/examinations/${encodeURIComponent(examCode)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
   });
 }

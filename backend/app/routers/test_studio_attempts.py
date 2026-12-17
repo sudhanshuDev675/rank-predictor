@@ -22,7 +22,7 @@ from backend.app.test_studio.mock_engine import (
 )
 from backend.app.test_studio.models import Bookmark
 from backend.app.test_studio.question_bank import serialize_question
-from backend.app.test_studio.subscriptions import EntitlementError
+from backend.app.test_studio.subscriptions import EntitlementError, UsageAllowanceExceededError
 
 router = APIRouter(prefix="/api/test-studio", tags=["test-studio-attempts-mistakes"])
 
@@ -63,7 +63,10 @@ def api_start_or_resume_attempt(
                 user_id=student["id"] if student else None,
             )
         except EntitlementError as exc:
-            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+            ) from exc
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -188,7 +191,15 @@ def api_generate_mistake_reattempt_paper(
                 limit=payload.limit,
             )
         except EntitlementError as exc:
-            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+            ) from exc
+        except UsageAllowanceExceededError as exc:
+            raise HTTPException(
+                status_code=429,
+                detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+            ) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

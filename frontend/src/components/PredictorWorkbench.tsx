@@ -579,6 +579,34 @@ export function PredictorWorkbench({
                   Equipercentile Shift Normalization
                 </span>
               </div>
+
+              {/* ExamRank AI Test Studio Announcement Strip */}
+              <div className="rounded-2xl border border-blue-200/80 bg-[#F5F7FB] p-3.5 dark:border-blue-900/50 dark:bg-[#0D1629]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span className="font-bold text-[#101B33] dark:text-white">
+                      Your Exam. Your AI Preparation. Just ₹49/month.
+                    </span>
+                    <p className="mt-0.5 text-[#5A677D] dark:text-slate-300">
+                      Choose your competitive examination and generate up to 10 personalized mock tests every day.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href="/test-generator/pricing"
+                      className="rounded-lg bg-[#3478F6] px-3 py-1.5 font-semibold text-white hover:bg-blue-600"
+                    >
+                      Choose Exam (₹49/mo)
+                    </Link>
+                    <Link
+                      href="/ai-test-paper-generator"
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-[#101B33] hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    >
+                      Try Free Demo
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Interactive Quick Launch SaaS Widget */}

@@ -22,14 +22,17 @@ import {
 
 import { MathText } from "@/components/test-studio/MathText";
 import {
+  cancelExamSwitch,
   cancelProSubscription,
   deleteStudentAccount,
   fetchBillingHistory,
   fetchBookmarks,
   fetchMistakeNotebook,
   fetchStudentDashboard,
+  fetchStudioExams,
   generateMistakeReattemptPaper,
   logoutStudent,
+  scheduleExamSwitch,
   updateMistakeEntry,
   updateStudentProfile,
 } from "@/lib/testStudioApi";
@@ -37,6 +40,7 @@ import type {
   BookmarkItem,
   MistakeNotebookItem,
   StudentDashboardData,
+  StudioExamSummary,
   TestPaperSummary,
 } from "@/lib/testStudioTypes";
 
@@ -70,16 +74,26 @@ export function StudentDashboardClient() {
   const [targetRankInput, setTargetRankInput] = useState("");
   const [prefExamInput, setPrefExamInput] = useState("jee_main");
   const [displayNameInput, setDisplayNameInput] = useState("");
+  const [availableExams, setAvailableExams] = useState<StudioExamSummary[]>([]);
+  const [switchTargetCode, setSwitchTargetCode] = useState("");
+  const [switchConfirmed, setSwitchConfirmed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function loadAll() {
     setLoading(true);
     try {
-      const dash = await fetchStudentDashboard();
+      const [dash, exList] = await Promise.all([
+        fetchStudentDashboard(),
+        fetchStudioExams().catch(() => []),
+      ]);
       setData(dash);
+      setAvailableExams(exList);
       setTargetRankInput(dash.profile?.target_rank ? String(dash.profile.target_rank) : "");
       setPrefExamInput(dash.profile?.preferred_exam_code || "jee_main");
       setDisplayNameInput(dash.profile?.display_name || "");
+      const activeSubCode = dash.subscription?.subscribed_examination?.code;
+      const firstOther = exList.find((e) => e.code !== activeSubCode)?.code || "neet_ug";
+      setSwitchTargetCode(dash.subscription?.pending_examination?.code || firstOther);
       const [mList, bList, bHist] = await Promise.all([
         fetchMistakeNotebook().catch(() => []),
         fetchBookmarks().catch(() => []),
@@ -97,6 +111,12 @@ export function StudentDashboardClient() {
   }
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const qTab = new URLSearchParams(window.location.search).get("tab");
+      if (qTab === "subscription" || qTab === "papers" || qTab === "analytics" || qTab === "mistakes" || qTab === "bookmarks") {
+        setTab(qTab);
+      }
+    }
     void loadAll();
   }, []);
 
@@ -148,6 +168,33 @@ export function StudentDashboardClient() {
     }
   }
 
+  async function handleScheduleExamSwitch(e: React.FormEvent) {
+    e.preventDefault();
+    if (!switchTargetCode) return;
+    if (!switchConfirmed) {
+      setNotice("Please confirm that the examination change takes effect on your next billing period.");
+      return;
+    }
+    try {
+      const res = await scheduleExamSwitch(switchTargetCode, true);
+      setNotice(res.message);
+      setSwitchConfirmed(false);
+      await loadAll();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not schedule examination switch.");
+    }
+  }
+
+  async function handleCancelScheduledSwitch() {
+    try {
+      const res = await cancelExamSwitch();
+      setNotice(res.message);
+      await loadAll();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not cancel scheduled change.");
+    }
+  }
+
   async function handleDeleteAccount() {
     if (!window.confirm("Permanently deactivate your account and anonymize all personal information?")) return;
     try {
@@ -192,21 +239,32 @@ export function StudentDashboardClient() {
   const ov = data.overview || {};
   const sub = data.subscription || {};
   const al = data.usage_allowance;
+  const du = data.daily_usage;
+  const subExam = sub.subscribed_examination;
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-[#101B33] dark:text-white">
-            Welcome, {data.profile?.display_name || "Student"}
+            {data.headline || `Welcome, ${data.profile?.display_name || "Student"}`}
           </h1>
           <p className="text-xs text-slate-500">
-            Target Exam: <strong className="uppercase">{data.profile?.preferred_exam_code || "JEE Main"}</strong> ·{" "}
+            Student: <strong>{data.profile?.display_name || "Student"}</strong> · Subscribed Exam:{" "}
+            <strong className="uppercase">
+              {sub.is_legacy_all_exam
+                ? "Legacy All-Exam Plan"
+                : subExam?.name || data.profile?.preferred_exam_code || "None selected"}
+            </strong>{" "}
+            ·{" "}
             {sub.active ? (
-              <span className="font-semibold text-[#16A36A]">ExamRank AI Pro Active (₹49/mo)</span>
+              <span className="font-semibold text-[#16A36A]">
+                ExamRank AI Pro Active (₹49/mo
+                {sub.current_period_end ? ` · Ends ${new Date(sub.current_period_end).toLocaleDateString()}` : ""})
+              </span>
             ) : (
               <Link href="/test-generator/pricing" className="font-semibold text-[#3478F6] underline">
-                Activate ExamRank AI Pro (₹49/mo)
+                Choose Your Exam &amp; Subscribe (₹49/mo)
               </Link>
             )}
           </p>
@@ -319,27 +377,38 @@ export function StudentDashboardClient() {
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111C33]">
-              <h2 className="text-sm font-bold text-[#101B33] dark:text-white">Monthly Fair Usage Allowance</h2>
-              {al ? (
+              <h2 className="text-sm font-bold text-[#101B33] dark:text-white">
+                {subExam ? `${subExam.short_name} Daily Mock Allowance` : "Daily Test Allowance (₹49/mo)"}
+              </h2>
+              {sub.active && du ? (
                 <div className="mt-3 space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span>Fresh AI Questions</span>
-                    <span className="font-bold">{al.fresh_ai_questions_remaining} / {al.fresh_ai_questions_limit}</span>
+                  <div className="rounded-xl bg-blue-50/70 p-3 dark:bg-blue-950/30">
+                    <div className="font-bold text-[#101B33] dark:text-white">
+                      {subExam ? subExam.short_name : "Subscribed Exam"}: {du.completed_tests}/{du.daily_limit} tests generated today
+                    </div>
+                    <div className="mt-1 text-slate-600 dark:text-slate-300">
+                      {du.remaining_tests} tests remaining today · {du.reset_label}
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Question Bank Practice</span>
-                    <span className="font-bold">{al.bank_practice_remaining}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Regenerations</span>
-                    <span className="font-bold">{al.regenerations_remaining}</span>
-                  </div>
-                  <div className="pt-1 text-[11px] text-slate-500">
-                    Period ends: {new Date(al.period_end).toLocaleDateString()}
+                  {al && (
+                    <div className="flex justify-between text-[11px] text-slate-500">
+                      <span>Monthly AI Regeneration Pool</span>
+                      <span className="font-semibold">{al.regenerations_remaining}</span>
+                    </div>
+                  )}
+                  <div className="text-[11px] text-slate-500">
+                    Next billing date:{" "}
+                    {sub.next_billing_at
+                      ? new Date(sub.next_billing_at).toLocaleDateString()
+                      : sub.current_period_end
+                      ? new Date(sub.current_period_end).toLocaleDateString()
+                      : "N/A"}
                   </div>
                 </div>
               ) : (
-                <p className="mt-3 text-xs text-slate-500">Activate ExamRank AI Pro (₹49/mo) to unlock monthly usage allowances.</p>
+                <p className="mt-3 text-xs text-slate-500">
+                  Choose one competitive examination at ₹49/month to generate up to 10 personalized mock tests daily.
+                </p>
               )}
             </div>
           </div>
@@ -531,12 +600,84 @@ export function StudentDashboardClient() {
 
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111C33]">
             <h2 className="flex items-center gap-2 text-base font-bold text-[#101B33] dark:text-white">
-              <CreditCard className="h-4 w-4 text-[#16A36A]" /> ExamRank AI Pro (₹49/month) &amp; Privacy
+              <CreditCard className="h-4 w-4 text-[#16A36A]" /> ExamRank AI Pro (₹49/month) &amp; Exam Switching
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              Status: <strong className="uppercase">{sub.status || "none"}</strong>
+              Active Exam:{" "}
+              <strong>
+                {sub.is_legacy_all_exam
+                  ? "Legacy All-Exam Subscription (Preserved until period end)"
+                  : subExam?.name || "No active subscription"}
+              </strong>{" "}
+              · Status: <strong className="uppercase">{sub.status || "none"}</strong>
               {sub.current_period_end ? ` · Period ends ${new Date(sub.current_period_end).toLocaleDateString()}` : ""}
             </p>
+            {sub.legacy_migration_notice && (
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-200">
+                {sub.legacy_migration_notice}
+              </div>
+            )}
+
+            {sub.active && (
+              <form onSubmit={handleScheduleExamSwitch} className="space-y-2.5 rounded-xl border border-slate-200 bg-[#F5F7FB] p-3.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="font-bold text-[#101B33] dark:text-white">
+                  Schedule Examination Change (Next Billing Period)
+                </div>
+                {sub.pending_examination ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-2.5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                    <span>
+                      Scheduled switch to <strong>{sub.pending_examination.name}</strong> after{" "}
+                      {sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString() : "current period ends"}.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCancelScheduledSwitch}
+                      className="rounded-lg border border-amber-400 bg-white px-2.5 py-1 font-semibold text-amber-900"
+                    >
+                      Cancel Scheduled Change
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-slate-600 dark:text-slate-300">
+                    Your current examination remains active until{" "}
+                    {sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString() : "the paid period ends"}. Selecting a new examination applies cleanly on your next billing cycle with zero duplicate charge.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    value={switchTargetCode}
+                    onChange={(e) => setSwitchTargetCode(e.target.value)}
+                    className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    {availableExams
+                      .filter((ex) => ex.code !== subExam?.code)
+                      .map((ex) => (
+                        <option key={ex.code} value={ex.code}>
+                          {ex.name}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#101B33] px-3 py-1.5 font-semibold text-white dark:bg-[#3478F6]"
+                  >
+                    Schedule Switch
+                  </button>
+                </div>
+                <label className="flex items-start gap-2 pt-1 text-[11px] text-slate-600 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={switchConfirmed}
+                    onChange={(e) => setSwitchConfirmed(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I understand my current examination stays active until period end and the new exam activates upon next verified renewal.
+                  </span>
+                </label>
+              </form>
+            )}
+
             <div className="flex flex-wrap gap-2">
               {sub.active && !sub.cancel_at_period_end && (
                 <button
@@ -552,7 +693,7 @@ export function StudentDashboardClient() {
                   href="/test-generator/pricing"
                   className="rounded-xl bg-[#3478F6] px-4 py-2 text-xs font-semibold text-white"
                 >
-                  Subscribe / Renew (₹49/mo)
+                  Choose Exam &amp; Subscribe (₹49/mo)
                 </Link>
               )}
               <button

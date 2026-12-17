@@ -33,6 +33,7 @@ export interface StudioExamSummary {
   conducting_body: string;
   description: string;
   is_active: boolean;
+  daily_test_limit?: number;
   official_pattern_ready: boolean;
   latest_verified_pattern: StudioExamPattern | null;
   latest_unverified_pattern: StudioExamPattern | null;
@@ -112,6 +113,47 @@ export interface PaperQuestion {
   validation_status: string;
 }
 
+export interface SubscribedExamRef {
+  id: number;
+  code: string;
+  name: string;
+  short_name: string;
+  daily_test_limit?: number;
+}
+
+export interface PendingExamRef {
+  id: number;
+  code: string;
+  name: string;
+  short_name: string;
+}
+
+export interface DailyUsageStatus {
+  ist_date: string;
+  daily_limit: number;
+  completed_tests: number;
+  reserved_tests: number;
+  remaining_tests: number;
+  resets_at_ist: string;
+  reset_label: string;
+  legacy_all_exam_mode?: boolean;
+}
+
+export interface ExamSubscriptionCard {
+  examination_code: string;
+  name: string;
+  short_name: string;
+  conducting_body: string;
+  description: string;
+  subjects: Array<{ code: string; name: string }>;
+  test_types: string[];
+  amount_inr: number;
+  currency: string;
+  billing_cycle: string;
+  daily_test_limit: number;
+  cta_label: string;
+}
+
 export interface AssembledTestPaper {
   id: number;
   public_uid: string;
@@ -142,6 +184,7 @@ export interface AssembledTestPaper {
     }>;
   } | null;
   created_at?: string | null;
+  daily_usage?: DailyUsageStatus | null;
   questions: PaperQuestion[];
 }
 
@@ -188,6 +231,7 @@ export interface AssembleTestPayload {
   allow_ai_fallback?: boolean;
   allow_partial?: boolean;
   shuffle_seed?: number;
+  idempotency_key?: string;
 }
 
 export interface PDFJobResponse {
@@ -294,6 +338,7 @@ export interface BookmarkItem {
 }
 
 export interface StudentDashboardData {
+  headline?: string;
   profile: {
     display_name?: string | null;
     preferred_exam_code?: string | null;
@@ -341,9 +386,16 @@ export interface StudentDashboardData {
     plan_name: string;
     amount_inr: number;
     status: string;
+    is_legacy_all_exam?: boolean;
+    legacy_migration_notice?: string | null;
+    subscribed_examination?: SubscribedExamRef | null;
+    pending_examination?: PendingExamRef | null;
+    exam_switch_requested_at?: string | null;
     cancel_at_period_end?: boolean;
     current_period_end?: string | null;
+    next_billing_at?: string | null;
   };
+  daily_usage?: DailyUsageStatus | null;
   usage_allowance?: {
     fresh_ai_questions_remaining: number;
     fresh_ai_questions_limit: number;
@@ -365,7 +417,26 @@ export interface AdminTestStudioOverviewData {
     ai_cost_per_subscriber_inr?: number | null;
     question_bank_reuse_rate_pct?: number | null;
     estimated_contribution_margin_inr?: number;
+    today_ist_date?: string;
+    total_tests_generated_today_ist?: number;
+    payment_failures_30d?: number;
+    scheduled_switches_count?: number;
+    subscriptions_cancelled?: number;
   };
+  exam_metrics?: Array<{
+    examination_code: string;
+    examination_name: string;
+    short_name: string;
+    is_active: boolean;
+    daily_test_limit: number;
+    active_subscribers: number;
+    monthly_revenue_inr: number;
+    tests_generated_today_ist: number;
+    total_papers_generated: number;
+    avg_tests_per_subscriber?: number | null;
+    pending_switches_to_exam: number;
+    active_questions_count: number;
+  }>;
   fair_usage_config?: {
     fresh_ai_questions_limit: number;
     regenerations_limit: number;

@@ -91,6 +91,7 @@ class TestAssembleRequest(BaseModel):
     allow_ai_fallback: bool = False
     allow_partial: bool = False
     shuffle_seed: int | None = None
+    idempotency_key: str | None = Field(None, max_length=120)
 
     @model_validator(mode="after")
     def validate_difficulty(self) -> "TestAssembleRequest":

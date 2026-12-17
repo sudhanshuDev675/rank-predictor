@@ -16,6 +16,7 @@ import {
   adminResolveReport,
   adminReviewQuestion,
   adminToggleUserActive,
+  adminUpdateExamSettings,
   adminUpdateFairUsage,
   adminVerifyPattern,
   fetchAdminPatterns,
@@ -41,6 +42,7 @@ export function AdminTestStudioPanel({ isAdmin }: { isAdmin: boolean }) {
     bank_practice_limit: 2500,
     max_concurrent_jobs_per_user: 2,
   });
+  const [examLimitDrafts, setExamLimitDrafts] = useState<Record<string, number>>({});
   const [msg, setMsg] = useState<string | null>(null);
 
   async function loadAdminStudio() {
@@ -54,6 +56,13 @@ export function AdminTestStudioPanel({ isAdmin }: { isAdmin: boolean }) {
       setOverview(ov);
       if (ov.fair_usage_config) {
         setFairDraft(ov.fair_usage_config);
+      }
+      if (ov.exam_metrics) {
+        const nextLimits: Record<string, number> = {};
+        for (const em of ov.exam_metrics) {
+          nextLimits[em.examination_code] = em.daily_test_limit;
+        }
+        setExamLimitDrafts(nextLimits);
       }
       setPatterns(pats);
       setQueue(q);
@@ -105,12 +114,103 @@ export function AdminTestStudioPanel({ isAdmin }: { isAdmin: boolean }) {
             { k: "AI Cost / Subscriber", v: bm.ai_cost_per_subscriber_inr != null ? `₹${bm.ai_cost_per_subscriber_inr}` : "N/A" },
             { k: "Bank Reuse Rate", v: bm.question_bank_reuse_rate_pct != null ? `${bm.question_bank_reuse_rate_pct}%` : "N/A" },
             { k: "Est. Contribution Margin (30d)", v: `₹${bm.estimated_contribution_margin_inr ?? 0}` },
+            { k: `Tests Generated Today (${bm.today_ist_date || "IST"})`, v: bm.total_tests_generated_today_ist ?? 0 },
+            { k: "Scheduled Switches / Cancellations", v: `${bm.scheduled_switches_count ?? 0} / ${bm.subscriptions_cancelled ?? 0}` },
+            { k: "Payment Failures (30d)", v: bm.payment_failures_30d ?? 0 },
           ].map((stat) => (
             <div key={stat.k} className="rounded-xl bg-[#F5F7FB] p-3">
               <div className="text-slate-500">{stat.k}</div>
               <div className="mt-1 text-lg font-extrabold text-[#101B33]">{stat.v}</div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Per-Examination Subscribers, Revenue, Daily Usage & Availability */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-[#101B33]">
+            Per-Examination Subscriptions, Revenue &amp; Daily Limit Controls (₹49/mo)
+          </h2>
+          <span className="text-xs text-slate-500">IST Reset: {bm.today_ist_date || "Asia/Kolkata"}</span>
+        </div>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-500">
+                <th className="py-2 pr-3 font-semibold">Examination</th>
+                <th className="py-2 pr-3 font-semibold">Active Subs</th>
+                <th className="py-2 pr-3 font-semibold">Monthly Rev</th>
+                <th className="py-2 pr-3 font-semibold">Today (IST)</th>
+                <th className="py-2 pr-3 font-semibold">Total Papers</th>
+                <th className="py-2 pr-3 font-semibold">Pending Switches</th>
+                <th className="py-2 pr-3 font-semibold">Daily Limit</th>
+                <th className="py-2 font-semibold">Availability</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {(overview?.exam_metrics || []).map((em) => (
+                <tr key={em.examination_code}>
+                  <td className="py-2.5 pr-3 font-semibold text-[#101B33]">
+                    {em.examination_name}{" "}
+                    <span className="text-[10px] font-normal text-slate-400">({em.examination_code})</span>
+                  </td>
+                  <td className="py-2.5 pr-3 font-bold">{em.active_subscribers}</td>
+                  <td className="py-2.5 pr-3">₹{em.monthly_revenue_inr}</td>
+                  <td className="py-2.5 pr-3">{em.tests_generated_today_ist}</td>
+                  <td className="py-2.5 pr-3">{em.total_papers_generated}</td>
+                  <td className="py-2.5 pr-3">{em.pending_switches_to_exam}</td>
+                  <td className="py-2.5 pr-3">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={examLimitDrafts[em.examination_code] ?? em.daily_test_limit}
+                        onChange={(e) =>
+                          setExamLimitDrafts((prev) => ({
+                            ...prev,
+                            [em.examination_code]: Number(e.target.value) || 1,
+                          }))
+                        }
+                        className="w-14 rounded border border-slate-300 px-1.5 py-1 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void adminUpdateExamSettings(em.examination_code, {
+                            daily_test_limit: examLimitDrafts[em.examination_code] ?? em.daily_test_limit,
+                          }).then(() => {
+                            setMsg(`Updated daily test limit for ${em.short_name}.`);
+                            void loadAdminStudio();
+                          })
+                        }
+                        className="rounded bg-[#101B33] px-2 py-1 text-[11px] font-semibold text-white"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  </td>
+                  <td className="py-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void adminUpdateExamSettings(em.examination_code, { is_active: !em.is_active }).then(() => {
+                          setMsg(`${em.short_name} ${!em.is_active ? "enabled" : "paused"}.`);
+                          void loadAdminStudio();
+                        })
+                      }
+                      className={`rounded px-2.5 py-1 text-[11px] font-semibold ${
+                        em.is_active ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {em.is_active ? "Active (Pause)" : "Paused (Enable)"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

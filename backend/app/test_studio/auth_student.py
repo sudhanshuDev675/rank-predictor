@@ -294,12 +294,13 @@ def delete_student_account(session: Session, user_id: int) -> None:
         profile.target_rank = None
         profile.target_college_id = None
 
-    # Cancel any open subscriptions locally so no future access remains
+    # Expire any open subscriptions locally so no future access or active constraint remains
     subs = session.scalars(select(Subscription).where(Subscription.user_id == user.id)).all()
     for sub in subs:
-        if sub.status in {"active", "created"}:
-            sub.status = "cancelled"
+        if sub.status in {"active", "created", "past_due", "cancelled"}:
+            sub.status = "expired"
             sub.cancelled_at = now
+            sub.current_period_end = now
 
     session.add(
         AuditLog(

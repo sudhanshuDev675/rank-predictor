@@ -14,6 +14,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -71,6 +72,7 @@ class StudioExamination(Base):
     conducting_body: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    daily_test_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
@@ -406,9 +408,28 @@ class Bookmark(Base):
 
 class Subscription(Base):
     __tablename__ = "ts_subscriptions"
+    __table_args__ = (
+        Index(
+            "uq_ts_single_active_sub_per_user",
+            "user_id",
+            unique=True,
+            sqlite_where=text("status IN ('active', 'past_due', 'cancelled')"),
+            postgresql_where=text("status IN ('active', 'past_due', 'cancelled')"),
+        ),
+        Index("idx_sub_exam_status", "examination_id", "status"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("ts_users.id", ondelete="CASCADE"), nullable=False, index=True)
+    examination_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ts_examinations.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    pending_examination_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ts_examinations.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     plan_code: Mapped[str] = mapped_column(String(48), nullable=False, default="examrank_ai_pro")
     plan_name: Mapped[str] = mapped_column(String(80), nullable=False, default="ExamRank AI Pro")
     amount_inr: Mapped[int] = mapped_column(Integer, nullable=False, default=49)
@@ -416,11 +437,33 @@ class Subscription(Base):
     billing_cycle: Mapped[str] = mapped_column(String(24), nullable=False, default="monthly")
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="created", index=True)
     razorpay_subscription_id: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     razorpay_plan_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     current_period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     current_period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_billing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_legacy_all_exam: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    exam_switch_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class DailyTestAllowance(Base):
+    __tablename__ = "ts_daily_test_allowances"
+    __table_args__ = (
+        UniqueConstraint("user_id", "examination_id", "ist_date", name="uq_daily_test_user_exam_ist_date"),
+        Index("idx_daily_test_lookup", "ist_date", "examination_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("ts_users.id", ondelete="CASCADE"), nullable=False, index=True)
+    examination_id: Mapped[int] = mapped_column(ForeignKey("ts_examinations.id", ondelete="CASCADE"), nullable=False, index=True)
+    ist_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)  # YYYY-MM-DD in Asia/Kolkata
+    daily_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    completed_tests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    reserved_tests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 

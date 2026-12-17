@@ -4,13 +4,21 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
 from backend.app.test_studio.assembler import replace_question_in_paper, serialize_test_paper
+from backend.app.test_studio.auth_student import get_optional_student
 from backend.app.test_studio.database import get_db_session
+from backend.app.test_studio.subscriptions import (
+    EntitlementError,
+    UsageAllowanceExceededError,
+    enforce_student_entitlement,
+    release_usage_allowance,
+    reserve_usage_allowance,
+)
 from backend.app.test_studio.models import (
     AuditLog,
     Question,
@@ -100,9 +108,40 @@ def rename_test_paper(public_uid: str, payload: RenameTestPayload) -> dict[str, 
 
 
 @router.post("/tests/{paper_uid}/questions/{test_question_id:int}/regenerate")
-def regenerate_test_question(paper_uid: str, test_question_id: int) -> dict[str, Any]:
-    """Replace or regenerate one question slot cleanly while never leaking answer keys."""
+def regenerate_test_question(
+    paper_uid: str,
+    test_question_id: int,
+    student: dict[str, Any] | None = Depends(get_optional_student),
+) -> dict[str, Any]:
+    """Swap/regenerate a single question slot using regeneration fair-usage allowance (does NOT consume daily 10-test limit)."""
+    user_id = student["id"] if student else None
     with get_db_session() as session:
+        paper = session.scalar(select(TestPaper).where(TestPaper.public_uid == paper_uid))
+        if paper is None:
+            raise HTTPException(status_code=404, detail=f"Test paper '{paper_uid}' not found.")
+        exam = session.get(StudioExamination, paper.examination_id)
+        reserved_regen = False
+        if not paper.is_demo:
+            try:
+                enforce_student_entitlement(
+                    session,
+                    user_id=user_id,
+                    examination_code=exam.code if exam else None,
+                    is_demo=False,
+                )
+                if user_id is not None:
+                    reserve_usage_allowance(session, user_id, "regenerations", 1)
+                    reserved_regen = True
+            except EntitlementError as exc:
+                raise HTTPException(
+                    status_code=exc.status_code,
+                    detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+                ) from exc
+            except UsageAllowanceExceededError as exc:
+                raise HTTPException(
+                    status_code=429,
+                    detail={"error_code": exc.error_code, "message": str(exc), **exc.extra},
+                ) from exc
         try:
             return replace_question_in_paper(
                 session,
@@ -111,6 +150,8 @@ def regenerate_test_question(paper_uid: str, test_question_id: int) -> dict[str,
                 actor="student_regenerate",
             )
         except ValueError as exc:
+            if reserved_regen and user_id is not None:
+                release_usage_allowance(session, user_id, "regenerations", 1)
             status_code = 404 if "not found" in str(exc).lower() else 422
             raise HTTPException(status_code=status_code, detail=str(exc)) from exc
 

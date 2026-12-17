@@ -69,6 +69,7 @@ def phase6_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def _create_pro_student(session, email: str) -> tuple[int, dict[str, str]]:
+    exam = session.scalar(select(StudioExamination).where(StudioExamination.code == "jee_main"))
     user = User(email=email, auth_provider="email", role="student", is_active=True)
     session.add(user)
     session.flush()
@@ -76,8 +77,9 @@ def _create_pro_student(session, email: str) -> tuple[int, dict[str, str]]:
     session.add(
         Subscription(
             user_id=user.id,
+            examination_id=exam.id if exam else None,
             plan_code="examrank_ai_pro",
-            plan_name="ExamRank AI Pro",
+            plan_name="JEE Main AI Pro",
             amount_inr=49,
             currency="INR",
             billing_cycle="monthly",
