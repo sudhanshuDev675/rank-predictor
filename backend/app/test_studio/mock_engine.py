@@ -33,6 +33,7 @@ from backend.app.test_studio.question_bank import serialize_question
 from backend.app.test_studio.subscriptions import (
     enforce_student_entitlement,
     finalize_daily_test_slot,
+    record_analytics_event,
     release_daily_test_slot,
     reserve_daily_test_slot,
 )
@@ -582,6 +583,8 @@ def submit_attempt(
         predicted_rank_estimate_json=json.dumps(predicted_rank_estimate) if predicted_rank_estimate else None,
     )
     session.add(analytics)
+    if paper.is_demo:
+        record_analytics_event(session, "demo_completed", examination_code=exam.code)
     session.commit()
     return _build_submitted_review(session, attempt)
 

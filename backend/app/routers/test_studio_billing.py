@@ -14,6 +14,7 @@ from backend.app.test_studio.auth_student import (
     StudentLoginPayload,
     StudentSignupPayload,
     authenticate_student_email,
+    check_rate_limit,
     clear_student_session_cookie,
     create_password_reset_token,
     create_student_jwt,
@@ -51,7 +52,9 @@ from backend.app.test_studio.subscriptions import (
     ensure_usage_allowance_for_period,
     get_active_subscription,
     get_daily_usage_status,
+    get_ist_date_and_next_reset,
     process_razorpay_webhook,
+    record_analytics_event,
     schedule_examination_switch,
 )
 
@@ -325,6 +328,8 @@ def student_signup(
     request: Request,
     response: Response,
 ) -> dict[str, Any]:
+    client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "local")).split(",")[0].strip()
+    check_rate_limit(f"signup:{client_ip}", max_requests=25, window_seconds=300)
     with get_db_session() as session:
         try:
             user = register_student_email(session, payload)
@@ -342,6 +347,8 @@ def student_login(
     request: Request,
     response: Response,
 ) -> dict[str, Any]:
+    client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "local")).split(",")[0].strip()
+    check_rate_limit(f"login:{client_ip}", max_requests=40, window_seconds=300)
     with get_db_session() as session:
         try:
             user = authenticate_student_email(session, payload)
@@ -375,7 +382,9 @@ def student_google_auth(
 
 
 @router.post("/auth/password-reset/request")
-def request_password_reset(payload: PasswordResetRequestPayload) -> dict[str, Any]:
+def request_password_reset(payload: PasswordResetRequestPayload, request: Request) -> dict[str, Any]:
+    client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "local")).split(",")[0].strip()
+    check_rate_limit(f"pwdreset:{client_ip}", max_requests=15, window_seconds=300)
     clean_email = payload.email.strip().lower()
     with get_db_session() as session:
         user = session.scalar(select(User).where(User.email == clean_email, User.is_active.is_(True)))
@@ -558,6 +567,32 @@ def get_student_billing_history(student: dict[str, Any] = Depends(require_studen
                 for p in pays
             ],
         }
+
+
+class PrivacyAnalyticsPayload(BaseModel):
+    event_name: Literal[
+        "demo_started",
+        "demo_completed",
+        "checkout_initiated",
+        "payment_verified",
+        "subscription_renewed",
+        "subscription_cancelled",
+        "daily_challenge_submitted",
+    ]
+    examination_code: str | None = Field(None, max_length=48)
+
+
+@router.post("/analytics/event")
+def record_privacy_analytics(payload: PrivacyAnalyticsPayload) -> dict[str, Any]:
+    """Record strictly PII-free conversion/engagement counters without cookies or IP storage."""
+    with get_db_session() as session:
+        record_analytics_event(
+            session,
+            payload.event_name,
+            examination_code=payload.examination_code.strip().lower() if payload.examination_code else None,
+        )
+        session.commit()
+    return {"recorded": True}
 
 
 @router.post("/webhooks/razorpay")

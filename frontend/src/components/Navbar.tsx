@@ -79,13 +79,20 @@ export function Navbar() {
               <Link
                 key={item.label}
                 href={item.href}
-                className={`whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors lg:px-3.5 lg:text-sm ${
                   active
                     ? "bg-[#EEF2F9] text-[#101B33] dark:bg-[#16233F] dark:text-white"
+                    : item.href === "/ai-test-paper-generator"
+                    ? "border border-[#3478F6]/25 bg-[#3478F6]/8 text-[#101B33] hover:bg-[#3478F6] hover:text-white dark:bg-[#3478F6]/15 dark:text-white"
                     : "text-[#5A677D] hover:bg-slate-100/80 hover:text-[#101B33] dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.href === "/ai-test-paper-generator" ? (
+                  <span className="hidden rounded-full bg-[#3478F6] px-1.5 py-0.5 text-[10px] font-bold text-white xl:inline-block">
+                    ₹49/mo
+                  </span>
+                ) : null}
               </Link>
             );
           })}
@@ -147,6 +154,14 @@ export function Navbar() {
       {mobileMenuOpen ? (
         <div className="border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#0B1221] md:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            <Link
+              href="/ai-test-paper-generator"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mb-1 flex items-center justify-between rounded-xl bg-[#3478F6] px-3.5 py-2.5 text-sm font-bold text-white shadow-xs"
+            >
+              <span>AI Test Generator · 10 Tests/Day</span>
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">₹49/mo</span>
+            </Link>
             {NAV_LINKS.map((item) => (
               <Link
                 key={item.label}
@@ -157,6 +172,20 @@ export function Navbar() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              href="/daily-practice"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#202B3C] transition hover:bg-[#F5F7FB] dark:text-slate-200 dark:hover:bg-[#16233F]"
+            >
+              Daily Practice Challenge
+            </Link>
+            <Link
+              href="/chapters"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#202B3C] transition hover:bg-[#F5F7FB] dark:text-slate-200 dark:hover:bg-[#16233F]"
+            >
+              Chapter Practice Guides
+            </Link>
             <Link
               href="/contact"
               onClick={() => setMobileMenuOpen(false)}

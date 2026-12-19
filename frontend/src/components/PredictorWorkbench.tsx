@@ -27,6 +27,7 @@ import { ExamIcon } from "@/components/ExamIcon";
 import { FloatingHelpAssistant } from "@/components/FloatingHelpAssistant";
 import { PredictionResultCard } from "@/components/PredictionResultCard";
 import { ResponseSheetImporter } from "@/components/ResponseSheetImporter";
+import { ReviewedSampleShowcase } from "@/components/test-studio/ReviewedSampleShowcase";
 import { TooltipInfo } from "@/components/TooltipInfo";
 import {
   ADMIN_AUTH_EVENT,
@@ -47,6 +48,7 @@ import {
   savePredictionToHistory,
   type PredictionHistoryItem,
 } from "@/lib/historyStorage";
+import { formatExamDisplayName } from "@/lib/testStudioApi";
 import { getExamPath } from "@/lib/examCatalog";
 import { getShiftDifficultyTone } from "@/lib/themeUtils";
 import type {
@@ -670,6 +672,9 @@ export function PredictorWorkbench({
           </div>
         </section>
 
+        {/* FLAGSHIP PRODUCT SHOWCASE: AI TEST GENERATOR + REVIEWED SAMPLES */}
+        <ReviewedSampleShowcase />
+
         {/* POPULAR EXAMS CATALOG */}
         <section
           id="exams"
@@ -951,7 +956,7 @@ export function PredictorWorkbench({
             <div className="flex min-h-[340px] items-center justify-center rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111C33]">
               <div className="flex items-center gap-3 text-sm font-semibold text-[#5A677D] dark:text-slate-300">
                 <Loader2 className="h-5 w-5 animate-spin text-[#3478F6]" />
-                Loading {selectedExamId.toUpperCase()} configuration &amp; ML quantile curves...
+                Loading {formatExamDisplayName(selectedExamId)} configuration &amp; quantile curves...
               </div>
             </div>
           ) : blueprint ? (
@@ -1097,15 +1102,15 @@ export function PredictorWorkbench({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <span className="text-sm font-bold text-[#101B33] dark:text-white">
-                            Exam Shift / Paper Difficulty
+                            Hypothetical Paper Difficulty Scenario
                           </span>
                           <TooltipInfo
-                            term="Shift Difficulty Normalization"
-                            explanation="Accounts for tough vs scoring multi-session papers via equipercentile calibration against the baseline shift."
+                            term="Hypothetical Difficulty Calibration"
+                            explanation="Simulates how tough vs high-scoring question papers scale scores via equipercentile normalization. These synthetic difficulty bands are distinct from official exam board shift releases."
                           />
                         </div>
                         <span className="text-[11px] font-medium text-[#5A677D] dark:text-slate-400">
-                          {blueprint.shifts.length} shifts
+                          {blueprint.shifts.length} scenarios (not official shift dates)
                         </span>
                       </div>
 

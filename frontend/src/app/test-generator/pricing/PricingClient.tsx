@@ -19,6 +19,7 @@ import {
   createProCheckout,
   fetchCurrentStudent,
   fetchPricingPlan,
+  formatExamDisplayName,
   loginStudent,
   scheduleExamSwitch,
   signupStudent,
@@ -173,7 +174,7 @@ export default function PricingClientPage() {
       } else {
         setNotice({
           type: "ok",
-          text: `Checkout order ${order.razorpay_order_id} created for ${order.examination_name} (Gateway mode: ${order.gateway_mode}). Configure live Razorpay keys for interactive payment modal checkout.`,
+          text: `Checkout reservation initialized for ${order.examination_name} (Ref: ${order.razorpay_order_id}). Sandbox payment mode is active while merchant payment settlement keys are pending activation.`,
         });
       }
     } catch (err) {
@@ -430,7 +431,7 @@ export default function PricingClientPage() {
             <div className="flex justify-between">
               <span className="text-slate-500">Selected Exam:</span>
               <strong className="text-[#101B33] dark:text-white">
-                {selectedCard?.name || selectedExamCode.toUpperCase()}
+                {selectedCard?.name || formatExamDisplayName(selectedExamCode)}
               </strong>
             </div>
             <div className="flex justify-between">
@@ -495,8 +496,12 @@ export default function PricingClientPage() {
                   />
                   <span>
                     I confirm my ₹49/month subscription unlocks{" "}
-                    <strong>{selectedCard?.name || selectedExamCode.toUpperCase()}</strong> only (up to{" "}
-                    {selectedCard?.daily_test_limit ?? 10} newly generated mock tests/day, resetting at midnight IST).
+                    <strong>{selectedCard?.name || formatExamDisplayName(selectedExamCode)}</strong> only (up to{" "}
+                    {selectedCard?.daily_test_limit ?? 10} newly generated mock tests/day, resetting at midnight IST), and I accept the{" "}
+                    <Link href="/subscription-terms" className="font-semibold text-[#3478F6] underline">
+                      Subscription Terms &amp; Refund Policy
+                    </Link>
+                    .
                   </span>
                 </label>
                 <button
@@ -507,14 +512,14 @@ export default function PricingClientPage() {
                 >
                   <CreditCard className="h-4 w-4" />
                   {busy
-                    ? "Creating Razorpay Order..."
-                    : `Pay ₹49/month for ${selectedCard?.short_name || selectedExamCode.toUpperCase()}`}
+                    ? "Initializing Secure Checkout..."
+                    : `Pay ₹49/month for ${selectedCard?.short_name || formatExamDisplayName(selectedExamCode)}`}
                 </button>
               </>
             ) : (
               <div className="rounded-xl bg-slate-50 p-3 text-center text-xs font-medium text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                 Sign in or create a free student account on the right to pay ₹49/month for{" "}
-                <strong>{selectedCard?.short_name || selectedExamCode.toUpperCase()}</strong>.
+                <strong>{selectedCard?.short_name || formatExamDisplayName(selectedExamCode)}</strong>.
               </div>
             )}
 

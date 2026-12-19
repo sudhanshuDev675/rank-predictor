@@ -18,6 +18,7 @@ from backend.app.test_studio.database import get_db_session
 from backend.app.test_studio.mock_engine import predict_indicative_rank_from_attempt
 from backend.app.test_studio.models import (
     AIUsageLog,
+    AnalyticsEvent,
     AuditLog,
     Bookmark,
     Chapter,
@@ -284,6 +285,43 @@ def get_student_dashboard(
                     }
 
         headline = f"Welcome to {sub_exam.short_name} AI Pro" if sub_exam else "Welcome to ExamRank Test Studio"
+
+        # Compute authentic IST study streak from recorded submitted attempts (never fabricated)
+        attempt_ist_dates = sorted(
+            {
+                get_ist_date_and_next_reset(
+                    a.submitted_at if a.submitted_at and a.submitted_at.tzinfo else (a.submitted_at.replace(tzinfo=timezone.utc) if a.submitted_at else now)
+                )[0]
+                for a in attempts
+                if a.submitted_at is not None
+            },
+            reverse=True,
+        )
+        today_ist_str, _ = get_ist_date_and_next_reset(now)
+        yesterday_ist_str, _ = get_ist_date_and_next_reset(now - timedelta(days=1))
+        practiced_today_ist = today_ist_str in attempt_ist_dates
+        current_streak_days = 0
+        longest_streak_days = 0
+        if attempt_ist_dates:
+            date_objs = [datetime.strptime(d, "%Y-%m-%d").date() for d in attempt_ist_dates]
+            run = 1
+            best = 1
+            for idx_d in range(1, len(date_objs)):
+                if (date_objs[idx_d - 1] - date_objs[idx_d]).days == 1:
+                    run += 1
+                    best = max(best, run)
+                else:
+                    run = 1
+            longest_streak_days = best
+            if attempt_ist_dates[0] in {today_ist_str, yesterday_ist_str}:
+                cur = 1
+                for idx_d in range(1, len(date_objs)):
+                    if (date_objs[idx_d - 1] - date_objs[idx_d]).days == 1:
+                        cur += 1
+                    else:
+                        break
+                current_streak_days = cur
+
         return {
             "headline": headline,
             "profile": {
@@ -303,6 +341,10 @@ def get_student_dashboard(
                 "mistakes_due_count": int(due_mistakes),
                 "total_mistakes_count": int(total_mistakes),
                 "bookmarks_count": int(bookmarks_cnt),
+                "current_streak_days": current_streak_days,
+                "longest_streak_days": longest_streak_days,
+                "practiced_today_ist": practiced_today_ist,
+                "last_practice_ist_date": attempt_ist_dates[0] if attempt_ist_dates else None,
             },
             "subject_analytics": ranked_subjects,
             "recent_attempts": recent_attempts_out,
@@ -311,6 +353,7 @@ def get_student_dashboard(
                     "public_uid": p.public_uid,
                     "title": p.title,
                     "examination_code": exam_map[p.examination_id].code if p.examination_id in exam_map else "",
+                    "examination_name": exam_map[p.examination_id].short_name if p.examination_id in exam_map else "Practice Exam",
                     "mode": p.mode,
                     "test_type": p.test_type,
                     "total_questions": p.total_questions,
@@ -552,6 +595,11 @@ def admin_test_studio_overview() -> dict[str, Any]:
                 }
             )
 
+        funnel_rows = session.execute(
+            select(AnalyticsEvent.event_name, func.count(AnalyticsEvent.id)).group_by(AnalyticsEvent.event_name)
+        ).all()
+        funnel_metrics = {str(name): int(cnt) for name, cnt in funnel_rows}
+
         return {
             "business_metrics": {
                 "data_origin": "recorded_database_metrics",
@@ -580,6 +628,7 @@ def admin_test_studio_overview() -> dict[str, Any]:
                 "estimated_contribution_margin_inr": round(float(captured_revenue_30d) - ai_cost_30d, 2),
             },
             "exam_metrics": exam_metrics,
+            "funnel_metrics": funnel_metrics,
             "question_bank_stats": {
                 "total_active": int(total_q),
                 "validated": int(validated_q),

@@ -26,11 +26,13 @@ import {
   fetchExamSyllabus,
   fetchStudioExams,
   fetchTestPaper,
+  formatExamDisplayName,
   getPdfDownloadUrl,
   regenerateTestQuestion,
   renameTestPaper,
   reportQuestionDefect,
   requestPdfExportJob,
+  trackPrivacyEvent,
   type StudentSessionData,
 } from "@/lib/testStudioApi";
 import type {
@@ -66,9 +68,11 @@ const QUESTION_TYPE_OPTIONS = [
 export function TestStudioWorkbench({
   initialExamCode = "jee_main",
   showFreeDemoBanner = true,
+  lockInitialExam = false,
 }: {
   initialExamCode?: string;
   showFreeDemoBanner?: boolean;
+  lockInitialExam?: boolean;
 }) {
   const [exams, setExams] = useState<StudioExamSummary[]>([]);
   const [selectedExamCode, setSelectedExamCode] = useState<string>(initialExamCode);
@@ -127,6 +131,7 @@ export function TestStudioWorkbench({
       setExams(list);
       setSession(me);
       if (
+        !lockInitialExam &&
         me?.subscription?.active &&
         !me.subscription.is_legacy_all_exam &&
         me.subscription.subscribed_examination?.code &&
@@ -139,7 +144,7 @@ export function TestStudioWorkbench({
     return () => {
       active = false;
     };
-  }, [initialExamCode]);
+  }, [initialExamCode, lockInitialExam]);
 
   useEffect(() => {
     let active = true;
@@ -184,6 +189,7 @@ export function TestStudioWorkbench({
     setErrorMessage(null);
     setAssembling(true);
     try {
+      void trackPrivacyEvent("demo_started", selectedExamCode);
       const demo = await bootstrapDemoPaper();
       setPaper(demo);
       setTitleDraft(demo.title);
@@ -206,7 +212,7 @@ export function TestStudioWorkbench({
     try {
       const computedTitle =
         title.trim() ||
-        `${currentExam?.short_name || selectedExamCode.toUpperCase()} ${
+        `${currentExam?.short_name || formatExamDisplayName(selectedExamCode)} ${
           TEST_TYPE_OPTIONS.find((t) => t.value === testType)?.label || "Practice Test"
         }`;
       const assembled = await assembleTestPaper({
@@ -472,7 +478,7 @@ export function TestStudioWorkbench({
                     );
                   })
                 ) : (
-                  <option value={selectedExamCode}>{selectedExamCode.toUpperCase()}</option>
+                  <option value={selectedExamCode}>{formatExamDisplayName(selectedExamCode)}</option>
                 )}
               </select>
             </div>

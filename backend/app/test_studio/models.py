@@ -553,3 +553,17 @@ class AuditLog(Base):
     metadata_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class AnalyticsEvent(Base):
+    """PII-free privacy-conscious funnel & engagement ledger (no user_id, email, or IP stored)."""
+
+    __tablename__ = "ts_analytics_events"
+    __table_args__ = (Index("idx_analytics_event_ist_date", "event_name", "ist_date"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_name: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    examination_code: Mapped[str | None] = mapped_column(String(48), nullable=True, index=True)
+    ist_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)
+    metadata_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

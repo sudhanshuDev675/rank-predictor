@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.test_studio.models import (
+    AnalyticsEvent,
     AuditLog,
     DailyTestAllowance,
     Payment,
@@ -564,6 +565,40 @@ def _get_razorpay_client() -> Any | None:
     return razorpay.Client(auth=(key_id, key_secret))
 
 
+ALLOWED_ANALYTICS_EVENTS = {
+    "demo_started",
+    "demo_completed",
+    "checkout_initiated",
+    "payment_verified",
+    "subscription_renewed",
+    "subscription_cancelled",
+    "payment_failed",
+    "daily_challenge_submitted",
+}
+
+
+def record_analytics_event(
+    session: Session,
+    event_name: str,
+    *,
+    examination_code: str | None = None,
+    metadata: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> None:
+    """Record a strictly non-PII aggregate conversion/engagement event."""
+    if event_name not in ALLOWED_ANALYTICS_EVENTS:
+        return
+    ist_date, _ = get_ist_date_and_next_reset(now)
+    session.add(
+        AnalyticsEvent(
+            event_name=event_name,
+            examination_code=examination_code,
+            ist_date=ist_date,
+            metadata_json=json.dumps(metadata or {}),
+        )
+    )
+
+
 def create_single_plan_checkout(
     session: Session,
     user_id: int,
@@ -668,6 +703,12 @@ def create_single_plan_checkout(
         ),
     )
     session.add(payment)
+    record_analytics_event(
+        session,
+        "checkout_initiated",
+        examination_code=exam.code,
+        metadata={"billing_mode": billing_mode},
+    )
     session.commit()
 
     return {
@@ -842,6 +883,7 @@ def activate_subscription_after_verification(
             ),
         )
     )
+    record_analytics_event(session, "payment_verified", examination_code=exam.code)
     session.commit()
     return {
         "already_processed": False,
@@ -1002,6 +1044,9 @@ def process_razorpay_webhook(
                 period_start=target_sub.current_period_start,
                 period_end=target_sub.current_period_end,
             )
+            sub_ex = session.get(StudioExamination, target_sub.examination_id) if target_sub.examination_id else None
+            ev_name = "subscription_renewed" if event_type == "subscription.charged" else "payment_verified"
+            record_analytics_event(session, ev_name, examination_code=sub_ex.code if sub_ex else None)
         if target_pay is not None:
             target_pay.status = "captured"
             target_pay.webhook_event_id = resolved_event_id
@@ -1027,11 +1072,13 @@ def process_razorpay_webhook(
             target_pay.webhook_event_id = resolved_event_id
         if target_sub is not None and target_sub.status == "active":
             target_sub.status = "past_due"
+        record_analytics_event(session, "payment_failed")
     elif event_type in {"subscription.cancelled", "subscription.completed"}:
         if target_sub is not None:
             target_sub.status = "cancelled"
             target_sub.cancel_at_period_end = True
             target_sub.cancelled_at = now
+        record_analytics_event(session, "subscription_cancelled")
     elif event_type in {"refund.processed", "payment.refunded"}:
         if target_pay is not None:
             target_pay.status = "refunded"
@@ -1066,6 +1113,8 @@ def cancel_student_subscription(session: Session, user_id: int) -> dict[str, Any
             ),
         )
     )
+    sub_ex = session.get(StudioExamination, sub.examination_id) if sub.examination_id else None
+    record_analytics_event(session, "subscription_cancelled", examination_code=sub_ex.code if sub_ex else None)
     session.commit()
     return {
         "status": sub.status,

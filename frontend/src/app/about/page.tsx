@@ -89,21 +89,80 @@ export default function AboutPage() {
 
       <section className="space-y-2">
         <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
-          Free &amp; Accessible Planning
+          Model Validation Scope &amp; Official Sources
+        </h2>
+        <p className="text-xs leading-relaxed text-[#5A677D] dark:text-slate-300 sm:text-sm">
+          Each rank predictor displays live validation metrics computed strictly on a stratified 15%
+          held-out split of its synthetic score-to-rank calibration dataset (pinball losses, log1p MAE,
+          and 80% interval coverage) rather than unverified external board releases. Paper difficulty
+          options simulate hypothetical easy-to-tough normalization scenarios and are distinct from
+          official NTA/IIT multi-shift release formulas. Authoritative exam bulletins and counselling
+          data are referenced from{" "}
+          <a href="https://jeemain.nta.nic.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            NTA JEE Main
+          </a>
+          ,{" "}
+          <a href="https://neet.nta.nic.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            NTA NEET UG
+          </a>
+          ,{" "}
+          <a href="https://josaa.nic.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            JoSAA
+          </a>
+          ,{" "}
+          <a href="https://csab.nic.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            CSAB
+          </a>
+          ,{" "}
+          <a href="https://mcc.nic.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            MCC Medical Counselling
+          </a>
+          ,{" "}
+          <a href="https://upsc.gov.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            UPSC
+          </a>
+          ,{" "}
+          <a href="https://iimcat.ac.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            IIM CAT
+          </a>
+          ,{" "}
+          <a href="https://consortiumofnlus.ac.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            Consortium of NLUs
+          </a>
+          , and{" "}
+          <a href="https://ssc.gov.in/" target="_blank" rel="noopener noreferrer" className="text-[#3478F6] underline">
+            SSC
+          </a>
+          .
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-display text-base font-bold text-[#101B33] dark:text-white">
+          Free Predictors &amp; Optional ₹49/mo AI Test Studio
         </h2>
         <p>
-          Every calculator on {SITE_NAME} is free to use without sign-up. Please review our{" "}
+          Every rank predictor and college predictor on {SITE_NAME} is free without signup. Optional{" "}
+          <Link href="/test-generator/pricing" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
+            ExamRank AI Pro (₹49/month per exam)
+          </Link>{" "}
+          adds up to 10 AI + verified question-bank mock tests per day for one selected examination.
+          Please review our{" "}
           <Link href="/disclaimer" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
             Disclaimer
-          </Link>{" "}
-          and{" "}
+          </Link>
+          ,{" "}
+          <Link href="/subscription-terms" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
+            Subscription Terms &amp; Refund Policy
+          </Link>
+          , and{" "}
           <Link
             href="/privacy-policy"
             className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]"
           >
             Privacy Policy
           </Link>{" "}
-          for usage details, or reach out via{" "}
+          or reach out via{" "}
           <Link href="/contact" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
             Contact
           </Link>

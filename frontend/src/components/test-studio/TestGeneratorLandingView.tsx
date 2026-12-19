@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 
 import { PredictorBreadcrumb, PredictorFaqSection } from "@/components/PredictorPageChrome";
+import { ReviewedSampleShowcase } from "@/components/test-studio/ReviewedSampleShowcase";
 import { TestStudioWorkbench } from "@/components/test-studio/TestStudioWorkbench";
 import { TEST_GENERATOR_SEO_SPECS, type TestGeneratorSeoSpec } from "@/lib/testGeneratorSeo";
 import { SITE_URL } from "@/lib/site";
@@ -100,8 +101,30 @@ export function TestGeneratorLandingView({ spec }: { spec: TestGeneratorSeoSpec 
         </ul>
       </section>
 
-      {/* Interactive Multi-Step Test Paper Builder & Demo Runner */}
-      <TestStudioWorkbench initialExamCode={spec.examCode} />
+      {/* Interactive Multi-Step Test Paper Builder & Demo Runner (Auto-Preselected Exam) */}
+      <TestStudioWorkbench
+        initialExamCode={spec.examCode}
+        lockInitialExam={spec.slug !== "ai-test-paper-generator"}
+      />
+
+      {/* Reviewed Sample Questions & Exam Guide */}
+      {spec.educationalGuide ? (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111C33]">
+          <h2 className="text-lg font-extrabold text-[#101B33] dark:text-white">
+            Exam Pattern Strategy &amp; Question Quality Workflow
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[#5A677D] dark:text-slate-300">
+            {spec.educationalGuide}
+          </p>
+        </section>
+      ) : null}
+
+      <ReviewedSampleShowcase
+        examName={spec.h1}
+        examCode={spec.examCode}
+        sampleQuestions={spec.sampleQuestions}
+        compact
+      />
 
       {/* Public Exam Test Generator Directory */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111C33]">

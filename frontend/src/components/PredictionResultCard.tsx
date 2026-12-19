@@ -35,6 +35,7 @@ import {
   generateResultSharePngBlob,
 } from "@/lib/resultExport";
 import { SITE_URL } from "@/lib/site";
+import { getTestGeneratorPathForExam } from "@/lib/testGeneratorSeo";
 import type { ExamBlueprintConfig, PredictResponse } from "@/lib/types";
 
 interface PredictionResultCardProps {
@@ -442,6 +443,11 @@ export function PredictionResultCard({
                 80% Quantile Confidence Interval — statistical estimate only, not an official rank guarantee.
               </span>
             </div>
+            {result.model_metadata?.tie_note ? (
+              <div className="mt-2 rounded-xl border border-blue-200 bg-blue-50/90 px-3 py-2 text-[11px] font-medium text-[#101B33]">
+                {result.model_metadata.tie_note}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
@@ -504,6 +510,37 @@ export function PredictionResultCard({
           );
         })()
       ) : null}
+
+      {/* Contextual Examination-Specific AI Test Generator Promotion */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200/80 bg-[#F5F7FB] p-4 dark:border-blue-900/40 dark:bg-[#0D1629]">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#101B33] text-white dark:bg-[#3478F6]">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <div>
+            <div className="text-sm font-extrabold text-[#101B33] dark:text-white">
+              Boost Your {blueprint.short_name} Score with AI Practice Tests
+            </div>
+            <p className="mt-0.5 text-xs text-[#5A677D] dark:text-slate-300">
+              Try a free 5-question {blueprint.short_name} demo without login, or unlock up to 10 {blueprint.short_name} mock tests daily + A4 PDFs for ₹49/month.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={getTestGeneratorPathForExam(result.exam_id)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#101B33] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#3478F6] dark:bg-[#3478F6]"
+          >
+            Try {blueprint.short_name} Generator
+          </Link>
+          <Link
+            href={`/test-generator/pricing?exam=${encodeURIComponent(result.exam_id)}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#3478F6]/30 bg-white px-3.5 py-2 text-xs font-bold text-[#3478F6] hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900"
+          >
+            ₹49/mo · 10 Tests/Day <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
 
       {/* Dashboard Interactive Mode Tabs */}
       <div className="no-print grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-[#111C33]">
@@ -717,10 +754,10 @@ export function PredictionResultCard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 className="text-sm font-bold text-[#101B33] dark:text-white">
-                  Compare Your Score Across Every Shift
+                  Hypothetical Paper Difficulty Scenarios
                 </h4>
                 <p className="text-xs text-[#5A677D] dark:text-slate-400">
-                  Evaluates your exact subject marks ({shift_analysis.raw_total_marks}) against every shift difficulty table in the backend model.
+                  Simulates how your exact marks ({shift_analysis.raw_total_marks}) calibrate across easy-to-tough difficulty curves (synthetic scenarios, not official board shift dates).
                 </p>
               </div>
               <button
@@ -737,7 +774,7 @@ export function PredictionResultCard({
                 ) : (
                   <>
                     <Download className="h-3.5 w-3.5" />
-                    Run Shift Matrix
+                    Simulate All Scenarios
                   </>
                 )}
               </button>
@@ -748,7 +785,7 @@ export function PredictionResultCard({
                 <table className="w-full text-left text-xs tabular-nums">
                   <thead>
                     <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:border-slate-800 dark:text-slate-400">
-                      <th className="py-2 pr-3">Shift / Paper Variant</th>
+                      <th className="py-2 pr-3">Hypothetical Scenario</th>
                       <th className="py-2 px-3">Normalized</th>
                       <th className="py-2 px-3">%ile</th>
                       <th className="py-2 pl-3 text-right">Expected AIR</th>
@@ -869,9 +906,18 @@ export function PredictionResultCard({
           </div>
 
           <p className="mt-3 rounded-xl bg-[#F5F7FB] p-3 text-[11px] leading-relaxed text-[#5A677D] dark:bg-[#16233F] dark:text-slate-300">
-            <strong>Admission Guidance Note:</strong> Use your P10–P90 rank interval alongside
-            official counseling authorities (such as JoSAA, MCC, COAP, or university admission
-            portals) to review exact college, branch, and round-wise seat availability.
+            <strong>Admission &amp; Validation Scope:</strong> Use your P10–P90 interval with official
+            counselling portals (JoSAA, CSAB, MCC, COAP) to review seat cutoffs.
+            {typeof result.model_metadata?.metrics?.val_interval_coverage === "number" ? (
+              <>
+                {" "}Internal 15% stratified synthetic validation split coverage:{" "}
+                <strong>{(result.model_metadata.metrics.val_interval_coverage * 100).toFixed(1)}%</strong>
+                {typeof result.model_metadata.metrics.val_median_rel_error === "number"
+                  ? ` (median relative error ${(result.model_metadata.metrics.val_median_rel_error * 100).toFixed(2)}%)`
+                  : ""}
+                {" — synthetic calibration check, not official board scorecard data."}
+              </>
+            ) : null}
           </p>
         </div>
       ) : null}

@@ -356,6 +356,10 @@ export interface StudentDashboardData {
     mistakes_due_count: number;
     total_mistakes_count: number;
     bookmarks_count: number;
+    current_streak_days?: number;
+    longest_streak_days?: number;
+    practiced_today_ist?: boolean;
+    last_practice_ist_date?: string | null;
   };
   recent_attempts: Array<{
     attempt_id: number;
@@ -437,6 +441,7 @@ export interface AdminTestStudioOverviewData {
     pending_switches_to_exam: number;
     active_questions_count: number;
   }>;
+  funnel_metrics?: Record<string, number>;
   fair_usage_config?: {
     fresh_ai_questions_limit: number;
     regenerations_limit: number;
@@ -450,6 +455,35 @@ export interface AdminTestStudioOverviewData {
     role: string;
     auth_provider: string;
     is_active: boolean;
+  }>;
+}
+
+export interface DailyChallengeQuestion extends PaperQuestion {
+  challenge_number: number;
+}
+
+export interface DailyChallengeData {
+  ist_date: string;
+  resets_at_ist: string;
+  examination_code: string;
+  examination_label: string;
+  question_bank_only: boolean;
+  questions: DailyChallengeQuestion[];
+}
+
+export interface DailyChallengeSubmitResponse {
+  ist_date: string;
+  total_score: number;
+  maximum_marks: number;
+  correct_count: number;
+  incorrect_count: number;
+  results: Array<{
+    question_id: number;
+    is_correct?: boolean | null;
+    marks_awarded: number;
+    negative_deducted: number;
+    correct_answer?: { keys?: string[]; value?: string };
+    detailed_solution?: string;
   }>;
 }
 

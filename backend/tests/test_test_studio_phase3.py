@@ -510,7 +510,10 @@ def test_smart_test_assembly_constraints_groups_shuffling_and_no_answer_leak(pha
             assert "above" in q["options"][-1]["option_text"].lower()
 
     target_tq_id = paper["questions"][0]["test_question_id"]
-    rep_res = phase3_client.post(f"/api/test-studio/tests/{paper['public_uid']}/questions/{target_tq_id}/replace")
+    rep_res = phase3_client.post(
+        f"/api/test-studio/tests/{paper['public_uid']}/questions/{target_tq_id}/replace",
+        headers=pro_headers,
+    )
     assert rep_res.status_code == 200
     updated_paper = rep_res.json()
     assert "correct_answer" not in updated_paper["questions"][0]

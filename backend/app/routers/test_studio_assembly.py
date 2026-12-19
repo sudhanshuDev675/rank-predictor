@@ -313,12 +313,27 @@ def public_assemble_test(
             raise
 
 
+def _require_paper_owner_or_demo(paper: TestPaper, student: dict[str, Any] | None) -> None:
+    """Block unauthorized reading or mutation of another student's private test paper."""
+    if paper.is_demo:
+        return
+    if student is None:
+        raise HTTPException(status_code=401, detail="Authentication required to access private test papers.")
+    if paper.user_id is not None and paper.user_id != student["id"]:
+        raise HTTPException(status_code=403, detail="You do not have permission to access this test paper.")
+
+
 @public_router.get("/tests/{public_uid}")
 def get_assembled_test(
     public_uid: str,
     shuffle_seed: int | None = Query(None),
+    student: dict[str, Any] | None = Depends(get_optional_student),
 ) -> dict[str, Any]:
     with get_db_session() as session:
+        paper = session.scalar(select(TestPaper).where(TestPaper.public_uid == public_uid))
+        if paper is None:
+            raise HTTPException(status_code=404, detail=f"Test paper '{public_uid}' not found.")
+        _require_paper_owner_or_demo(paper, student)
         try:
             # Always keep include_answers=False on public paper retrieval before submission
             return serialize_test_paper(
@@ -332,8 +347,16 @@ def get_assembled_test(
 
 
 @public_router.post("/tests/{paper_uid}/questions/{test_question_id:int}/replace")
-def replace_test_question(paper_uid: str, test_question_id: int) -> dict[str, Any]:
+def replace_test_question(
+    paper_uid: str,
+    test_question_id: int,
+    student: dict[str, Any] | None = Depends(get_optional_student),
+) -> dict[str, Any]:
     with get_db_session() as session:
+        paper = session.scalar(select(TestPaper).where(TestPaper.public_uid == paper_uid))
+        if paper is None:
+            raise HTTPException(status_code=404, detail=f"Test paper '{paper_uid}' not found.")
+        _require_paper_owner_or_demo(paper, student)
         try:
             return replace_question_in_paper(
                 session,
@@ -350,13 +373,15 @@ def replace_test_question(paper_uid: str, test_question_id: int) -> dict[str, An
 def report_question_endpoint(
     question_id: int,
     payload: ReportQuestionPayload,
+    student: dict[str, Any] | None = Depends(get_optional_student),
 ) -> dict[str, Any]:
+    resolved_user_id = student["id"] if student is not None else payload.user_id
     with get_db_session() as session:
         try:
             return report_question_defect(
                 session,
                 question_id=question_id,
-                user_id=payload.user_id,
+                user_id=resolved_user_id,
                 test_paper_id=payload.test_paper_id,
                 reason=payload.reason,
                 details=payload.details,

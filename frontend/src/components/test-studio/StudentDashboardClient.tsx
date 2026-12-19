@@ -30,6 +30,7 @@ import {
   fetchMistakeNotebook,
   fetchStudentDashboard,
   fetchStudioExams,
+  formatExamDisplayName,
   generateMistakeReattemptPaper,
   logoutStudent,
   scheduleExamSwitch,
@@ -356,23 +357,47 @@ export function StudentDashboardClient() {
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111C33]">
-              <h2 className="text-sm font-bold text-[#101B33] dark:text-white">Recommended Next Step</h2>
+              <h2 className="text-sm font-bold text-[#101B33] dark:text-white">Recommended Next Step &amp; Streak</h2>
+              <div className="mt-2.5 flex flex-wrap gap-2 text-[11px] font-bold">
+                <span className="rounded-lg bg-amber-50 px-2.5 py-1 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                  Study Streak: {ov.current_streak_days ?? 0}d (Best {ov.longest_streak_days ?? 0}d)
+                </span>
+                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                  {ov.practiced_today_ist ? "Practiced today" : "No attempt today yet"}
+                </span>
+              </div>
               {data.recommended_next_test ? (
-                <div className="mt-3 space-y-3 text-xs">
+                <div className="mt-3 space-y-2.5 text-xs">
                   <p className="text-slate-600 dark:text-slate-300">
                     Focus on <strong>{data.recommended_next_test.chapter_name}</strong> ({data.recommended_next_test.reason})
                   </p>
-                  <Link
-                    href="/test-studio"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#3478F6] px-4 py-2 font-semibold text-white"
-                  >
-                    <Play className="h-3.5 w-3.5" /> Practice Weak Chapter
-                  </Link>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href="/test-studio"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#3478F6] px-4 py-2 font-semibold text-white"
+                    >
+                      <Play className="h-3.5 w-3.5" /> Practice Weak Chapter
+                    </Link>
+                    <Link
+                      href="/daily-practice"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 font-semibold text-[#101B33] dark:border-slate-700 dark:text-white"
+                    >
+                      Daily Challenge
+                    </Link>
+                  </div>
                 </div>
               ) : (
-                <p className="mt-3 text-xs text-slate-500">
-                  Complete your first practice paper or online mock test to unlock weak-chapter recommendations.
-                </p>
+                <div className="mt-3 space-y-2.5 text-xs">
+                  <p className="text-slate-500">
+                    Complete a practice test or Daily Challenge to unlock personalized weak-chapter suggestions.
+                  </p>
+                  <Link
+                    href="/daily-practice"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 font-semibold text-amber-900"
+                  >
+                    Try Today&apos;s Daily Challenge
+                  </Link>
+                </div>
               )}
             </div>
 
@@ -427,7 +452,7 @@ export function StudentDashboardClient() {
                 <div>
                   <div className="text-sm font-bold text-[#101B33] dark:text-white">{p.title}</div>
                   <div className="text-xs text-slate-500">
-                    {p.examination_code.toUpperCase()} · {p.total_questions} Qs · {p.duration_minutes} mins · Max {p.maximum_marks} marks
+                    {p.examination_name || formatExamDisplayName(p.examination_code)} · {p.total_questions} Qs · {p.duration_minutes} mins · Max {p.maximum_marks} marks
                   </div>
                 </div>
                 <Link
@@ -575,13 +600,22 @@ export function StudentDashboardClient() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-500">Target Exam Code</label>
-              <input
-                type="text"
+              <label className="mb-1 block text-xs font-semibold text-slate-500">Preferred Examination</label>
+              <select
                 value={prefExamInput}
                 onChange={(e) => setPrefExamInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
-              />
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                {availableExams.length > 0 ? (
+                  availableExams.map((ex) => (
+                    <option key={ex.code} value={ex.code}>
+                      {ex.name}
+                    </option>
+                  ))
+                ) : (
+                  <option value={prefExamInput}>{formatExamDisplayName(prefExamInput)}</option>
+                )}
+              </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-500">Target All-India Rank</label>
@@ -701,7 +735,7 @@ export function StudentDashboardClient() {
                 onClick={handleDeleteAccount}
                 className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700"
               >
-                <Trash2 className="h-3.5 w-3.5" /> Delete Account (DPDP)
+                <Trash2 className="h-3.5 w-3.5" /> Delete Account &amp; Personal Data
               </button>
             </div>
             {billingHist && (billingHist.payments || []).length > 0 && (

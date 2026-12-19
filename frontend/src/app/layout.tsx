@@ -14,6 +14,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { Navbar } from "@/components/Navbar";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { DEDICATED_EXAM_ROUTES, GATE_HUB_SLUG } from "@/lib/dedicatedRoutes";
+import { TEST_GENERATOR_SEO_SPECS } from "@/lib/testGeneratorSeo";
 import {
   ADSENSE_CLIENT,
   CONTACT_EMAIL,
@@ -173,6 +174,12 @@ export default function RootLayout({
                     Privacy Policy
                   </Link>
                   <Link
+                    href="/subscription-terms"
+                    className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                  >
+                    Subscription Terms
+                  </Link>
+                  <Link
                     href="/disclaimer"
                     className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
                   >
@@ -226,6 +233,44 @@ export default function RootLayout({
                       className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
                     >
                       {item.keywordPrefix}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="mt-5 border-t border-slate-100 pt-5 dark:border-slate-800/80">
+                <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:text-slate-400">
+                  AI Mock Test Generators (₹49/month per Exam · 10 Tests Daily)
+                </div>
+                <nav
+                  aria-label="AI Mock Test Generators"
+                  className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-[#5A677D] dark:text-slate-400"
+                >
+                  <Link
+                    href="/test-generator/pricing"
+                    className="font-semibold text-[#3478F6] transition hover:underline dark:text-[#4F8BFF]"
+                  >
+                    ExamRank AI Pro Plans (₹49/mo)
+                  </Link>
+                  <Link
+                    href="/daily-practice"
+                    className="font-semibold text-[#101B33] transition hover:text-[#3478F6] dark:text-slate-200 dark:hover:text-[#4F8BFF]"
+                  >
+                    Daily Practice Challenge
+                  </Link>
+                  <Link
+                    href="/chapters"
+                    className="font-semibold text-[#101B33] transition hover:text-[#3478F6] dark:text-slate-200 dark:hover:text-[#4F8BFF]"
+                  >
+                    JEE/NEET/GATE Chapter Guides
+                  </Link>
+                  {TEST_GENERATOR_SEO_SPECS.map((spec) => (
+                    <Link
+                      key={spec.slug}
+                      href={`/${spec.slug}`}
+                      className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
+                    >
+                      {spec.h1.split("(")[0].trim()}
                     </Link>
                   ))}
                 </nav>

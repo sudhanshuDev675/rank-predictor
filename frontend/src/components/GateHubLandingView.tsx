@@ -136,6 +136,34 @@ export function GateHubLandingView({
 
       <AdSlot slot={ADSENSE_SLOT_HOME} format="horizontal" />
 
+      {/* Contextual GATE CS / ECE / EE AI Test Generator Promotion */}
+      <section className="no-print rounded-3xl border border-[#3478F6]/25 bg-gradient-to-r from-[#101B33] to-[#1A2B4C] p-6 text-white shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-2xl space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-blue-200">
+              <Sparkles className="h-3.5 w-3.5" /> GATE CS · ECE · EE Mock Generators · ₹49/month per Branch
+            </span>
+            <h2 className="font-display text-xl font-extrabold sm:text-2xl">
+              Practice NAT, MSQ &amp; Core GATE Subjects — 10 Mock Tests Daily
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Generate topic-wise Engineering Math, Aptitude, Algorithms, Operating Systems, Signals &amp; Systems, or Electrical Machines papers with NAT tolerance scoring and A4 PDFs.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/gate-cs-test-paper-generator" className="rounded-xl bg-[#3478F6] px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-500">
+              GATE CS Generator
+            </Link>
+            <Link href="/gate-ece-test-paper-generator" className="rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20">
+              GATE ECE Generator
+            </Link>
+            <Link href="/gate-ee-test-paper-generator" className="rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20">
+              GATE EE Generator
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Cross-Branch Benchmarks Comparison */}
       <section className="no-print rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">

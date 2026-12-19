@@ -1535,6 +1535,35 @@ export function CollegePredictorWorkbench({
         </section>
       ) : null}
 
+      {/* Contextual Exam-Specific AI Test Generator Cross-Promotion */}
+      <section className="no-print rounded-2xl border border-blue-200/80 bg-[#F5F7FB] p-5 dark:border-blue-900/40 dark:bg-[#0D1629]">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3478F6]">
+              <Sparkles className="h-3.5 w-3.5" /> Aiming for a Better Rank in the Next Session?
+            </div>
+            <p className="mt-1 text-xs text-[#5A677D] dark:text-slate-300">
+              Generate up to 10 personalized mock tests daily with verified answer keys, detailed solutions &amp; A4 PDFs for{" "}
+              <strong>{EXAM_TABS.find((t) => t.code === examCode)?.title || "your exam"}</strong> at ₹49/month.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/test-generator/pricing?exam=${encodeURIComponent(examCode)}`}
+              className="rounded-xl bg-[#3478F6] px-4 py-2 text-xs font-bold text-white hover:bg-blue-600"
+            >
+              Choose Exam (₹49/mo)
+            </Link>
+            <Link
+              href="/daily-practice"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-[#101B33] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            >
+              Try Daily Practice Challenge
+            </Link>
+          </div>
+        </div>
+      </section>
+
       <CollegeComparisonDrawer
         examinationCode={examCode}
         shortlisted={shortlisted}

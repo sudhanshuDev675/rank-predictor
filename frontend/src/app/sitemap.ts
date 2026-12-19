@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 
+import { CHAPTER_PRACTICE_SPECS } from "@/lib/chapterCatalog";
 import { getAllDedicatedPredictorSlugs } from "@/lib/examCatalog";
 import { getAllTestGeneratorSlugs } from "@/lib/testGeneratorSeo";
 import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date("2026-12-17T03:30:00.000Z");
+  const lastModified = new Date("2026-12-19T16:30:00.000Z");
 
   const predictorEntries: MetadataRoute.Sitemap = getAllDedicatedPredictorSlugs().map((slug) => ({
     url: `${SITE_URL}/${slug}`,
@@ -19,6 +20,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified,
     changeFrequency: "weekly",
     priority: 0.9,
+  }));
+
+  const chapterEntries: MetadataRoute.Sitemap = CHAPTER_PRACTICE_SPECS.map((ch) => ({
+    url: `${SITE_URL}/chapters/${ch.slug}`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.85,
   }));
 
   return [
@@ -61,6 +69,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...predictorEntries,
     ...testGeneratorEntries,
     {
+      url: `${SITE_URL}/chapters`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    ...chapterEntries,
+    {
+      url: `${SITE_URL}/daily-practice`,
+      lastModified,
+      changeFrequency: "daily",
+      priority: 0.85,
+    },
+    {
       url: `${SITE_URL}/test-studio`,
       lastModified,
       changeFrequency: "weekly",
@@ -71,6 +92,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "monthly",
       priority: 0.8,
+    },
+    {
+      url: `${SITE_URL}/subscription-terms`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.6,
     },
     {
       url: `${SITE_URL}/about`,

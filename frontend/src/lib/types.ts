@@ -158,6 +158,10 @@ export interface PredictResponse {
   model_metadata: {
     trained_at: string | null;
     metrics: Record<string, number>;
+    boundary_applied?: string;
+    tie_breaker_priority_order?: string[];
+    tie_note?: string | null;
+    is_hypothetical_shift_scenario?: boolean;
   };
 }
 

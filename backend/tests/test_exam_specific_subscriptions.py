@@ -487,3 +487,103 @@ def test_exam_switching_renewal_expiration_legacy_migration_and_admin_metrics(su
         "/api/test-studio/billing/switch-exam",
         json={"target_examination_code": "jee_main", "confirm_switch": True},
     ).status_code == 200
+
+
+def test_security_idor_daily_challenge_streaks_funnel_and_air1_boundary(sub_client: TestClient) -> None:
+    """Verify private paper IDOR guards, API noindex headers, bank daily challenge, real streaks & funnel ledger."""
+    # Student A generates a private JEE Main paper
+    _signup_and_subscribe(sub_client, "owner_a@examrankpredictor.in", "jee_main")
+    p_res = sub_client.post(
+        "/api/test-studio/tests/assemble",
+        json={"examination_code": "jee_main", "title": "Owner A Very Private Physics Mock Paper Test", "subject_codes": ["physics"], "question_count": 5},
+    )
+    assert p_res.status_code == 200
+    priv_uid = p_res.json()["public_uid"]
+    priv_tqid = p_res.json()["questions"][0]["test_question_id"]
+
+    # Attempt & submit to create a real recorded streak day (IST)
+    att = sub_client.post(f"/api/test-studio/tests/{priv_uid}/attempts/start")
+    assert att.status_code == 200
+    assert sub_client.post(f"/api/test-studio/attempts/{att.json()['attempt_id']}/submit").status_code == 200
+    dash = sub_client.get("/api/test-studio/student/dashboard")
+    assert dash.status_code == 200
+    assert "noindex" in dash.headers.get("x-robots-tag", "").lower()
+    assert dash.json()["overview"]["current_streak_days"] >= 1
+    assert dash.json()["overview"]["practiced_today_ist"] is True
+
+    # Log out -> anonymous user MUST NOT read, rename, list, or export private student paper!
+    sub_client.post("/api/test-studio/auth/logout")
+    list_anon = sub_client.get("/api/test-studio/tests")
+    assert list_anon.status_code == 200
+    assert all(item["public_uid"] != priv_uid for item in list_anon.json())
+    assert sub_client.get(f"/api/test-studio/tests/{priv_uid}").status_code == 401
+    assert sub_client.get(f"/api/test-studio/tests/{priv_uid}/sets/A").status_code == 401
+    assert sub_client.patch(f"/api/test-studio/tests/{priv_uid}", json={"title": "Hijacked"}).status_code == 401
+    assert sub_client.post(f"/api/test-studio/tests/{priv_uid}/questions/{priv_tqid}/replace").status_code == 401
+    assert (
+        sub_client.post(
+            f"/api/test-studio/tests/{priv_uid}/pdf-jobs",
+            json={"doc_type": "combined", "paper_set": "A", "layout": "single"},
+        ).status_code
+        == 401
+    )
+
+    # Student B signed in MUST get 403 Forbidden trying to read/export Student A's private paper!
+    _signup_and_subscribe(sub_client, "other_b@examrankpredictor.in", "neet_ug")
+    assert sub_client.get(f"/api/test-studio/tests/{priv_uid}").status_code == 403
+    assert sub_client.patch(f"/api/test-studio/tests/{priv_uid}", json={"title": "Sneaky"}).status_code == 403
+    assert (
+        sub_client.post(
+            f"/api/test-studio/tests/{priv_uid}/pdf-jobs",
+            json={"doc_type": "question_paper", "paper_set": "A", "layout": "single"},
+        ).status_code
+        == 403
+    )
+
+    # Verified Daily Practice Challenge works publicly without login, zero AI cost, and logs non-PII funnel event
+    sub_client.post("/api/test-studio/auth/logout")
+    dc = sub_client.get("/api/test-studio/daily-challenge")
+    assert dc.status_code == 200
+    dc_data = dc.json()
+    assert dc_data["question_bank_only"] is True
+    assert len(dc_data["questions"]) == 5
+    first_q = dc_data["questions"][0]
+    assert "correct_answer" not in first_q
+    dc_sub = sub_client.post(
+        "/api/test-studio/daily-challenge/submit",
+        json={"ist_date": dc_data["ist_date"], "answers": {first_q["id"]: {"keys": ["A"]}}},
+    )
+    assert dc_sub.status_code == 200
+    assert len(dc_sub.json()["results"]) == 1
+
+    # Admin overview reflects genuine non-PII funnel events (checkout, payment_verified, daily_challenge_submitted)
+    adm = sub_client.get("/api/admin/test-studio/overview", headers=ADMIN_HEADERS)
+    assert adm.status_code == 200
+    funnel = adm.json()["funnel_metrics"]
+    assert funnel.get("checkout_initiated", 0) >= 2
+    assert funnel.get("payment_verified", 0) >= 2
+    assert funnel.get("daily_challenge_submitted", 0) >= 1
+
+    # Production rank model max-score -> AIR 1 / 100.0% boundary audit across all loaded models
+    from backend.app.registry import ExamRegistry
+    from backend.app.schemas import PredictRequest
+
+    real_reg = ExamRegistry()
+    for summary in real_reg.list_exams():
+        if not summary.model_ready:
+            continue
+        detail = real_reg.get_exam(summary.exam_id)
+        max_scores = {s.id: s.max_marks for s in detail.blueprint.subjects}
+        pred = real_reg.predict(
+            summary.exam_id,
+            PredictRequest(
+                subject_scores=max_scores,
+                shift_id=detail.blueprint.shifts[0].id,
+                category_id=detail.blueprint.categories[0].id,
+            ),
+        )
+        assert pred["air_rank"]["optimistic"] == 1
+        assert pred["air_rank"]["expected"] == 1
+        assert pred["predicted_percentile"] == 100.0
+        assert pred["model_metadata"]["boundary_applied"] == "maximum_score_air1_anchor"
+        assert pred["model_metadata"]["tie_note"] is not None

@@ -83,9 +83,11 @@ def create_signed_pdf_token(
     paper_set: str,
     layout: PDFLayout,
     expires_in_seconds: int = 900,
+    owner_user_id: int | None = None,
 ) -> tuple[str, int]:
     exp = int(time.time()) + expires_in_seconds
-    msg = f"{paper_uid}:{doc_type}:{paper_set.upper()}:{layout}:{exp}".encode("utf-8")
+    owner_part = str(owner_user_id) if owner_user_id is not None else "public"
+    msg = f"{paper_uid}:{doc_type}:{paper_set.upper()}:{layout}:{owner_part}:{exp}".encode("utf-8")
     sig = hmac.new(_get_pdf_signing_secret(), msg, hashlib.sha256).hexdigest()
     return sig, exp
 
@@ -98,10 +100,12 @@ def verify_signed_pdf_token(
     layout: str,
     exp: int,
     sig: str,
+    owner_user_id: int | None = None,
 ) -> bool:
     if exp < int(time.time()) or not sig:
         return False
-    msg = f"{paper_uid}:{doc_type}:{paper_set.upper()}:{layout}:{exp}".encode("utf-8")
+    owner_part = str(owner_user_id) if owner_user_id is not None else "public"
+    msg = f"{paper_uid}:{doc_type}:{paper_set.upper()}:{layout}:{owner_part}:{exp}".encode("utf-8")
     expected = hmac.new(_get_pdf_signing_secret(), msg, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, sig)
 
@@ -202,7 +206,8 @@ class ExamPaperPDF(FPDF):
             return
         self.set_font(self.base_font, "B", 8)
         self.set_text_color(90, 103, 125)
-        self.cell(120, 6, self.safe_text(f"ExamRankPredictor.in  |  {self.header_title}"), align="L")
+        compact_title = self.header_title if len(self.header_title) <= 52 else f"{self.header_title[:49].rstrip()}..."
+        self.cell(125, 6, self.safe_text(f"ExamRankPredictor.in  |  {compact_title}"), align="L")
         self.cell(0, 6, self.safe_text(f"{self.doc_label}  |  Set {self.paper_set}"), align="R", new_x="LMARGIN", new_y="NEXT")
         self.set_draw_color(220, 226, 236)
         self.line(14, self.get_y(), 196, self.get_y())
@@ -282,13 +287,15 @@ def generate_test_paper_pdf(
 
     pdf.set_fill_color(238, 242, 249)
     pdf.set_text_color(16, 27, 51)
-    pdf.set_font(pdf.base_font, "B", 11)
-    pdf.cell(
-        0,
-        8,
+    pdf.set_font(pdf.base_font, "B", 10.5)
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(
+        pdf.epw,
+        6,
         pdf.safe_text(f"{paper_data['examination_name']}  |  {paper_data['title']}  (Set {clean_set} — {doc_label})"),
         fill=True,
         align="C",
+        padding=(1.5, 3, 1.5, 3),
         new_x="LMARGIN",
         new_y="NEXT",
     )

@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import secrets
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -359,3 +360,22 @@ def require_student(
             detail="Student sign-in required. Sign in with Email or Google to continue.",
         )
     return student
+
+
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS: dict[str, list[float]] = {}
+
+
+def check_rate_limit(key: str, *, max_requests: int = 30, window_seconds: int = 300) -> None:
+    """Sliding-window rate limiter to protect auth & demo endpoints from brute-force/spam."""
+    now = time.monotonic()
+    cutoff = now - window_seconds
+    with _RATE_LOCK:
+        hits = [t for t in _RATE_BUCKETS.get(key, []) if t >= cutoff]
+        if len(hits) >= max_requests:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests. Please wait a few minutes and try again.",
+            )
+        hits.append(now)
+        _RATE_BUCKETS[key] = hits

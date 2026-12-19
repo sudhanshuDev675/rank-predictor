@@ -6,6 +6,8 @@ import type {
   AssembledTestPaper,
   AttemptStateData,
   BookmarkItem,
+  DailyChallengeData,
+  DailyChallengeSubmitResponse,
   DailyUsageStatus,
   ExamSubscriptionCard,
   ExamSyllabusTree,
@@ -527,4 +529,56 @@ export function adminUpdateExamSettings(
     method: "PATCH",
     body: JSON.stringify(payload),
   });
+}
+
+export function fetchDailyChallenge(examCode?: string): Promise<DailyChallengeData> {
+  const qs = examCode ? `?exam_code=${encodeURIComponent(examCode)}` : "";
+  return tsRequest(`/api/test-studio/daily-challenge${qs}`);
+}
+
+export function submitDailyChallenge(
+  istDate: string,
+  answers: Record<number, { keys?: string[]; value?: string }>
+): Promise<DailyChallengeSubmitResponse> {
+  return tsRequest("/api/test-studio/daily-challenge/submit", {
+    method: "POST",
+    body: JSON.stringify({ ist_date: istDate, answers }),
+  });
+}
+
+export function trackPrivacyEvent(
+  eventName:
+    | "demo_started"
+    | "demo_completed"
+    | "checkout_initiated"
+    | "payment_verified"
+    | "subscription_renewed"
+    | "subscription_cancelled"
+    | "daily_challenge_submitted",
+  examinationCode?: string
+): Promise<{ recorded: boolean }> {
+  return tsRequest<{ recorded: boolean }>("/api/test-studio/analytics/event", {
+    method: "POST",
+    body: JSON.stringify({ event_name: eventName, examination_code: examinationCode }),
+  }).catch(() => ({ recorded: false }));
+}
+
+const FRIENDLY_EXAM_NAMES: Record<string, string> = {
+  jee_main: "JEE Main (Paper 1 — B.E./B.Tech)",
+  jee_adv: "JEE Advanced (IIT Entrance)",
+  neet_ug: "NEET UG (Medical & Dental)",
+  gate_cs: "GATE Computer Science (CS)",
+  gate_ece: "GATE Electronics & Communication (ECE)",
+  gate_ee: "GATE Electrical Engineering (EE)",
+  cat: "CAT (IIM MBA)",
+  clat_ug: "CLAT UG (Law)",
+  upsc_prelims: "UPSC CSE Prelims (GS-I)",
+  cuet_ug: "CUET UG",
+  ugc_net: "UGC NET",
+  ssc_cgl: "SSC CGL",
+};
+
+export function formatExamDisplayName(code: string | null | undefined, fallback?: string): string {
+  if (!code) return fallback || "Competitive Examination";
+  return FRIENDLY_EXAM_NAMES[code.trim().toLowerCase()] || fallback || code;
 }

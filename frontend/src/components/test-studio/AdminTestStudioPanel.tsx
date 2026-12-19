@@ -117,6 +117,10 @@ export function AdminTestStudioPanel({ isAdmin }: { isAdmin: boolean }) {
             { k: `Tests Generated Today (${bm.today_ist_date || "IST"})`, v: bm.total_tests_generated_today_ist ?? 0 },
             { k: "Scheduled Switches / Cancellations", v: `${bm.scheduled_switches_count ?? 0} / ${bm.subscriptions_cancelled ?? 0}` },
             { k: "Payment Failures (30d)", v: bm.payment_failures_30d ?? 0 },
+            {
+              k: "Funnel (Demo Start → Pay Verified)",
+              v: `${overview?.funnel_metrics?.demo_started ?? 0} → ${overview?.funnel_metrics?.payment_verified ?? 0}`,
+            },
           ].map((stat) => (
             <div key={stat.k} className="rounded-xl bg-[#F5F7FB] p-3">
               <div className="text-slate-500">{stat.k}</div>
