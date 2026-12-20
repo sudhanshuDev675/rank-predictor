@@ -374,20 +374,16 @@ def create_question_record(
     return serialize_question(session, q.id)
 
 
-def serialize_question(session: Session, question_id: int, include_answers: bool = True) -> dict[str, Any]:
-    q = session.scalar(
-        select(Question)
-        .options(joinedload(Question.options))
-        .where(Question.id == question_id)
-    )
-    if q is None:
-        raise ValueError(f"Question #{question_id} not found.")
-    exam = session.get(StudioExamination, q.examination_id)
-    subj = session.get(Subject, q.subject_id)
-    ch = session.get(Chapter, q.chapter_id)
-    topic = session.get(Topic, q.topic_id) if q.topic_id else None
-    grp = session.get(QuestionGroup, q.group_id) if q.group_id else None
-
+def _build_serialized_question(
+    q: Question,
+    *,
+    exam: StudioExamination | None,
+    subj: Subject | None,
+    ch: Chapter | None,
+    topic: Topic | None,
+    grp: QuestionGroup | None,
+    include_answers: bool,
+) -> dict[str, Any]:
     opts = sorted(q.options, key=lambda o: o.display_order)
     item: dict[str, Any] = {
         "id": q.id,
@@ -444,6 +440,75 @@ def serialize_question(session: Session, question_id: int, include_answers: bool
         item["detailed_solution"] = q.detailed_solution
         item["solution_steps"] = json.loads(q.solution_steps_json) if q.solution_steps_json else []
     return item
+
+
+def serialize_questions_map(
+    session: Session,
+    question_ids: list[int],
+    include_answers: bool = True,
+) -> dict[int, dict[str, Any]]:
+    """Batch-load and serialize questions without N+1 queries over remote Postgres."""
+    if not question_ids:
+        return {}
+    rows = session.scalars(
+        select(Question)
+        .options(joinedload(Question.options))
+        .where(Question.id.in_(question_ids))
+    ).unique().all()
+    if not rows:
+        return {}
+
+    exam_ids = {q.examination_id for q in rows}
+    subj_ids = {q.subject_id for q in rows}
+    ch_ids = {q.chapter_id for q in rows}
+    topic_ids = {q.topic_id for q in rows if q.topic_id}
+    group_ids = {q.group_id for q in rows if q.group_id}
+
+    exams = {e.id: e for e in session.scalars(select(StudioExamination).where(StudioExamination.id.in_(exam_ids))).all()}
+    subjs = {s.id: s for s in session.scalars(select(Subject).where(Subject.id.in_(subj_ids))).all()}
+    chs = {c.id: c for c in session.scalars(select(Chapter).where(Chapter.id.in_(ch_ids))).all()}
+    topics = (
+        {t.id: t for t in session.scalars(select(Topic).where(Topic.id.in_(topic_ids))).all()}
+        if topic_ids
+        else {}
+    )
+    groups = (
+        {g.id: g for g in session.scalars(select(QuestionGroup).where(QuestionGroup.id.in_(group_ids))).all()}
+        if group_ids
+        else {}
+    )
+
+    return {
+        q.id: _build_serialized_question(
+            q,
+            exam=exams.get(q.examination_id),
+            subj=subjs.get(q.subject_id),
+            ch=chs.get(q.chapter_id),
+            topic=topics.get(q.topic_id) if q.topic_id else None,
+            grp=groups.get(q.group_id) if q.group_id else None,
+            include_answers=include_answers,
+        )
+        for q in rows
+    }
+
+
+def serialize_question(session: Session, question_id: int, include_answers: bool = True) -> dict[str, Any]:
+    q = session.scalar(
+        select(Question)
+        .options(joinedload(Question.options))
+        .where(Question.id == question_id)
+    )
+    if q is None:
+        raise ValueError(f"Question #{question_id} not found.")
+    return _build_serialized_question(
+        q,
+        exam=session.get(StudioExamination, q.examination_id),
+        subj=session.get(Subject, q.subject_id),
+        ch=session.get(Chapter, q.chapter_id),
+        topic=session.get(Topic, q.topic_id) if q.topic_id else None,
+        grp=session.get(QuestionGroup, q.group_id) if q.group_id else None,
+        include_answers=include_answers,
+    )
 
 
 def update_question_with_version(

@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 from fpdf import FPDF
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from backend.app.test_studio.assembler import serialize_test_paper
 from backend.app.test_studio.database import get_db_session
@@ -446,13 +446,27 @@ def generate_test_paper_pdf(
             .order_by(TestQuestion.display_order.asc(), TestQuestion.question_number.asc())
         ).all()
 
+        q_ids = [int(tq.question_id) for tq in tq_rows]
+        q_map: dict[int, Question] = (
+            {
+                q.id: q
+                for q in session.scalars(
+                    select(Question).options(joinedload(Question.options)).where(Question.id.in_(q_ids))
+                )
+                .unique()
+                .all()
+            }
+            if q_ids
+            else {}
+        )
+
         # Reconstruct shuffled option key mapping if paper_set != A so Answer Key matches Set B/C/D!
         shuffled_key_lookup: dict[int, str] = {}
         for item, tq in zip(paper_data["questions"], tq_rows):
-            q_obj = session.get(Question, tq.question_id)
+            q_obj = q_map.get(tq.question_id)
             if q_obj is None:
                 continue
-            orig_opts = session.scalars(select(QuestionOption).where(QuestionOption.question_id == q_obj.id)).all()
+            orig_opts = list(q_obj.options)
             orig_correct_texts = {o.option_text.strip() for o in orig_opts if o.is_correct}
             if orig_correct_texts and item.get("options"):
                 # Match by display label position A/B/C/D after shuffling in paper_data["questions"]
@@ -498,7 +512,7 @@ def generate_test_paper_pdf(
             pdf.cell(0, 8, pdf.safe_text(f"STEP-BY-STEP DETAILED SOLUTIONS (SET {clean_set})"), new_x="LMARGIN", new_y="NEXT")
 
             for item, tq in zip(paper_data["questions"], tq_rows):
-                q_obj = session.get(Question, tq.question_id)
+                q_obj = q_map.get(tq.question_id)
                 if q_obj is None:
                     continue
                 ans_lbl = shuffled_key_lookup.get(tq.question_number, "-")

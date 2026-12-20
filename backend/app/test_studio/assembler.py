@@ -28,7 +28,7 @@ from backend.app.test_studio.models import (
     TestQuestion,
     Topic,
 )
-from backend.app.test_studio.question_bank import serialize_question
+from backend.app.test_studio.question_bank import serialize_question, serialize_questions_map
 from backend.app.test_studio.schemas import QUESTION_TYPE_ENUM
 from backend.app.test_studio.validator import validate_question
 
@@ -585,9 +585,14 @@ def serialize_test_paper(
         .order_by(TestQuestion.display_order.asc(), TestQuestion.question_number.asc())
     ).all()
 
+    q_map = serialize_questions_map(
+        session,
+        [int(tq.question_id) for tq in tq_rows],
+        include_answers=include_answers,
+    )
     questions_out: list[dict[str, Any]] = []
     for tq in tq_rows:
-        q_dict = serialize_question(session, tq.question_id, include_answers=include_answers)
+        q_dict = dict(q_map[tq.question_id])
         # Never shuffle options if any option is position-sensitive ("All of the above", "Both A and B", etc.)
         opts = q_dict["options"]
         if shuffle_options_seed is not None and opts and not any(o["is_position_sensitive"] for o in opts):
