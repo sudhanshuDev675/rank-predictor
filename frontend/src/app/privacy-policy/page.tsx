@@ -128,12 +128,11 @@ export default function PrivacyPolicyPage() {
           6. Children&apos;s Privacy &amp; Indian Data Protection (DPDP Act)
         </h2>
         <p>
-          Because competitive examination aspirants in India include learners under 18 years of age
-          (especially NEET UG, JEE, and CUET aspirants), our registration workflow requires students who
-          identify as under 18 to obtain and confirm verifiable parent/guardian review before creating
-          a student account. Signed-in students may delete and permanently anonymize their account
-          data anytime inside their Student Dashboard settings, which immediately removes personal
-          identifiers and terminates active renewals.
+          Because competitive examination aspirants in India include school-aged learners (especially
+          NEET UG, JEE, and CUET aspirants), any aspirant under 18 years of age should create and
+          manage an account only with parent/guardian review and consent. Signed-in students may
+          delete and permanently anonymize their account data anytime inside their Student Dashboard
+          settings, which immediately removes personal identifiers and terminates active renewals.
         </p>
       </section>
 

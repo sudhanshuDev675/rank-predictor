@@ -24,7 +24,7 @@ export function SingleExamPricingSection({
     <section
       id="pricing"
       aria-label="ExamRank AI Pro Pricing"
-      className="no-print rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-[#293147] dark:bg-[#101526] sm:p-8 lg:p-10"
+      className="no-print rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs dark:border-[#314056] dark:bg-[#182233] sm:p-8 lg:p-10"
     >
       <div className="mx-auto max-w-4xl">
         <div className="text-center">

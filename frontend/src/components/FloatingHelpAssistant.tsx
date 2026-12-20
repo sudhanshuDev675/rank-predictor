@@ -188,7 +188,7 @@ export function FloatingHelpAssistant({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Toggle Help and FAQ Assistant"
-        className="inline-flex items-center gap-2 rounded-full bg-[#101B33] px-4 py-2.5 text-xs font-bold text-white shadow-lg ring-1 ring-white/15 transition hover:bg-[#3478F6] cursor-pointer"
+        className="hidden sm:inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#101B33] px-4 py-2.5 text-xs font-bold text-white shadow-lg ring-1 ring-white/15 transition hover:bg-[#3478F6] cursor-pointer"
       >
         <HelpCircle className="h-4 w-4 text-[#60A5FA]" />
         <span>{open ? "Close Help" : "Help & FAQ"}</span>

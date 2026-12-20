@@ -105,7 +105,7 @@ export function RankTrendsAndCutoffs({
     <section
       id="trends"
       aria-label="Rank Trends and Interactive Cutoff Comparison"
-      className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8"
+      className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs dark:border-[#314056] dark:bg-[#182233] sm:p-8"
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5 dark:border-slate-800">
         <div>

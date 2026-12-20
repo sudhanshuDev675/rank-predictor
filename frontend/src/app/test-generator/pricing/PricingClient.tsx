@@ -51,8 +51,6 @@ export default function PricingClientPage() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [dpdpConsent, setDpdpConsent] = useState(false);
-  const [isMinor, setIsMinor] = useState(false);
-  const [guardianConsent, setGuardianConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -104,21 +102,12 @@ export default function PricingClientPage() {
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (authTab === "signup") {
-      if (!dpdpConsent) {
-        setNotice({
-          type: "err",
-          text: "Please review and tick the Privacy Policy consent box before creating an account.",
-        });
-        return;
-      }
-      if (isMinor && !guardianConsent) {
-        setNotice({
-          type: "err",
-          text: "Please confirm parent/guardian approval before creating an account for a student under 18.",
-        });
-        return;
-      }
+    if (authTab === "signup" && !dpdpConsent) {
+      setNotice({
+        type: "err",
+        text: "Please review and tick the Privacy Policy consent box before creating an account.",
+      });
+      return;
     }
     setBusy(true);
     setNotice(null);
@@ -131,8 +120,6 @@ export default function PricingClientPage() {
               display_name: displayName || undefined,
               preferred_exam_code: selectedExamCode,
               dpdp_consent: dpdpConsent,
-              is_minor: isMinor,
-              guardian_consent: guardianConsent,
             })
           : await loginStudent({ email, password });
       setSession({ ...me, authenticated: true });
@@ -658,24 +645,6 @@ export default function PricingClientPage() {
                         . We never sell student data or train unrelated AI models on private attempts.
                       </span>
                     </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={isMinor}
-                        onChange={(e) => setIsMinor(e.target.checked)}
-                      />
-                      <span>I am under 18 years old</span>
-                    </label>
-                    {isMinor && (
-                      <label className="flex items-center gap-2 pl-5 font-medium text-[#101B33] dark:text-white">
-                        <input
-                          type="checkbox"
-                          checked={guardianConsent}
-                          onChange={(e) => setGuardianConsent(e.target.checked)}
-                        />
-                        <span>Parent/guardian has reviewed and approved my account setup.</span>
-                      </label>
-                    )}
                   </div>
                 )}
 

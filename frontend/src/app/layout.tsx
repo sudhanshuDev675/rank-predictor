@@ -12,6 +12,7 @@ import "@fontsource/manrope/latin-800.css";
 
 import { BrandLogo } from "@/components/BrandLogo";
 import { Navbar } from "@/components/Navbar";
+import { StudyPaperBackground } from "@/components/StudyPaperBackground";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { DEDICATED_EXAM_ROUTES, GATE_HUB_SLUG } from "@/lib/dedicatedRoutes";
 import { TEST_GENERATOR_SEO_SPECS } from "@/lib/testGeneratorSeo";
@@ -84,7 +85,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="flex min-h-screen flex-col text-[#202B3C] dark:text-slate-100">
+      <body className="min-h-screen text-[#111827] dark:text-[#F8FAFC]">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -119,13 +120,15 @@ export default function RootLayout({
         ) : null}
 
         <ThemeProvider>
-          <Navbar />
+          <StudyPaperBackground />
+          <div className="relative z-10 flex min-h-screen flex-col">
+            <Navbar />
 
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-            {children}
-          </main>
+            <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+              {children}
+            </main>
 
-          <footer className="no-print border-t border-slate-200 bg-white dark:border-[#293147] dark:bg-[#080B16]">
+            <footer className="no-print border-t border-[#E2E8F0] bg-white dark:border-[#314056] dark:bg-[#182233]">
             <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
               <div className="grid gap-6 md:grid-cols-12 md:items-center">
                 <div className="space-y-2 md:col-span-7">
@@ -277,6 +280,7 @@ export default function RootLayout({
               </div>
             </div>
           </footer>
+          </div>
         </ThemeProvider>
       </body>
     </html>

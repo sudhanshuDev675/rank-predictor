@@ -24,11 +24,7 @@ import { DynamicSubjectInputs } from "@/components/DynamicSubjectInputs";
 import { ExamGuideAndFaq } from "@/components/ExamGuideAndFaq";
 import { FloatingHelpAssistant } from "@/components/FloatingHelpAssistant";
 import { AICommandCenter } from "@/components/home/AICommandCenter";
-import { DailyChallengeHomeCard } from "@/components/home/DailyChallengeHomeCard";
 import { ExamDiscoveryGrid } from "@/components/home/ExamDiscoveryGrid";
-import { PreparationEcosystemSection } from "@/components/home/PreparationEcosystemSection";
-import { ProductBentoShowcase } from "@/components/home/ProductBentoShowcase";
-import { ProductWalkthroughTabs } from "@/components/home/ProductWalkthroughTabs";
 import { SingleExamPricingSection } from "@/components/home/SingleExamPricingSection";
 import { TrustAndFaqSection } from "@/components/home/TrustAndFaqSection";
 import { PredictionResultCard } from "@/components/PredictionResultCard";
@@ -629,8 +625,8 @@ export function PredictorWorkbench({
       <div className="space-y-10">
         {!isFocusedPage ? (
           <>
-            {/* 1. SIGNATURE AI COMMAND CENTER HERO */}
-            <div ref={commandCenterRef}>
+            {/* 1. CENTERED AI TEST STUDIO + GENERATOR CARD */}
+            <div ref={commandCenterRef} className="space-y-4">
               <AICommandCenter
                 studioExams={studioExams}
                 selectedExamCode={studioExamCode}
@@ -645,15 +641,66 @@ export function PredictorWorkbench({
                 onExploreRankPredictors={scrollToCalculator}
                 primaryCtaRef={heroPrimaryCtaRef}
               />
+
+              {/* 2. COMPACT SECONDARY PREDICTOR SHORTCUT CARDS */}
+              <div
+                aria-label="Free Rank and College Predictors"
+                className="no-print mx-auto grid w-full max-w-[960px] gap-4 sm:grid-cols-2"
+              >
+                <button
+                  type="button"
+                  onClick={scrollToCalculator}
+                  className="group flex min-h-[88px] w-full items-start justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left shadow-xs transition hover:border-[#6366F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1] dark:border-[#314056] dark:bg-[#182233] dark:hover:border-[#6366F1] sm:p-5 cursor-pointer"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F6FA] text-[#6366F1] dark:bg-[#111827] dark:text-[#A5B4FC]">
+                      <Sliders className="h-4.5 w-4.5" />
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-[#111827] group-hover:text-[#6366F1] dark:text-[#F8FAFC] sm:text-base">
+                          Rank Predictor
+                        </span>
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-[#16A36A] dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-[#22C55E]">
+                          Free
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-[#A7B2C8]">
+                        Estimate your expected rank based on your marks.
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#64748B] transition-transform group-hover:translate-x-0.5 group-hover:text-[#6366F1] dark:text-[#A7B2C8]" />
+                </button>
+
+                <Link
+                  href="/college-predictor"
+                  className="group flex min-h-[88px] w-full items-start justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left shadow-xs transition hover:border-[#6366F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1] dark:border-[#314056] dark:bg-[#182233] dark:hover:border-[#6366F1] sm:p-5"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F6FA] text-[#6366F1] dark:bg-[#111827] dark:text-[#A5B4FC]">
+                      <Building2 className="h-4.5 w-4.5" />
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-[#111827] group-hover:text-[#6366F1] dark:text-[#F8FAFC] sm:text-base">
+                          College Predictor
+                        </span>
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-[#16A36A] dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-[#22C55E]">
+                          Free
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-[#A7B2C8]">
+                        Find likely colleges based on your rank.
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#64748B] transition-transform group-hover:translate-x-0.5 group-hover:text-[#6366F1] dark:text-[#A7B2C8]" />
+                </Link>
+              </div>
             </div>
 
-            {/* 2. PRODUCT CAPABILITY BENTO SHOWCASE */}
-            <ProductBentoShowcase
-              selectedExamCode={studioExamCode}
-              onTryFreeDemo={() => handleOpenDemoForExam(studioExamCode)}
-            />
-
-            {/* 3. INTERACTIVE EXAMINATION DISCOVERY */}
+            {/* 3. EXISTING RELEVANT EXAM NAVIGATION */}
             <ExamDiscoveryGrid
               studioExams={studioExams}
               selectedExamCode={studioExamCode}
@@ -667,26 +714,11 @@ export function PredictorWorkbench({
               }}
               onTryFreeExamDemo={(code) => handleOpenDemoForExam(code)}
             />
-
-            {/* 4. INTERACTIVE PRODUCT WALKTHROUGH TABS */}
-            <ProductWalkthroughTabs selectedExamCode={studioExamCode} />
-
-            {/* 5. TODAY'S PRACTICE CHALLENGE */}
-            <DailyChallengeHomeCard
-              selectedExamCode={studioExamCode}
-              onTryInlineDemo={() => handleOpenDemoForExam(studioExamCode)}
-            />
-
-            {/* 6. CONNECTED PREPARATION ECOSYSTEM */}
-            <PreparationEcosystemSection
-              selectedExamCode={studioExamCode}
-              onScrollToCalculator={scrollToCalculator}
-              onTryFreeDemo={() => handleOpenDemoForExam(studioExamCode)}
-            />
           </>
         ) : null}
 
         {/* INTERACTIVE CALCULATOR & RESULT WORKBENCH */}
+        <div id="rank-predictors" className="scroll-mt-20">
         <section
           id="calculator"
           ref={calculatorSectionRef}
@@ -1085,9 +1117,10 @@ export function PredictorWorkbench({
             </div>
           ) : null}
         </section>
+        </div>
 
         {/* OFFICIAL COLLEGE PREDICTOR SPOTLIGHT */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-[#111C33]">
+        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6 dark:border-[#314056] dark:bg-[#182233]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#3478F6] dark:text-[#4F8BFF]">

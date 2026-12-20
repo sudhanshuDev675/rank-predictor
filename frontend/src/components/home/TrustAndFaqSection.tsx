@@ -87,7 +87,7 @@ export function TrustAndFaqSection({
       {/* Trust & Credibility */}
       <section
         aria-label="Trust, Validation and Privacy Practices"
-        className="no-print space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-[#293147] dark:bg-[#101526] sm:p-8"
+        className="no-print space-y-6 rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs dark:border-[#314056] dark:bg-[#182233] sm:p-8"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl space-y-2">
