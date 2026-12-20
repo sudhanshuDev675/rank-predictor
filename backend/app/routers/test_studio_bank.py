@@ -297,7 +297,7 @@ def admin_get_environment_readiness() -> dict[str, Any]:
             if is_postgres
             else "Running on ephemeral container SQLite (/tmp). Set DATABASE_URL or TEST_STUDIO_DATABASE_URL (PostgreSQL) in Vercel to persist user accounts, subscriptions, and bank data.",
         },
-        "ai_providers": provider_cfg.get("providers_configured", {}),
+        "ai_providers": provider_cfg.get("configured_providers") or provider_cfg.get("providers_configured") or {},
         "razorpay": {
             "configured": rzp_configured,
             "mode": rzp_mode,
