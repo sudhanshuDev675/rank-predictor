@@ -26,7 +26,7 @@ from backend.app.test_studio.models import (
     Subject,
     UsageAllowance,
 )
-from backend.app.test_studio.question_bank import find_duplicate_question, normalize_question_text
+from backend.app.test_studio.question_bank import find_duplicate_question, normalize_option_text, normalize_question_text
 
 TIME_SENSITIVE_KEYWORDS = (
     "2024",
@@ -67,7 +67,7 @@ def _check_schema_and_types(q: Question) -> tuple[str, float, dict[str, Any], li
 
     opts = sorted(q.options, key=lambda o: o.display_order)
     if opts:
-        norms = [normalize_question_text(o.option_text) for o in opts]
+        norms = [normalize_option_text(o.option_text) for o in opts]
         if len(norms) != len(set(norms)):
             issues.append("Duplicate answer options found.")
 

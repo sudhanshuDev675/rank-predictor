@@ -46,6 +46,12 @@ def normalize_question_text(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned)
 
 
+def normalize_option_text(text: str) -> str:
+    """Normalize option text for uniqueness checks while preserving signs and math operators (+, -, /, ^, .)."""
+    stripped = re.sub(r"\$\$?|\\[\(\)\[\]]", " ", text.lower())
+    return re.sub(r"\s+", " ", stripped).strip()
+
+
 def compute_normalized_text_hash(text: str) -> str:
     norm = normalize_question_text(text)
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()
@@ -156,7 +162,7 @@ class QuestionCreateInput(BaseModel):
             keys = [o.option_key.strip().upper() for o in self.options]
             if len(keys) != len(set(keys)):
                 raise ValueError("Duplicate option keys are not permitted.")
-            norms = [normalize_question_text(o.option_text) for o in self.options]
+            norms = [normalize_option_text(o.option_text) for o in self.options]
             if len(norms) != len(set(norms)):
                 raise ValueError("Duplicate answer option texts detected.")
         return self
