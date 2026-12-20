@@ -1,4 +1,4 @@
-"""Comprehensive tests for Exam-Specific ₹49/mo Subscriptions, Daily 10-Test IST Allowance, Switching & Legacy Migration."""
+"""Comprehensive tests for Exam-Specific ₹49/mo Subscriptions, Daily 5-Test IST Allowance, Switching & Legacy Migration."""
 
 from __future__ import annotations
 

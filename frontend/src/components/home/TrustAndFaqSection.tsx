@@ -58,7 +58,7 @@ const HOME_FAQS = [
       "You hold one active examination per student at ₹49/month. To switch exams, schedule a target examination in Student Dashboard — your current exam remains active until the end of your paid cycle, and the switch takes effect on your next renewal.",
   },
   {
-    question: "When does the 10-test daily generation allowance reset?",
+    question: "When does the 5-test daily generation allowance reset?",
     answer:
       "Daily mock test allowances reset automatically at 00:00 midnight Indian Standard Time (Asia/Kolkata). Viewing, reattempting, or downloading existing test PDFs does not consume your daily allowance.",
   },

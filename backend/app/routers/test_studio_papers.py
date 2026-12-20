@@ -136,7 +136,7 @@ def regenerate_test_question(
     test_question_id: int,
     student: dict[str, Any] | None = Depends(get_optional_student),
 ) -> dict[str, Any]:
-    """Swap/regenerate a single question slot using regeneration fair-usage allowance (does NOT consume daily 10-test limit)."""
+    """Swap/regenerate a single question slot using regeneration fair-usage allowance (does NOT consume daily 5-test limit)."""
     user_id = student["id"] if student else None
     with get_db_session() as session:
         paper = session.scalar(select(TestPaper).where(TestPaper.public_uid == paper_uid))

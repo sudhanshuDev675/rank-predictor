@@ -257,7 +257,7 @@ def test_audit7_all_12_models_max_score_air1_and_top1_calibration() -> None:
 
 
 def test_audit8_9_13_consent_razorpay_lifecycle_and_ist_limit(audit_studio_client: TestClient) -> None:
-    """Verify opt-in DPDP/guardian consent, Razorpay failure/duplicate/renewal/expiry/switch, & IST 10/day."""
+    """Verify opt-in DPDP/guardian consent, Razorpay failure/duplicate/renewal/expiry/switch, & IST 5/day."""
     # Omitted DPDP consent must be rejected (never defaulted True!)
     r_omit = audit_studio_client.post(
         "/api/test-studio/auth/signup",
