@@ -26,6 +26,8 @@ INR_PER_USD = 86.0
 
 # Conservative INR pricing estimates per 1M tokens (input, output)
 MODEL_COSTS_PER_1M_USD: dict[str, tuple[float, float]] = {
+    "gemini-3.5-flash-lite": (0.15, 0.60),
+    "gemini-3.5-flash": (0.30, 1.20),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.5-pro": (1.25, 5.00),
     "gpt-4o-mini": (0.15, 0.60),
@@ -35,7 +37,7 @@ MODEL_COSTS_PER_1M_USD: dict[str, tuple[float, float]] = {
 }
 
 DEFAULT_PROVIDER_MODELS: dict[str, dict[str, str]] = {
-    "gemini": {"fast": "gemini-2.5-flash", "reasoning": "gemini-2.5-pro"},
+    "gemini": {"fast": "gemini-3.5-flash-lite", "reasoning": "gemini-3.5-flash-lite"},
     "openai": {"fast": "gpt-4o-mini", "reasoning": "gpt-4o"},
     "anthropic": {"fast": "claude-3-5-haiku-latest", "reasoning": "claude-3-5-sonnet-latest"},
 }
@@ -405,9 +407,12 @@ def generate_question_batch(
 
     q_types = question_types or ["single_mcq"]
     provider = provider_override or resolve_provider()
-    model = os.getenv("TEST_STUDIO_AI_MODEL", "").strip() or DEFAULT_PROVIDER_MODELS.get(
-        provider.name, DEFAULT_PROVIDER_MODELS["gemini"]
-    )[routing_tier]
+    tier_env = f"TEST_STUDIO_{provider.name.upper()}_{routing_tier.upper()}_MODEL"
+    model = (
+        os.getenv("TEST_STUDIO_AI_MODEL", "").strip()
+        or os.getenv(tier_env, "").strip()
+        or DEFAULT_PROVIDER_MODELS.get(provider.name, DEFAULT_PROVIDER_MODELS["gemini"])[routing_tier]
+    )
 
     safe_note = sanitize_untrusted_text(extra_instructions or "")
     system_prompt = (
