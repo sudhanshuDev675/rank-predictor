@@ -121,18 +121,18 @@ export function ReviewedSampleShowcase({
               <Sparkles className="h-3.5 w-3.5" /> ExamRank AI Test Studio · Flagship Practice Engine
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-[#16A36A] dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" /> ₹49/month per Selected Exam · 10 Tests/Day
+              <ShieldCheck className="h-3.5 w-3.5" /> ₹49/month per Selected Exam · 5 Tests/Day
             </span>
           </div>
           <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-3xl">
             {examCode
               ? `Practice ${examName} with Verified Mock Tests & A4 PDFs`
-              : "Your Exam. Your AI Preparation. Up to 10 Mock Tests Every Day."}
+              : "Your Exam. Your AI Preparation. Up to 5 Mock Tests Every Day."}
           </h2>
           <p className="text-sm leading-relaxed text-[#5A677D] dark:text-slate-300">
             Generate chapter-wise drills, subject tests, and full-length practice papers built from our
             validated question bank first. Preview a free 5-question sample instantly without signing up,
-            or unlock daily 10-test generation for one exam at ₹49/month.
+            or unlock daily 5-test generation for one exam at ₹49/month.
           </p>
         </div>
 
@@ -344,7 +344,7 @@ export function ReviewedSampleShowcase({
                     Wrong answers auto-queue into SM-2 spaced repetition revision drills.
                   </li>
                   <li className="rounded-xl bg-white p-2.5 dark:bg-[#111C33]">
-                    <strong className="text-[#101B33] dark:text-white">10 Tests/Day · IST Reset:</strong> Track
+                    <strong className="text-[#101B33] dark:text-white">5 Tests/Day · IST Reset:</strong> Track
                     daily test allowance &amp; weak chapters inside Student Dashboard.
                   </li>
                 </ul>

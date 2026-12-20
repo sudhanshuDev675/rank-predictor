@@ -8,10 +8,12 @@ const rawProductionUrl =
 
 export const SITE_URL = rawProductionUrl.replace(/\/$/, "");
 
+export const DAILY_MOCK_TEST_LIMIT = 5;
+
 export const SITE_NAME = "ExamRankPredictor";
 export const SITE_TITLE = "ExamRankPredictor 2027 — AI Mock Tests, Rank & College Predictors";
 export const SITE_DESCRIPTION =
-  "Prepare for JEE, NEET, GATE and other competitive exams with personalized AI mock tests. Generate up to 10 tests daily for your chosen exam at ₹49/month. Explore free rank and college predictors.";
+  `Prepare for JEE, NEET, GATE and other competitive exams with personalized AI mock tests. Generate up to ${DAILY_MOCK_TEST_LIMIT} tests daily for your chosen exam at ₹49/month. Explore free rank and college predictors.`;
 export const SITE_KEYWORDS = [
   "ExamRankPredictor",
   "ExamRank AI Studio",

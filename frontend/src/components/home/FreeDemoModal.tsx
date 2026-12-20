@@ -332,7 +332,7 @@ export function FreeDemoModal({ open, examCode, configSummary, onClose }: FreeDe
                       Unlock {examName} AI Pro — ₹49/month
                     </h4>
                     <p className="text-xs leading-relaxed text-slate-300">
-                      Generate up to 10 personalized mock tests every day for your selected examination,
+                      Generate up to 5 personalized mock tests every day for your selected examination,
                       with chapter drills, full mocks, detailed solutions, A4 PDFs, and Mistake Notebook.
                     </p>
                   </div>

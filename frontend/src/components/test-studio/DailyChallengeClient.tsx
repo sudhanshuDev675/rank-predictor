@@ -234,7 +234,7 @@ export function DailyChallengeClient() {
                 href="/test-generator/pricing"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#3478F6] px-4 py-2 text-xs font-bold text-white"
               >
-                Generate 10 Custom Tests/Day (₹49/mo) <ArrowRight className="h-3.5 w-3.5" />
+                Generate 5 Custom Tests/Day (₹49/mo) <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>

@@ -46,7 +46,7 @@ export function PreparationEcosystemSection({
               <Sparkles className="h-5 w-5 text-[#6366F1]" /> AI Test Generator
             </h3>
             <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-              Generate up to 10 personalized mock tests daily, attempt online CBT mocks, export A4
+              Generate up to 5 personalized mock tests daily, attempt online CBT mocks, export A4
               PDFs, and master weak chapters via spaced repetition.
             </p>
           </div>

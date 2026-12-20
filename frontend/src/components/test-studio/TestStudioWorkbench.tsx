@@ -357,7 +357,7 @@ export function TestStudioWorkbench({
               Your Exam. Your AI Preparation. Just ₹49/month.
             </h2>
             <p className="mt-0.5 text-xs text-slate-300">
-              Try a real 5-question demonstration paper free without registration, or choose your competitive exam to generate up to 10 personalized mock tests daily.
+              Try a real 5-question demonstration paper free without registration, or choose your competitive exam to generate up to 5 personalized mock tests daily.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -382,23 +382,47 @@ export function TestStudioWorkbench({
 
       {/* Active Subscriber Daily IST Allowance Bar */}
       {isSubscribed && dailyUsage && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs dark:border-emerald-900/40 dark:bg-emerald-950/25">
-          <div className="flex items-center gap-2 font-semibold text-[#101B33] dark:text-white">
-            <CheckCircle2 className="h-4 w-4 text-[#16A36A]" />
-            <span>
-              {isLegacyAllExam
-                ? "Legacy All-Exam Access"
-                : `${subExamName || "Subscribed Exam"} Active Subscription`}
-              :{" "}
-              <strong>
-                {dailyUsage.completed_tests}/{dailyUsage.daily_limit} tests generated today
-              </strong>{" "}
-              ({dailyUsage.remaining_tests} remaining · {dailyUsage.reset_label})
-            </span>
+        <div
+          className={`space-y-2 rounded-2xl border px-4 py-3 text-xs ${
+            dailyUsage.remaining_tests === 0
+              ? "border-amber-200 bg-amber-50/70 dark:border-amber-900/40 dark:bg-amber-950/25"
+              : "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/40 dark:bg-emerald-950/25"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 font-semibold text-[#101B33] dark:text-white">
+              <CheckCircle2
+                className={`h-4 w-4 ${dailyUsage.remaining_tests === 0 ? "text-amber-600" : "text-[#16A36A]"}`}
+              />
+              <span>
+                {isLegacyAllExam
+                  ? "Legacy All-Exam Access"
+                  : `${subExamName || "Subscribed Exam"} Active Subscription`}
+                :{" "}
+                <strong>
+                  {dailyUsage.completed_tests}/{dailyUsage.daily_limit} tests generated today
+                  {dailyUsage.remaining_tests === 0 ? " — daily limit reached" : ""}
+                </strong>{" "}
+                ({dailyUsage.remaining_tests} remaining · {dailyUsage.reset_label})
+              </span>
+            </div>
+            <Link href="/test-studio/dashboard" className="font-bold text-[#3478F6] hover:underline">
+              Manage Subscription &amp; Exam Switch
+            </Link>
           </div>
-          <Link href="/test-studio/dashboard" className="font-bold text-[#3478F6] hover:underline">
-            Manage Subscription &amp; Exam Switch
-          </Link>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80 dark:bg-slate-800">
+            <div
+              className={`h-full rounded-full transition-all ${
+                dailyUsage.remaining_tests === 0 ? "bg-amber-500" : "bg-[#16A36A]"
+              }`}
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round((dailyUsage.completed_tests / Math.max(1, dailyUsage.daily_limit)) * 100)
+                )}%`,
+              }}
+            />
+          </div>
         </div>
       )}
 

@@ -85,7 +85,7 @@ def test_pricing_is_strictly_single_49_plan_and_dpdp_auth_lifecycle(
     assert plans[0]["plan_code"] == "examrank_ai_pro"
     assert plans[0]["amount_inr"] == 49
     assert plans[0]["currency"] == "INR"
-    assert plans[0]["daily_test_limit"] == 10
+    assert plans[0]["daily_test_limit"] == 5
     assert plans[0]["includes_one_selected_exam_only"] is True
     assert len(pricing.json()["exam_cards"]) >= 12
 

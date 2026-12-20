@@ -522,7 +522,7 @@ export function PredictionResultCard({
               Boost Your {blueprint.short_name} Score with AI Practice Tests
             </div>
             <p className="mt-0.5 text-xs text-[#5A677D] dark:text-slate-300">
-              Try a free 5-question {blueprint.short_name} demo without login, or unlock up to 10 {blueprint.short_name} mock tests daily + A4 PDFs for ₹49/month.
+              Try a free 5-question {blueprint.short_name} demo without login, or unlock up to 5 {blueprint.short_name} mock tests daily + A4 PDFs for ₹49/month.
             </p>
           </div>
         </div>
@@ -537,7 +537,7 @@ export function PredictionResultCard({
             href={`/test-generator/pricing?exam=${encodeURIComponent(result.exam_id)}`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#3478F6]/30 bg-white px-3.5 py-2 text-xs font-bold text-[#3478F6] hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900"
           >
-            ₹49/mo · 10 Tests/Day <ArrowRight className="h-3.5 w-3.5" />
+            ₹49/mo · 5 Tests/Day <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>

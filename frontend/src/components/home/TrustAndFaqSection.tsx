@@ -40,7 +40,7 @@ const HOME_FAQS = [
   {
     question: "What does the ₹49/month ExamRank AI Pro subscription include?",
     answer:
-      "You choose one competitive examination (such as JEE Main, NEET UG, GATE CS, CAT, CLAT, or UPSC Prelims) and unlock up to 10 newly generated mock tests per day, chapter-wise drills, online CBT attempts, A4 PDFs, analytics, and your Mistake Notebook.",
+      "You choose one competitive examination (such as JEE Main, NEET UG, GATE CS, CAT, CLAT, or UPSC Prelims) and unlock up to 5 newly generated mock tests per day, chapter-wise drills, online CBT attempts, A4 PDFs, analytics, and your Mistake Notebook.",
   },
   {
     question: "Do I need an account or payment to try ExamRank AI Studio?",
@@ -220,7 +220,7 @@ export function TrustAndFaqSection({
             </h2>
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
               Attempt a free 5-question verified sample test now with zero signup, or unlock up to
-              10 personalized tests daily for your chosen exam at ₹49/month.
+              5 personalized tests daily for your chosen exam at ₹49/month.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

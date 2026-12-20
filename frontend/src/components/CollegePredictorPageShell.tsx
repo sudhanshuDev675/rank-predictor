@@ -176,7 +176,7 @@ export function CollegePredictorPageShell({
               Prepare for your target college with personalized practice.
             </h2>
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
-              Generate up to 10 custom mock tests every day targeting weak chapters, solve worked
+              Generate up to 5 custom mock tests every day targeting weak chapters, solve worked
               numericals, and aim higher before next counselling.
             </p>
           </div>

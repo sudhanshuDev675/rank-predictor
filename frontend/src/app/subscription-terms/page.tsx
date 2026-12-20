@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { InfoPageShell } from "@/components/InfoPageShell";
-import { buildStaticPageMetadata, SITE_NAME } from "@/lib/site";
+import { buildStaticPageMetadata, DAILY_MOCK_TEST_LIMIT, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = buildStaticPageMetadata({
   title: "Subscription Terms, Cancellation & Refund Policy",
-  description: `Transparent pricing, ₹49/month single-examination rules, 10 daily tests IST reset, cancellation and Razorpay refund policy for ${SITE_NAME}.`,
+  description: `Transparent pricing, ₹49/month single-examination rules, ${DAILY_MOCK_TEST_LIMIT} daily tests IST reset, cancellation and Razorpay refund policy for ${SITE_NAME}.`,
   path: "/subscription-terms",
 });
 
@@ -21,7 +21,7 @@ export default function SubscriptionTermsPage() {
       <section className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-[#101B33] dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-100">
         <p className="text-sm font-semibold">
           Summary: <strong>₹49/month (INR)</strong> unlocks <strong>ONE chosen examination</strong>{" "}
-          with up to <strong>10 newly generated mock tests per day</strong> (resets at 00:00 IST,
+          with up to <strong>{DAILY_MOCK_TEST_LIMIT} newly generated mock tests per day</strong> (resets at 00:00 IST,
           zero carry-forward). All rank predictors, college predictors, and the 5-question demo remain{" "}
           <strong>100% free</strong> without subscription.
         </p>
@@ -46,14 +46,14 @@ export default function SubscriptionTermsPage() {
           </li>
           <li>
             <strong>Daily Allowance &amp; Midnight IST Reset:</strong> Active subscribers may generate up
-            to <strong>10 new mock tests per day</strong> based on Indian Standard Time (Asia/Kolkata).
+            to <strong>{DAILY_MOCK_TEST_LIMIT} new mock tests per day</strong> based on Indian Standard Time (Asia/Kolkata).
             Unused daily slots expire at 00:00 IST and do not carry forward.
           </li>
           <li>
             <strong>Non-Deducting Actions:</strong> Re-viewing previously generated papers, attempting or
             reattempting saved papers online, downloading existing PDFs, reviewing answer keys and
             analytics, failed generation attempts, and replacements for confirmed defective questions do{" "}
-            <strong>not</strong> count against your 10/day quota.
+            <strong>not</strong> count against your {DAILY_MOCK_TEST_LIMIT}/day quota.
           </li>
         </ul>
       </section>

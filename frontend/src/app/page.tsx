@@ -65,7 +65,7 @@ export default function HomePage() {
         },
         {
           "@type": "Offer",
-          name: "ExamRank AI Pro (1 Selected Exam, 10 Mock Tests Daily)",
+          name: "ExamRank AI Pro (1 Selected Exam, 5 Mock Tests Daily)",
           price: "49",
           priceCurrency: "INR",
         },

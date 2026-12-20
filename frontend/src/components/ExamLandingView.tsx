@@ -173,7 +173,7 @@ export function ExamLandingView({
                 ? "Practice Physics, Chemistry and Biology with personalized AI tests."
                 : bp.exam_id.startsWith("gate_")
                 ? "Generate topic-wise and full-length GATE practice tests."
-                : `Generate Up to 10 ${bp.short_name} Mock Tests Daily`}
+                : `Generate Up to 5 ${bp.short_name} Mock Tests Daily`}
             </h2>
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
               Turn your target {bp.short_name} score into focused practice: generate chapter-wise

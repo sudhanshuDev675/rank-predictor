@@ -24,7 +24,7 @@ export default function ChaptersIndexPage() {
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-[#5A677D] dark:text-slate-300">
           Explore high-weightage concepts, reviewed sample problems with KaTeX solutions, common traps,
-          and one-click AI mock test generation for ₹49/month per exam (up to 10 tests daily).
+          and one-click AI mock test generation for ₹49/month per exam (up to 5 tests daily).
         </p>
       </div>
 

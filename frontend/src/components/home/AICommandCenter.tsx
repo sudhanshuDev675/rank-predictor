@@ -20,6 +20,7 @@ import {
   type BuilderTestType,
   type InterpretedTestConfig,
 } from "@/lib/nlTestParser";
+import { DAILY_MOCK_TEST_LIMIT } from "@/lib/site";
 import {
   fetchExamSyllabus,
   formatExamDisplayName,
@@ -204,8 +205,8 @@ export function AICommandCenter({
   const isLegacyAll = Boolean(studentSession?.subscription?.is_legacy_all_exam);
   const subLockedOnCurrent = isSubscribed && !isLegacyAll && subExamCode !== selectedExamCode;
 
-  const dailyRemaining = studentSession?.daily_usage?.remaining_tests ?? 10;
-  const dailyLimit = studentSession?.daily_usage?.daily_limit ?? 10;
+  const dailyRemaining = studentSession?.daily_usage?.remaining_tests ?? DAILY_MOCK_TEST_LIMIT;
+  const dailyLimit = studentSession?.daily_usage?.daily_limit ?? DAILY_MOCK_TEST_LIMIT;
   const examCount = studioExams.length > 0 ? studioExams.length : 12;
 
   function selectExam(code: string) {
@@ -576,7 +577,7 @@ export function AICommandCenter({
         {/* ROW 6: Subtle Lavender Pricing Strip */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDD6FE] bg-[#F0EDFF] px-4 py-3 text-xs dark:border-[#314056] dark:bg-[#1E223B] sm:text-sm">
           <span className="font-semibold text-[#111827] dark:text-[#F8FAFC]">
-            ₹49/month per exam · Up to 10 tests daily
+            ₹49/month per exam · Up to {DAILY_MOCK_TEST_LIMIT} tests daily
           </span>
           <Link
             href={fullStudioHref}

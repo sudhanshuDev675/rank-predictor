@@ -279,7 +279,7 @@ def ensure_non_destructive_schema_upgrades(engine: Engine) -> None:
         if "ts_examinations" in existing_tables:
             cols = {c["name"] for c in insp.get_columns("ts_examinations")}
             if "daily_test_limit" not in cols:
-                conn.execute(text("ALTER TABLE ts_examinations ADD COLUMN daily_test_limit INTEGER NOT NULL DEFAULT 10"))
+                conn.execute(text("ALTER TABLE ts_examinations ADD COLUMN daily_test_limit INTEGER NOT NULL DEFAULT 5"))
 
         if "ts_subscriptions" in existing_tables:
             sub_cols = {c["name"] for c in insp.get_columns("ts_subscriptions")}

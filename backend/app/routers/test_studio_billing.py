@@ -148,7 +148,7 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
             )
             legacy_notice = (
                 f"You are on a legacy all-exam subscription whose full access is preserved until {end_str}. "
-                "Please select your primary exam for your next ₹49/month renewal cycle (10 new mock tests daily)."
+                f"Please select your primary exam for your next ₹49/month renewal cycle ({DEFAULT_DAILY_TEST_LIMIT} new mock tests daily)."
             )
 
         return {
@@ -290,7 +290,7 @@ def get_exam_specific_pricing() -> dict[str, Any]:
 
     return {
         "headline": "Your Exam. Your AI Preparation. Just ₹49/month.",
-        "subheading": "Choose your competitive examination and generate up to 10 personalized mock tests every day.",
+        "subheading": f"Choose your competitive examination and generate up to {DEFAULT_DAILY_TEST_LIMIT} personalized mock tests every day.",
         "plans": [
             {
                 "plan_code": PLAN_CODE,
@@ -303,12 +303,12 @@ def get_exam_specific_pricing() -> dict[str, Any]:
                 "cta_label": "Choose Your Exam & Subscribe — ₹49/month",
                 "includes_one_selected_exam_only": True,
                 "terms": (
-                    "₹49/month covers ONE selected examination only and unlocks up to 10 newly generated mock tests per day "
+                    f"₹49/month covers ONE selected examination only and unlocks up to {DEFAULT_DAILY_TEST_LIMIT} newly generated mock tests per day "
                     "(resets midnight IST; unused tests do not carry forward). One active exam subscription per student at a time. "
                     "You may schedule an examination change for your next billing period or cancel anytime while keeping access until your paid period ends."
                 ),
                 "features": [
-                    "Dedicated access to your chosen examination (10 new mock tests every day)",
+                    f"Dedicated access to your chosen examination ({DEFAULT_DAILY_TEST_LIMIT} new mock tests every day)",
                     "Chapter-wise, Topic-wise, Subject-wise & Full-Length Practice Tests",
                     "Detailed Solutions, Answer Keys & A4 Printable PDFs",
                     "Online Timed Mock Engine, Analytics & Mistake Notebook",

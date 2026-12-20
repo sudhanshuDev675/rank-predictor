@@ -133,7 +133,7 @@ export function ProductWalkthroughTabs({ selectedExamCode }: { selectedExamCode:
                   </div>
                   <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-[#171D30]">
                     <div className="text-[10px] text-slate-400">Daily Allowance</div>
-                    <div className="font-bold text-[#16A36A] dark:text-[#22C55E]">10 Tests / Day (IST Reset)</div>
+                    <div className="font-bold text-[#16A36A] dark:text-[#22C55E]">5 Tests / Day (IST Reset)</div>
                   </div>
                 </div>
                 <div className="rounded-lg border border-dashed border-slate-200 p-3 text-xs text-[#475569] dark:border-[#293147] dark:text-[#94A3B8]">

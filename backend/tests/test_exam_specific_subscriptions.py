@@ -145,7 +145,7 @@ def test_exam_selection_single_active_sub_constraint_and_alias_rejection(sub_cli
     assert pricing.status_code == 200
     cards = pricing.json()["exam_cards"]
     assert len(cards) >= 12
-    assert all(c["amount_inr"] == 49 and c["daily_test_limit"] == 10 for c in cards)
+    assert all(c["amount_inr"] == 49 and c["daily_test_limit"] == 5 for c in cards)
 
     # Requires explicit confirmation before payment
     sub_client.post(
@@ -238,8 +238,8 @@ def test_exam_selection_single_active_sub_constraint_and_alias_rejection(sub_cli
     assert alias_res.json()["detail"]["error_code"] == "EXAM_UNAVAILABLE"
 
 
-def test_daily_10_test_limit_non_deducting_actions_idempotency_and_ist_reset(sub_client: TestClient) -> None:
-    _signup_and_subscribe(sub_client, "daily10@examrankpredictor.in", "jee_main")
+def test_daily_5_test_limit_non_deducting_actions_idempotency_and_ist_reset(sub_client: TestClient) -> None:
+    _signup_and_subscribe(sub_client, "daily5@examrankpredictor.in", "jee_main")
 
     # Idempotent retry using identical idempotency_key returns saved paper without deducting a 2nd slot
     paper_uids = []
@@ -288,8 +288,8 @@ def test_daily_10_test_limit_non_deducting_actions_idempotency_and_ist_reset(sub
     assert sub_client.post(f"/api/test-studio/tests/{paper_uids[0]}/questions/{tq_id}/regenerate").status_code == 200
     assert sub_client.get("/api/test-studio/auth/me").json()["daily_usage"]["completed_tests"] == 1
 
-    # Generate tests #2 through #10 cleanly (varying difficulty/test types must NOT reset allowance)
-    for n in range(2, 11):
+    # Generate tests #2 through #5 cleanly (varying difficulty/test types must NOT reset allowance)
+    for n in range(2, 6):
         res = sub_client.post(
             "/api/test-studio/tests/assemble",
             json={
@@ -304,18 +304,20 @@ def test_daily_10_test_limit_non_deducting_actions_idempotency_and_ist_reset(sub
         )
         assert res.status_code == 200, f"Test #{n} failed: {res.text}"
         assert res.json()["daily_usage"]["completed_tests"] == n
+        assert res.json()["daily_usage"]["daily_limit"] == 5
 
-    # 11th test on the same IST day MUST fail with 429 DAILY_TEST_LIMIT_REACHED
-    eleventh = sub_client.post(
+    # 6th test on the same IST day MUST fail with 429 DAILY_TEST_LIMIT_REACHED
+    sixth = sub_client.post(
         "/api/test-studio/tests/assemble",
-        json={"examination_code": "jee_main", "title": "Test #11 Blocked", "subject_codes": ["physics"], "question_count": 5, "avoid_repeats": False},
+        json={"examination_code": "jee_main", "title": "Test #6 Blocked", "subject_codes": ["physics"], "question_count": 5, "avoid_repeats": False},
     )
-    assert eleventh.status_code == 429
-    assert eleventh.json()["detail"]["error_code"] == "DAILY_TEST_LIMIT_REACHED"
+    assert sixth.status_code == 429
+    assert sixth.json()["detail"]["error_code"] == "DAILY_TEST_LIMIT_REACHED"
+    assert "5/5 tests generated today" in sixth.json()["detail"]["message"]
 
-    # Midnight IST reset verification (23:55 IST -> 00:05 IST next day yields fresh 10 slots, zero carry-forward)
+    # Midnight IST reset verification (23:55 IST -> 00:05 IST next day yields fresh 5 slots, zero carry-forward)
     with get_db_session() as session:
-        user = session.scalar(select(User).where(User.email == "daily10@examrankpredictor.in"))
+        user = session.scalar(select(User).where(User.email == "daily5@examrankpredictor.in"))
         future_ist_midnight_utc = datetime.now(timezone.utc).replace(hour=18, minute=30, second=0, microsecond=0) + timedelta(days=2)
         before_mid = future_ist_midnight_utc - timedelta(minutes=5)  # 23:55 IST
         after_mid = future_ist_midnight_utc + timedelta(minutes=5)   # 00:05 IST next day
@@ -323,8 +325,8 @@ def test_daily_10_test_limit_non_deducting_actions_idempotency_and_ist_reset(sub
         d2, _ = get_ist_date_and_next_reset(after_mid)
         assert d1 != d2
 
-        # Simulate 9 used on d1, atomic slot #10 succeeds & #11 fails on d1, then fresh slot #1 succeeds on d2
-        for _ in range(10):
+        # Simulate 5 used on d1 -> slot #6 fails on d1
+        for _ in range(5):
             slot = reserve_daily_test_slot(session, user_id=user.id, examination_code="jee_main", now=before_mid)
             assert slot["ist_date"] == d1
         with pytest.raises(UsageAllowanceExceededError) as exc_info:
@@ -340,16 +342,42 @@ def test_daily_10_test_limit_non_deducting_actions_idempotency_and_ist_reset(sub
         slot_next = reserve_daily_test_slot(session, user_id=user.id, examination_code="jee_main", now=after_mid)
         assert slot_next["ist_date"] == d2
 
-        # Day d3 (after_mid + 1 day) tests atomic concurrent slot #10 race cleanly
+        # Existing subscriber with 6 tests already recorded today under previous 10-limit: counter preserved, further generation blocked until IST reset
+        from backend.app.test_studio.models import DailyTestAllowance
+        from backend.app.test_studio.subscriptions import get_daily_usage_status
+
+        d4_time = after_mid + timedelta(days=2)
+        d4_ist, _ = get_ist_date_and_next_reset(d4_time)
+        session.add(
+            DailyTestAllowance(
+                user_id=user.id,
+                examination_id=slot["examination_id"],
+                ist_date=d4_ist,
+                daily_limit=10,
+                completed_tests=6,
+                reserved_tests=0,
+            )
+        )
+        session.commit()
+        status_d4 = get_daily_usage_status(session, user_id=user.id, examination_id=slot["examination_id"], now=d4_time)
+        assert status_d4["completed_tests"] == 6
+        assert status_d4["daily_limit"] == 5
+        assert status_d4["remaining_tests"] == 0
+        with pytest.raises(UsageAllowanceExceededError) as exc_legacy_day:
+            reserve_daily_test_slot(session, user_id=user.id, examination_code="jee_main", now=d4_time)
+        assert exc_legacy_day.value.error_code == "DAILY_TEST_LIMIT_REACHED"
+        session.rollback()
+
+        # Day d3 (after_mid + 1 day) tests atomic concurrent slot #5 race cleanly
         d3_time = after_mid + timedelta(days=1)
-        for _ in range(9):
+        for _ in range(4):
             reserve_daily_test_slot(session, user_id=user.id, examination_code="jee_main", now=d3_time)
         session.commit()
         user_id_for_threads = user.id
 
     from concurrent.futures import ThreadPoolExecutor
 
-    def _try_reserve_tenth() -> str:
+    def _try_reserve_fifth() -> str:
         with get_db_session() as s:
             try:
                 reserve_daily_test_slot(s, user_id=user_id_for_threads, examination_code="jee_main", now=d3_time)
@@ -360,7 +388,7 @@ def test_daily_10_test_limit_non_deducting_actions_idempotency_and_ist_reset(sub
                 return exc.error_code
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        outcomes = list(pool.map(lambda _: _try_reserve_tenth(), range(2)))
+        outcomes = list(pool.map(lambda _: _try_reserve_fifth(), range(2)))
     assert outcomes.count("ok") >= 1
     if len([o for o in outcomes if o == "ok"]) == 1:
         assert "DAILY_TEST_LIMIT_REACHED" in outcomes

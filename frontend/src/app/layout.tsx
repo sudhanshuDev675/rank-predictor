@@ -243,7 +243,7 @@ export default function RootLayout({
 
               <div className="mt-5 border-t border-slate-100 pt-5 dark:border-slate-800/80">
                 <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:text-slate-400">
-                  AI Mock Test Generators (₹49/month per Exam · 10 Tests Daily)
+                  AI Mock Test Generators (₹49/month per Exam · 5 Tests Daily)
                 </div>
                 <nav
                   aria-label="AI Mock Test Generators"

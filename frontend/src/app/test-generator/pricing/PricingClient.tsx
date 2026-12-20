@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { ExamIcon } from "@/components/ExamIcon";
+import { DAILY_MOCK_TEST_LIMIT } from "@/lib/site";
 import {
   createProCheckout,
   fetchCurrentStudent,
@@ -38,7 +39,7 @@ export default function PricingClientPage() {
   const [session, setSession] = useState<StudentSessionData | null>(null);
   const [headline, setHeadline] = useState("Your Exam. Your AI Preparation. Just ₹49/month.");
   const [subheading, setSubheading] = useState(
-    "Choose your competitive examination and generate up to 10 personalized mock tests every day."
+    `Choose your competitive examination and generate up to ${DAILY_MOCK_TEST_LIMIT} personalized mock tests every day.`
   );
   const [examCards, setExamCards] = useState<ExamSubscriptionCard[]>([]);
   const [features, setFeatures] = useState<string[]>([]);
@@ -153,7 +154,7 @@ export default function PricingClientPage() {
           amount: order.amount_paise,
           currency: order.currency,
           name: "ExamRankPredictor",
-          description: `${order.examination_name} AI Pro — ₹49/month (10 tests/day)`,
+          description: `${order.examination_name} AI Pro — ₹49/month (${order.daily_test_limit || DAILY_MOCK_TEST_LIMIT} tests/day)`,
           order_id: order.razorpay_order_id,
           handler: async (resp: {
             razorpay_payment_id: string;
@@ -208,7 +209,7 @@ export default function PricingClientPage() {
       {/* Hero Header */}
       <div className="text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#3478F6] dark:bg-blue-950/50 dark:text-blue-300">
-          <Sparkles className="h-3.5 w-3.5" /> One Exam · One Affordable Subscription · 10 Mock Tests Daily
+          <Sparkles className="h-3.5 w-3.5" /> One Exam · One Affordable Subscription · {DAILY_MOCK_TEST_LIMIT} Mock Tests Daily
         </span>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#101B33] sm:text-4xl dark:text-white">
           {headline}
@@ -277,7 +278,7 @@ export default function PricingClientPage() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-xl font-extrabold text-[#101B33] dark:text-white">
-              1. Choose Your Examination (₹49/month · {selectedCard?.daily_test_limit ?? 10} Tests/Day)
+              1. Choose Your Examination (₹49/month · {selectedCard?.daily_test_limit ?? DAILY_MOCK_TEST_LIMIT} Tests/Day)
             </h2>
             <p className="text-xs text-slate-500">
               Select exactly one competitive examination to unlock personalized mock tests, solutions, analytics, and A4 PDFs.
@@ -439,7 +440,7 @@ export default function PricingClientPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Daily Mock Test Allowance:</span>
-              <strong className="text-[#16A36A]">{selectedCard?.daily_test_limit ?? 10} tests/day (IST reset)</strong>
+              <strong className="text-[#16A36A]">{selectedCard?.daily_test_limit ?? DAILY_MOCK_TEST_LIMIT} tests/day (IST reset)</strong>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Billing Cycle:</span>
@@ -455,7 +456,7 @@ export default function PricingClientPage() {
             {(features.length
               ? features
               : [
-                  "Up to 10 newly generated AI + Question Bank mock tests per day for your selected exam",
+                  `Up to ${DAILY_MOCK_TEST_LIMIT} newly generated AI + Question Bank mock tests per day for your selected exam`,
                   "Chapter-wise, Topic-wise, Subject-wise & Full Syllabus Mock Tests",
                   "Verified Answer Keys, Detailed Solutions & A4 Printable PDFs",
                   "Online CBT Mock Engine, Analytics & Mistake Notebook",
@@ -500,7 +501,7 @@ export default function PricingClientPage() {
                   <span>
                     I confirm my ₹49/month subscription unlocks{" "}
                     <strong>{selectedCard?.name || formatExamDisplayName(selectedExamCode)}</strong> only (up to{" "}
-                    {selectedCard?.daily_test_limit ?? 10} newly generated mock tests/day, resetting at midnight IST), and I accept the{" "}
+                    {selectedCard?.daily_test_limit ?? DAILY_MOCK_TEST_LIMIT} newly generated mock tests/day, resetting at midnight IST), and I accept the{" "}
                     <Link href="/subscription-terms" className="font-semibold text-[#3478F6] underline">
                       Subscription Terms &amp; Refund Policy
                     </Link>
@@ -547,12 +548,28 @@ export default function PricingClientPage() {
                 Account: <strong>{session.user.email}</strong>
               </p>
               {session.daily_usage && (
-                <div className="rounded-xl border border-slate-200 bg-[#F5F7FB] p-3.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-[#F5F7FB] p-3.5 text-xs dark:border-slate-800 dark:bg-slate-900">
                   <div className="font-bold text-[#101B33] dark:text-white">
                     {activeSubExamName || "Subscribed Exam"} Daily Allowance: {session.daily_usage.completed_tests}/
                     {session.daily_usage.daily_limit} tests generated today
+                    {session.daily_usage.remaining_tests === 0 ? " — daily limit reached" : ""}
                   </div>
-                  <div className="mt-0.5 text-slate-500">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        session.daily_usage.remaining_tests === 0 ? "bg-amber-500" : "bg-[#16A36A]"
+                      }`}
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round(
+                            (session.daily_usage.completed_tests / Math.max(1, session.daily_usage.daily_limit)) * 100
+                          )
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="text-slate-500">
                     {session.daily_usage.remaining_tests} tests remaining · {session.daily_usage.reset_label}
                   </div>
                 </div>

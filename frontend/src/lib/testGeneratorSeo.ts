@@ -20,17 +20,17 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "ai-test-paper-generator",
     examCode: "jee_main",
-    title: "ExamRank AI Test Paper Generator — Your Exam, 10 Mock Tests Daily for ₹49/month",
+    title: "ExamRank AI Test Paper Generator — Your Exam, 5 Mock Tests Daily for ₹49/month",
     h1: "Your Exam. Your AI Preparation. Just ₹49/month.",
     description:
-      "Choose your competitive examination and generate up to 10 personalized mock tests every day with verified answer keys, detailed solutions, online CBT scoring & A4 PDFs.",
+      "Choose your competitive examination and generate up to 5 personalized mock tests every day with verified answer keys, detailed solutions, online CBT scoring & A4 PDFs.",
     rankPredictorHref: "/exams",
     rankPredictorLabel: "Explore Free Rank Predictors",
     collegePredictorHref: "/college-predictor",
     collegePredictorLabel: "Open Free College Predictor",
     highlights: [
       "One Exam. One Affordable Subscription (₹49/month) — Choose any 1 exam from JEE, NEET, GATE CS/ECE/EE, CAT, CLAT, UPSC, CUET, UGC NET or SSC CGL",
-      "Up to 10 newly generated AI + Question Bank mock tests per day, resetting daily at midnight IST",
+      "Up to 5 newly generated AI + Question Bank mock tests per day, resetting daily at midnight IST",
       "Clean A4 printable PDFs (Question Paper, Answer Key, Detailed Solutions, Combined Copy) in Single & Two-Column layouts",
       "Online CBT Mock Engine with autosave, analytics & Mistake Notebook spaced repetition",
     ],
@@ -45,7 +45,7 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
       {
         question: "How does the ₹49/month ExamRank AI Pro subscription work?",
         answer:
-          "One student holds one active examination subscription at ₹49/month (INR) for their chosen competitive exam, including up to 10 newly generated mock tests per day (resetting at midnight IST). Free rank predictors and college predictors remain 100% free.",
+          "One student holds one active examination subscription at ₹49/month (INR) for their chosen competitive exam, including up to 5 newly generated mock tests per day (resetting at midnight IST). Free rank predictors and college predictors remain 100% free.",
       },
       {
         question: "Can I switch examinations later?",
@@ -57,7 +57,7 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "jee-main-test-paper-generator",
     examCode: "jee_main",
-    title: "JEE Main AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "JEE Main AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "JEE Main AI Mock Test & NTA-Pattern Practice Generator",
     description:
       "Generate personalized JEE Main mock tests, chapter-wise questions, detailed solutions and performance analytics with ExamRank AI Pro for ₹49/month.",
@@ -119,7 +119,7 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "jee-advanced-test-paper-generator",
     examCode: "jee_adv",
-    title: "JEE Advanced AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "JEE Advanced AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "JEE Advanced AI Test Paper Generator (Multiple-Correct, Numerical & Passages)",
     description:
       "Generate personalized JEE Advanced mock tests, multi-concept chapters, partial marking drills, detailed solutions and analytics for ₹49/month.",
@@ -163,7 +163,7 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "neet-test-paper-generator",
     examCode: "neet_ug",
-    title: "NEET UG AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "NEET UG AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "NEET UG AI Mock Test & NCERT Chapter-Wise Practice Generator",
     description:
       "Generate personalized NEET UG mock tests for Botany, Zoology, Physics & Chemistry with detailed solutions and performance analytics for ₹49/month.",
@@ -207,7 +207,7 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "gate-cs-test-paper-generator",
     examCode: "gate_cs",
-    title: "GATE CS AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "GATE CS AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "GATE Computer Science (CS) AI Mock Test & NAT Practice Generator",
     description:
       "Generate personalized GATE CS mock tests covering Aptitude, Engineering Math, Algorithms, OS, DBMS & TOC with NAT tolerance scoring for ₹49/month.",
@@ -249,10 +249,10 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "gate-ece-test-paper-generator",
     examCode: "gate_ece",
-    title: "GATE ECE AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "GATE ECE AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "GATE Electronics & Communication (ECE) AI Mock Test Generator",
     description:
-      "Generate personalized GATE ECE mock tests for Signals, Analog, Digital, Control & Communications with 10 tests daily for ₹49/month.",
+      "Generate personalized GATE ECE mock tests for Signals, Analog, Digital, Control & Communications with 5 tests daily for ₹49/month.",
     rankPredictorHref: "/gate-ece-rank-predictor",
     rankPredictorLabel: "GATE ECE Rank Predictor",
     highlights: [
@@ -278,14 +278,14 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
       {
         question: "What does a GATE ECE subscription include for ₹49/month?",
         answer:
-          "Selecting GATE ECE unlocks up to 10 newly generated GATE ECE mock tests per day (resetting at midnight IST), detailed solutions, NAT validation, A4 PDFs, analytics, and your Mistake Notebook.",
+          "Selecting GATE ECE unlocks up to 5 newly generated GATE ECE mock tests per day (resetting at midnight IST), detailed solutions, NAT validation, A4 PDFs, analytics, and your Mistake Notebook.",
       },
     ],
   },
   {
     slug: "gate-ee-test-paper-generator",
     examCode: "gate_ee",
-    title: "GATE EE AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "GATE EE AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "GATE Electrical Engineering (EE) AI Mock Test Generator",
     description:
       "Generate personalized GATE EE mock tests across Machines, Power Systems, Power Electronics & Control Systems for ₹49/month.",
@@ -321,10 +321,10 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "cat-mock-test-generator",
     examCode: "cat",
-    title: "CAT AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "CAT AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "CAT Mock Test & Sectional Practice Generator (VARC, DILR, QA)",
     description:
-      "Generate personalized CAT mock tests featuring RC passages, DILR sets, Quantitative Ability MCQs and TITA questions — up to 10 tests daily for ₹49/month.",
+      "Generate personalized CAT mock tests featuring RC passages, DILR sets, Quantitative Ability MCQs and TITA questions — up to 5 tests daily for ₹49/month.",
     rankPredictorHref: "/cat-percentile-predictor",
     rankPredictorLabel: "CAT Percentile Predictor",
     highlights: [
@@ -357,10 +357,10 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "clat-mock-test-generator",
     examCode: "clat_ug",
-    title: "CLAT UG AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "CLAT UG AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "CLAT UG AI Mock Test & Passage-Based Practice Generator",
     description:
-      "Generate personalized CLAT UG mock tests for Legal Reasoning, Logical Reasoning, Reading Comprehension, GK & Quant — 10 tests daily for ₹49/month.",
+      "Generate personalized CLAT UG mock tests for Legal Reasoning, Logical Reasoning, Reading Comprehension, GK & Quant — 5 tests daily for ₹49/month.",
     rankPredictorHref: "/clat-rank-predictor",
     rankPredictorLabel: "CLAT UG Rank Predictor",
     highlights: [
@@ -399,7 +399,7 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "upsc-test-paper-generator",
     examCode: "upsc_prelims",
-    title: "UPSC Prelims AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "UPSC Prelims AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "UPSC Civil Services Prelims (GS-I) AI Mock Test Generator",
     description:
       "Generate personalized UPSC Prelims mock tests with statement-based GS-I questions, bilingual Hindi/English PDFs & detailed solutions for ₹49/month.",
@@ -442,7 +442,7 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "cuet-test-paper-generator",
     examCode: "cuet_ug",
-    title: "CUET UG AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "CUET UG AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "CUET UG AI Mock Test Generator (Language, Domains & General Test)",
     description:
       "Generate personalized CUET UG domain, comprehension and General Test mock papers with instant scoring & detailed solutions for ₹49/month.",
@@ -483,10 +483,10 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "ugc-net-test-paper-generator",
     examCode: "ugc_net",
-    title: "UGC NET AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "UGC NET AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "UGC NET Paper 1 & Subject Mock Test Generator",
     description:
-      "Generate personalized UGC NET Paper 1 Teaching & Research Aptitude mock tests with detailed solutions & analytics — 10 tests daily for ₹49/month.",
+      "Generate personalized UGC NET Paper 1 Teaching & Research Aptitude mock tests with detailed solutions & analytics — 5 tests daily for ₹49/month.",
     rankPredictorHref: "/ugc-net-rank-predictor",
     rankPredictorLabel: "UGC NET Percentile Predictor",
     highlights: [
@@ -525,10 +525,10 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
   {
     slug: "ssc-cgl-test-paper-generator",
     examCode: "ssc_cgl",
-    title: "SSC CGL AI Mock Test Generator — 10 Tests Daily for ₹49/month",
+    title: "SSC CGL AI Mock Test Generator — 5 Tests Daily for ₹49/month",
     h1: "SSC CGL Tier-1 & Tier-2 AI Mock Test Generator",
     description:
-      "Generate personalized SSC CGL Tier-1 & Tier-2 mock tests for Quant, Reasoning, GK & English with bilingual PDFs — 10 tests daily for ₹49/month.",
+      "Generate personalized SSC CGL Tier-1 & Tier-2 mock tests for Quant, Reasoning, GK & English with bilingual PDFs — 5 tests daily for ₹49/month.",
     rankPredictorHref: "/ssc-cgl-rank-predictor",
     rankPredictorLabel: "SSC CGL Rank Predictor",
     highlights: [

@@ -72,7 +72,7 @@ class StudioExamination(Base):
     conducting_body: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    daily_test_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    daily_test_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
@@ -461,7 +461,7 @@ class DailyTestAllowance(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("ts_users.id", ondelete="CASCADE"), nullable=False, index=True)
     examination_id: Mapped[int] = mapped_column(ForeignKey("ts_examinations.id", ondelete="CASCADE"), nullable=False, index=True)
     ist_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)  # YYYY-MM-DD in Asia/Kolkata
-    daily_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    daily_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
     completed_tests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     reserved_tests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

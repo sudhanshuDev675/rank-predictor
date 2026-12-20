@@ -7,6 +7,7 @@ import { ArrowRight, CheckCircle2, Lock, Play, Search, Sparkles } from "lucide-r
 import { ExamIcon } from "@/components/ExamIcon";
 import { getExamPath } from "@/lib/examCatalog";
 import { getTestGeneratorPathForExam } from "@/lib/testGeneratorSeo";
+import { DAILY_MOCK_TEST_LIMIT } from "@/lib/site";
 import { formatExamDisplayName, type StudentSessionData } from "@/lib/testStudioApi";
 import type { StudioExamSummary } from "@/lib/testStudioTypes";
 
@@ -40,8 +41,8 @@ export function ExamDiscoveryGrid({
   const isSubscribed = Boolean(studentSession?.authenticated && studentSession?.subscription?.active);
   const subExamCode = studentSession?.subscription?.subscribed_examination?.code || null;
   const isLegacyAll = Boolean(studentSession?.subscription?.is_legacy_all_exam);
-  const remainingToday = studentSession?.daily_usage?.remaining_tests ?? 10;
-  const dailyLimit = studentSession?.daily_usage?.daily_limit ?? 10;
+  const remainingToday = studentSession?.daily_usage?.remaining_tests ?? DAILY_MOCK_TEST_LIMIT;
+  const dailyLimit = studentSession?.daily_usage?.daily_limit ?? DAILY_MOCK_TEST_LIMIT;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -73,7 +74,7 @@ export function ExamDiscoveryGrid({
           </h2>
           <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
             Select any exam below to load its subjects into the AI Command Center or launch its
-            free 5-question demonstration. Subscriptions apply exclusively to one selected exam (10
+            free 5-question demonstration. Subscriptions apply exclusively to one selected exam ({DAILY_MOCK_TEST_LIMIT}{" "}
             tests/day).
           </p>
         </div>
@@ -208,7 +209,7 @@ export function ExamDiscoveryGrid({
               <div className="mt-4 space-y-2.5 border-t border-slate-200/80 pt-3 dark:border-[#293147]">
                 <div className="flex items-center justify-between text-[11px] font-bold">
                   <span className="text-[#4F46E5] dark:text-indigo-300">₹49/month per exam</span>
-                  <span className="text-slate-500 dark:text-[#94A3B8]">Up to 10 tests daily</span>
+                  <span className="text-slate-500 dark:text-[#94A3B8]">Up to {DAILY_MOCK_TEST_LIMIT} tests daily</span>
                 </div>
 
                 {isLockedOther ? (

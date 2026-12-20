@@ -1,4 +1,4 @@
-"""Examination-Specific Single Subscription (₹49/mo per Exam), 10 Tests/Day IST Allowance, Razorpay & Exam Switching."""
+"""Examination-Specific Single Subscription (₹49/mo per Exam), 5 Tests/Day IST Allowance, Razorpay & Exam Switching."""
 
 from __future__ import annotations
 
@@ -32,7 +32,8 @@ PLAN_AMOUNT_INR = 49
 PLAN_AMOUNT_PAISE = 4900
 PLAN_CURRENCY = "INR"
 BILLING_CYCLE = "monthly"
-DEFAULT_DAILY_TEST_LIMIT = 10
+DAILY_MOCK_TEST_LIMIT = 5
+DEFAULT_DAILY_TEST_LIMIT = DAILY_MOCK_TEST_LIMIT
 
 # Administrator-configurable internal AI/regeneration fair-usage guardrails per subscriber/month
 DEFAULT_FAIR_USAGE_CONFIG: dict[str, int] = {
@@ -229,7 +230,7 @@ def enforce_student_entitlement(
         return None
     if user_id is None:
         raise EntitlementError(
-            "Sign in and subscribe to your chosen exam (₹49/month, 10 mock tests/day) or try the free 5-question demo.",
+            f"Sign in and subscribe to your chosen exam (₹49/month, {DEFAULT_DAILY_TEST_LIMIT} mock tests/day) or try the free 5-question demo.",
             status_code=401,
             error_code="SUBSCRIPTION_REQUIRED",
         )
@@ -243,7 +244,7 @@ def enforce_student_entitlement(
                 error_code="SUBSCRIPTION_EXPIRED",
             )
         raise EntitlementError(
-            "An active ₹49/month examination subscription is required. Choose your examination to unlock up to 10 tests daily.",
+            f"An active ₹49/month examination subscription is required. Choose your examination to unlock up to {DEFAULT_DAILY_TEST_LIMIT} tests daily.",
             status_code=403,
             error_code="SUBSCRIPTION_REQUIRED",
         )
@@ -271,7 +272,7 @@ def enforce_student_entitlement(
 
 
 # ---------------------------------------------------------------------------
-# Daily 10-Test Allowance (IST Midnight Reset, Atomic Slot Reservation)
+# Daily 5-Test Allowance (IST Midnight Reset, Atomic Slot Reservation)
 # ---------------------------------------------------------------------------
 
 def get_daily_usage_status(
@@ -394,7 +395,7 @@ def reserve_daily_test_slot(
     if res.rowcount != 1:
         status = get_daily_usage_status(session, user_id=user_id, examination_id=exam.id, now=now)
         raise UsageAllowanceExceededError(
-            f"Daily limit reached for {exam.short_name}: {status['completed_tests']}/{status['daily_limit']} tests generated today. Allowance resets at midnight IST.",
+            f"{status['completed_tests']}/{status['daily_limit']} tests generated today — daily limit reached for {exam.short_name}. Allowance resets at midnight IST.",
             error_code="DAILY_TEST_LIMIT_REACHED",
             extra=status,
         )

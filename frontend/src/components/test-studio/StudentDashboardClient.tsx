@@ -407,11 +407,25 @@ export function StudentDashboardClient() {
               </h2>
               {sub.active && du ? (
                 <div className="mt-3 space-y-2 text-xs">
-                  <div className="rounded-xl bg-blue-50/70 p-3 dark:bg-blue-950/30">
+                  <div className="space-y-2 rounded-xl bg-blue-50/70 p-3 dark:bg-blue-950/30">
                     <div className="font-bold text-[#101B33] dark:text-white">
                       {subExam ? subExam.short_name : "Subscribed Exam"}: {du.completed_tests}/{du.daily_limit} tests generated today
+                      {du.remaining_tests === 0 ? " — daily limit reached" : ""}
                     </div>
-                    <div className="mt-1 text-slate-600 dark:text-slate-300">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/90 dark:bg-slate-800">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          du.remaining_tests === 0 ? "bg-amber-500" : "bg-[#16A36A]"
+                        }`}
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round((du.completed_tests / Math.max(1, du.daily_limit)) * 100)
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="text-slate-600 dark:text-slate-300">
                       {du.remaining_tests} tests remaining today · {du.reset_label}
                     </div>
                   </div>
@@ -432,7 +446,7 @@ export function StudentDashboardClient() {
                 </div>
               ) : (
                 <p className="mt-3 text-xs text-slate-500">
-                  Choose one competitive examination at ₹49/month to generate up to 10 personalized mock tests daily.
+                  Choose one competitive examination at ₹49/month to generate up to 5 personalized mock tests daily.
                 </p>
               )}
             </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { InfoPageShell } from "@/components/InfoPageShell";
-import { buildStaticPageMetadata, SITE_NAME } from "@/lib/site";
+import { buildStaticPageMetadata, DAILY_MOCK_TEST_LIMIT, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = buildStaticPageMetadata({
   title: "About",
@@ -146,7 +146,7 @@ export default function AboutPage() {
           <Link href="/test-generator/pricing" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
             ExamRank AI Pro (₹49/month per exam)
           </Link>{" "}
-          adds up to 10 AI + verified question-bank mock tests per day for one selected examination.
+          adds up to {DAILY_MOCK_TEST_LIMIT} AI + verified question-bank mock tests per day for one selected examination.
           Please review our{" "}
           <Link href="/disclaimer" className="font-semibold text-[#3478F6] underline dark:text-[#4F8BFF]">
             Disclaimer

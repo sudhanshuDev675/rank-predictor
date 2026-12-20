@@ -16,6 +16,7 @@ import {
 import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme } from "@/components/ThemeProvider";
 import { ADMIN_AUTH_EVENT, fetchAdminAuthStatus } from "@/lib/api";
+import { DAILY_MOCK_TEST_LIMIT } from "@/lib/site";
 import { fetchCurrentStudent, type StudentSessionData } from "@/lib/testStudioApi";
 
 const NAV_LINKS = [
@@ -76,7 +77,7 @@ export function Navbar() {
             ExamRank AI Pro
           </span>
           <span className="text-slate-300">
-            Your chosen exam · Up to 10 mock tests daily · ₹49/month
+            Your chosen exam · Up to {DAILY_MOCK_TEST_LIMIT} mock tests daily · ₹49/month
           </span>
           <Link
             href="/#command-center"
@@ -156,7 +157,8 @@ export function Navbar() {
             >
               <LayoutDashboard className="h-3.5 w-3.5" />
               <span>
-                Dashboard ({studentSession?.daily_usage?.remaining_tests ?? 10}/10)
+                Dashboard ({studentSession?.daily_usage?.remaining_tests ?? DAILY_MOCK_TEST_LIMIT}/
+                {studentSession?.daily_usage?.daily_limit ?? DAILY_MOCK_TEST_LIMIT})
               </span>
             </Link>
           ) : (
@@ -228,7 +230,7 @@ export function Navbar() {
               className="mb-1 flex items-center justify-between rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] px-3.5 py-2.5 text-sm font-bold text-white shadow-xs"
             >
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4" /> AI Test Studio · 10 Tests/Day
+                <Sparkles className="h-4 w-4" /> AI Test Studio · {DAILY_MOCK_TEST_LIMIT} Tests/Day
               </span>
               <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">₹49/mo</span>
             </Link>

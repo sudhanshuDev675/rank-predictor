@@ -1544,7 +1544,7 @@ export function CollegePredictorWorkbench({
               <Sparkles className="h-3.5 w-3.5" /> Aiming for a Better Rank in the Next Session?
             </div>
             <p className="mt-1 text-xs text-[#5A677D] dark:text-slate-300">
-              Generate up to 10 personalized mock tests daily with verified answer keys, detailed solutions &amp; A4 PDFs for{" "}
+              Generate up to 5 personalized mock tests daily with verified answer keys, detailed solutions &amp; A4 PDFs for{" "}
               <strong>{EXAM_TABS.find((t) => t.code === examCode)?.title || "your exam"}</strong> at ₹49/month.
             </p>
           </div>

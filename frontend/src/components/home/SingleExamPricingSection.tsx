@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Play, ShieldCheck, Sparkles } from "lucide-react";
 
+import { DAILY_MOCK_TEST_LIMIT } from "@/lib/site";
+
 const INCLUDED_BENEFITS = [
-  "Up to 10 newly generated mock tests every day for your chosen exam",
+  `Up to ${DAILY_MOCK_TEST_LIMIT} newly generated mock tests every day for your chosen exam`,
   "Chapter-wise, topic-wise, subject-wise, and weak-chapter practice",
   "Full-length examination simulations where 2027 bulletins are verified",
   "Detailed step-by-step solutions and verified answer keys",
@@ -57,7 +59,7 @@ export function SingleExamPricingSection({
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                   Covers <strong>one selected examination</strong> at a time with up to{" "}
-                  <strong>10 newly generated tests daily</strong> resetting at{" "}
+                  <strong>{DAILY_MOCK_TEST_LIMIT} newly generated tests daily</strong> resetting at{" "}
                   <strong>00:00 IST (Asia/Kolkata)</strong>.
                 </p>
               </div>
