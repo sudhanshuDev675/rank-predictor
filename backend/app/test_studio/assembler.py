@@ -307,23 +307,80 @@ def assemble_test_paper(
                 )
             )
 
-    # Resolve optional chapter & topic filters
-    chapter_ids: list[int] = []
+    # Resolve optional chapter & topic filters scoped strictly to this examination (and per subject)
+    chapter_rows: list[Chapter] = []
     if payload.chapter_codes:
-        chapter_ids = list(
-            session.scalars(select(Chapter.id).where(Chapter.code.in_(payload.chapter_codes))).all()
+        chapter_rows = list(
+            session.scalars(
+                select(Chapter)
+                .join(Subject, Subject.id == Chapter.subject_id)
+                .where(
+                    Subject.examination_id == exam.id,
+                    Chapter.code.in_(payload.chapter_codes),
+                )
+            ).all()
         )
-    topic_ids: list[int] = []
-    if payload.topic_codes:
-        topic_ids = list(
-            session.scalars(select(Topic.id).where(Topic.code.in_(payload.topic_codes))).all()
-        )
+        if not chapter_rows:
+            raise ValueError(
+                f"Requested chapter filter {payload.chapter_codes} does not belong to '{exam.code}'."
+            )
 
+    topic_rows: list[Topic] = []
+    if payload.topic_codes:
+        topic_rows = list(
+            session.scalars(
+                select(Topic)
+                .join(Chapter, Chapter.id == Topic.chapter_id)
+                .join(Subject, Subject.id == Chapter.subject_id)
+                .where(
+                    Subject.examination_id == exam.id,
+                    Topic.code.in_(payload.topic_codes),
+                )
+            ).all()
+        )
+        if not topic_rows:
+            raise ValueError(
+                f"Requested topic filter {payload.topic_codes} does not belong to '{exam.code}'."
+            )
+
+    chapter_ids_by_subject: dict[int, list[int]] = {}
+    for ch in chapter_rows:
+        chapter_ids_by_subject.setdefault(ch.subject_id, []).append(ch.id)
+
+    # If chapter_codes was requested without narrowing subject_codes in custom mode, scope sections to matching subjects only
+    if chapter_rows and not payload.subject_codes and payload.mode != "official_pattern":
+        matching_subject_ids = set(chapter_ids_by_subject.keys())
+        filtered_plans = [sp for sp in section_plans if sp.subject_id in matching_subject_ids]
+        if filtered_plans:
+            # Rebalance target question counts across matching subjects so requested count is preserved
+            total_req = sum(sp.target_count for sp in section_plans)
+            base_c = total_req // len(filtered_plans)
+            rem_c = total_req % len(filtered_plans)
+            for idx, sp in enumerate(filtered_plans):
+                sp.target_count = base_c + (1 if idx < rem_c else 0)
+            section_plans = filtered_plans
+
+    all_topic_ids = [t.id for t in topic_rows]
     exclude_ids = _seen_question_ids_for_user(session, user_id) if payload.avoid_repeats else set()
     selected_pairs: list[tuple[SectionPlan, Question]] = []
     shortages: list[dict[str, Any]] = []
 
     for sec in section_plans:
+        sec_chapter_ids = (
+            chapter_ids_by_subject.get(sec.subject_id, []) if chapter_rows else []
+        )
+        if chapter_rows and not sec_chapter_ids:
+            shortages.append(
+                {
+                    "section": sec.section_name,
+                    "difficulty": payload.difficulty,
+                    "requested": sec.target_count,
+                    "retrieved": 0,
+                    "deficit": sec.target_count,
+                }
+            )
+            continue
+
         diff_targets = compute_difficulty_counts(sec.target_count, payload.difficulty, payload.difficulty_distribution)
         sec_selected: list[Question] = []
 
@@ -335,8 +392,8 @@ def assemble_test_paper(
                 session,
                 examination_id=exam.id,
                 subject_id=sec.subject_id,
-                chapter_ids=chapter_ids,
-                topic_ids=topic_ids,
+                chapter_ids=sec_chapter_ids,
+                topic_ids=all_topic_ids,
                 question_types=sec.question_types,
                 difficulty=diff_label,
                 language=payload.language,
@@ -391,8 +448,8 @@ def assemble_test_paper(
                         session,
                         examination_id=exam.id,
                         subject_id=sec.subject_id,
-                        chapter_ids=chapter_ids,
-                        topic_ids=topic_ids,
+                        chapter_ids=sec_chapter_ids,
+                        topic_ids=all_topic_ids,
                         question_types=sec.question_types,
                         difficulty=alt_diff,
                         language=payload.language,

@@ -179,9 +179,13 @@ export interface AssembledTestPaper {
   status: string;
   paper_set?: string;
   shortage_report?: {
-    total_requested: number;
-    total_available: number;
-    shortages: Array<{
+    total_requested?: number;
+    total_available?: number;
+    requested?: number;
+    available?: number;
+    strict_filter_enforced?: boolean;
+    message?: string;
+    shortages?: Array<{
       section: string;
       subject_code: string;
       difficulty: string;

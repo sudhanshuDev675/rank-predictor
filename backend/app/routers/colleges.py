@@ -246,7 +246,7 @@ def list_published_dataset_versions(
     _read_limiter.check(_client_key(request))
     response.headers["Cache-Control"] = "public, max-age=300"
 
-    conditions = ["dv.status = 'published'"]
+    conditions = ["dv.status = 'published'", "dv.record_count > 0"]
     params: list[Any] = []
     if examination_code:
         conditions.append("e.code = ?")

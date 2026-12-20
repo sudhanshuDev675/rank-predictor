@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PredictorWorkbench } from "@/components/PredictorWorkbench";
 import {
   GATE_HUB_SLUG,
+  blueprintToDetail,
   getAllStaticBlueprints,
   getExamPath,
   getStaticExamSummaries,
@@ -99,6 +100,7 @@ export default function HomePage() {
       <PredictorWorkbench
         initialExams={initialExams}
         initialStudioExams={initialStudioExams}
+        initialDetail={staticBlueprints[0] ? blueprintToDetail(staticBlueprints[0]) : null}
       />
     </>
   );

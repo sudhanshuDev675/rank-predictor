@@ -18,15 +18,69 @@ export function allocateSubjectScoresForTarget(
   blueprint: ExamBlueprintConfig,
   targetTotal: number
 ): Record<string, number> {
-  const { total_max_marks, min_possible_marks } = blueprint.scoring;
+  const { total_max_marks, min_possible_marks, correct_marks, incorrect_marks } = blueprint.scoring;
+  const clampedTarget = Math.min(total_max_marks, Math.max(min_possible_marks, targetTotal));
   const span = Math.max(total_max_marks - min_possible_marks, 1);
-  const progress = Math.min(1, Math.max(0, (targetTotal - min_possible_marks) / span));
+  const progress = Math.min(1, Math.max(0, (clampedTarget - min_possible_marks) / span));
 
-  const scores: Record<string, number> = {};
-  for (const subj of blueprint.subjects) {
+  const integerGranularity =
+    Number.isInteger(clampedTarget) &&
+    Number.isInteger(correct_marks) &&
+    Number.isInteger(incorrect_marks) &&
+    blueprint.subjects.every((s) => Number.isInteger(s.min_marks) && Number.isInteger(s.max_marks));
+
+  // Choose discrete step (1 mark for integer-marked exams, 0.25/0.5 for decimal negative schemes)
+  const step = integerGranularity ? 1 : Math.abs(incorrect_marks) % 0.5 !== 0 ? 0.25 : 0.5;
+  const scale = Math.round(1 / step);
+  const targetUnits = Math.round(clampedTarget * scale);
+
+  const rawEntries = blueprint.subjects.map((subj, idx) => {
     const subjSpan = subj.max_marks - subj.min_marks;
     const raw = subj.min_marks + progress * subjSpan;
-    scores[subj.id] = Math.round(raw);
+    const rawUnits = raw * scale;
+    const minUnits = Math.ceil(subj.min_marks * scale);
+    const maxUnits = Math.floor(subj.max_marks * scale);
+    const baseUnits = Math.min(maxUnits, Math.max(minUnits, Math.floor(rawUnits + 1e-9)));
+    return {
+      id: subj.id,
+      idx,
+      prio: subj.tie_breaker_priority ?? idx + 1,
+      minUnits,
+      maxUnits,
+      units: baseUnits,
+      frac: rawUnits - baseUnits,
+    };
+  });
+
+  let currentUnits = rawEntries.reduce((acc, item) => acc + item.units, 0);
+  let guard = 0;
+
+  // Largest-remainder unit redistribution so subject allocations sum EXACTLY to clampedTarget
+  while (currentUnits < targetUnits && guard < 1000) {
+    guard += 1;
+    const candidates = rawEntries
+      .filter((e) => e.units < e.maxUnits)
+      .sort((a, b) => b.frac - a.frac || a.prio - b.prio || a.idx - b.idx);
+    if (candidates.length === 0) break;
+    candidates[0].units += 1;
+    candidates[0].frac -= 1;
+    currentUnits += 1;
+  }
+
+  while (currentUnits > targetUnits && guard < 1000) {
+    guard += 1;
+    const candidates = rawEntries
+      .filter((e) => e.units > e.minUnits)
+      .sort((a, b) => a.frac - b.frac || b.prio - a.prio || b.idx - a.idx);
+    if (candidates.length === 0) break;
+    candidates[0].units -= 1;
+    candidates[0].frac += 1;
+    currentUnits -= 1;
+  }
+
+  const scores: Record<string, number> = {};
+  for (const item of rawEntries) {
+    scores[item.id] = Number((item.units / scale).toFixed(2));
   }
   return scores;
 }

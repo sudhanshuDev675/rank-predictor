@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
 
 from backend.app.test_studio.assembler import replace_question_in_paper, serialize_test_paper
@@ -348,79 +348,237 @@ def download_signed_pdf(
 def bootstrap_public_demo_paper(
     request: Request,
     exam_code: str = Query("jee_main"),
+    subject_code: str | None = Query(None),
+    chapter_code: str | None = Query(None),
+    difficulty: str | None = Query(None),
+    test_type: str | None = Query(None),
 ) -> dict[str, Any]:
-    """Return or build a verified, free visitor demonstration paper without requiring signup."""
+    """Return or build a verified, free visitor demonstration paper without requiring signup.
+
+    Enforces exact exam, subject, chapter, and difficulty filters — never silently substitutes
+    unrelated subjects or chapters when fewer than 5 questions match.
+    """
     client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "local")).split(",")[0].strip()
     check_rate_limit(f"demo:{client_ip}", max_requests=60, window_seconds=300)
     clean_code = exam_code.strip().lower() or "jee_main"
+    clean_subject = (subject_code or "").strip().lower()
+    if clean_subject in {"", "all"}:
+        clean_subject = ""
+    clean_chapter = (chapter_code or "").strip().lower()
+    if clean_chapter in {"", "all"}:
+        clean_chapter = ""
+    clean_diff = (difficulty or "").strip().lower()
+    if clean_diff in {"", "mixed", "all"}:
+        clean_diff = ""
+    if clean_diff and clean_diff not in {"easy", "medium", "hard"}:
+        raise HTTPException(status_code=400, detail=f"Unsupported difficulty filter '{difficulty}'.")
+    clean_test_type = (test_type or "").strip().lower() or "custom_practice"
+    if clean_test_type not in {"chapter_wise", "topic_wise", "subject_wise", "full_mock", "custom_practice"}:
+        clean_test_type = "custom_practice"
+
     with get_db_session() as session:
         exam = session.scalar(select(StudioExamination).where(StudioExamination.code == clean_code))
         if exam is None:
             raise HTTPException(status_code=404, detail=f"Examination '{clean_code}' not found.")
 
-        existing_demo = session.scalar(
-            select(TestPaper)
-            .where(TestPaper.is_demo.is_(True), TestPaper.examination_id == exam.id)
-            .order_by(TestPaper.id.desc())
-        )
-        if existing_demo is not None:
-            record_analytics_event(session, "demo_started", examination_code=exam.code)
-            session.commit()
-            return serialize_test_paper(session, existing_demo.public_uid, include_answers=False)
-
+        import hashlib
         import json
-        from backend.app.test_studio.bank_seed import ensure_starter_bank_for_exam
-        from backend.app.test_studio.models import Subject, TestBlueprint
+        from backend.app.test_studio.bank_seed import STARTER_QUESTIONS_BY_EXAM, ensure_starter_bank_for_exam
+        from backend.app.test_studio.models import Chapter, Subject, TestBlueprint
 
-        ensure_starter_bank_for_exam(session, exam.code, actor="demo_seed")
-        picked_questions = list(
-            session.scalars(
-                select(Question)
-                .where(
+        expected_starter_len = len(STARTER_QUESTIONS_BY_EXAM.get(exam.code, []))
+        current_validated_cnt = (
+            session.scalar(
+                select(func.count(Question.id)).where(
                     Question.examination_id == exam.id,
                     Question.is_active.is_(True),
                     Question.validation_status == "validated",
                 )
-                .order_by(Question.id.asc())
-                .limit(5)
-            ).all()
+            )
+            or 0
+        )
+        if current_validated_cnt < expected_starter_len:
+            ensure_starter_bank_for_exam(session, exam.code, actor="demo_seed")
+
+        # Validate requested subject & chapter belong strictly to this examination
+        subj_obj: Subject | None = None
+        if clean_subject:
+            subj_obj = session.scalar(
+                select(Subject).where(
+                    Subject.examination_id == exam.id,
+                    Subject.code == clean_subject,
+                )
+            )
+            if subj_obj is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail={
+                        "error_code": "INVALID_DEMO_FILTER",
+                        "message": f"Subject '{clean_subject}' does not belong to {exam.short_name}.",
+                    },
+                )
+
+        chap_obj: Chapter | None = None
+        if clean_chapter:
+            chap_q = (
+                select(Chapter)
+                .join(Subject, Subject.id == Chapter.subject_id)
+                .where(
+                    Subject.examination_id == exam.id,
+                    Chapter.code == clean_chapter,
+                )
+            )
+            if subj_obj is not None:
+                chap_q = chap_q.where(Chapter.subject_id == subj_obj.id)
+            chap_obj = session.scalar(chap_q)
+            if chap_obj is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail={
+                        "error_code": "INVALID_DEMO_FILTER",
+                        "message": f"Chapter '{clean_chapter}' does not match {exam.short_name}"
+                        + (f" ({subj_obj.name})." if subj_obj else "."),
+                    },
+                )
+
+        q_stmt = select(Question).where(
+            Question.examination_id == exam.id,
+            Question.is_active.is_(True),
+            Question.validation_status == "validated",
+        )
+        if subj_obj is not None:
+            q_stmt = q_stmt.where(Question.subject_id == subj_obj.id)
+        if chap_obj is not None:
+            q_stmt = q_stmt.where(Question.chapter_id == chap_obj.id)
+        if clean_diff:
+            q_stmt = q_stmt.where(Question.ai_estimated_difficulty == clean_diff)
+
+        picked_questions = list(
+            session.scalars(q_stmt.order_by(Question.id.asc()).limit(5)).all()
         )
         if not picked_questions:
-            raise HTTPException(status_code=503, detail=f"Starter bank unavailable for '{exam.code}'.")
+            filter_parts = [exam.short_name]
+            if subj_obj:
+                filter_parts.append(subj_obj.name)
+            if chap_obj:
+                filter_parts.append(chap_obj.name)
+            if clean_diff:
+                filter_parts.append(f"{clean_diff.title()} difficulty")
+            filter_desc = " · ".join(filter_parts)
+            raise HTTPException(
+                status_code=404,
+                detail={
+                    "error_code": "INSUFFICIENT_MATCHING_QUESTIONS",
+                    "message": (
+                        f"No verified questions currently match {filter_desc} in the free demo bank. "
+                        "No unrelated subjects or chapters were substituted."
+                    ),
+                },
+            )
+
+        is_filtered = bool(clean_subject or clean_chapter or clean_diff)
+        filter_sig = f"{exam.code}:{clean_subject or 'all'}:{clean_chapter or 'all'}:{clean_diff or 'mixed'}:{clean_test_type}"
+        demo_uid = (
+            f"demo_{exam.code}"
+            if not is_filtered
+            else f"demo_{exam.code}_{hashlib.sha256(filter_sig.encode()).hexdigest()[:10]}"
+        )
+        picked_ids = [int(q.id) for q in picked_questions]
+
+        shortage_payload: dict[str, Any] | None = None
+        if len(picked_questions) < 5:
+            shortage_payload = {
+                "requested": 5,
+                "available": len(picked_questions),
+                "strict_filter_enforced": True,
+                "message": (
+                    f"Showing {len(picked_questions)} of 5 verified questions matching your exact filters. "
+                    "Remaining slots were not filled with unrelated subjects or chapters."
+                ),
+            }
+
+        existing_demo = session.scalar(select(TestPaper).where(TestPaper.public_uid == demo_uid))
+        if existing_demo is not None:
+            existing_slot_ids = list(
+                session.scalars(
+                    select(TestQuestion.question_id)
+                    .where(TestQuestion.test_paper_id == existing_demo.id)
+                    .order_by(TestQuestion.display_order.asc())
+                ).all()
+            )
+            if existing_slot_ids == picked_ids:
+                record_analytics_event(
+                    session,
+                    "demo_started",
+                    examination_code=exam.code,
+                    metadata={"filtered": is_filtered, "count": len(picked_ids)},
+                )
+                session.commit()
+                return serialize_test_paper(session, existing_demo.public_uid, include_answers=False)
+            # Refresh slots if newly seeded bank items now give a fuller match
+            session.query(TestQuestion).filter(TestQuestion.test_paper_id == existing_demo.id).delete()
+            paper = existing_demo
+        else:
+            paper = None
 
         subj_map = {
             s.id: s.name
             for s in session.scalars(select(Subject).where(Subject.examination_id == exam.id)).all()
         }
         total_max = sum(float(q.max_marks) for q in picked_questions)
-        title = f"ExamRank Test Studio — Free Visitor Demo Paper ({exam.short_name} Sample)"
+        title_parts = [exam.short_name]
+        if subj_obj:
+            title_parts.append(subj_obj.name)
+        if chap_obj:
+            title_parts.append(chap_obj.name)
+        if clean_diff:
+            title_parts.append(clean_diff.title())
+        title = f"ExamRank Test Studio — Free Demo ({' · '.join(title_parts)})"
 
-        bp = TestBlueprint(
-            examination_id=exam.id,
-            title=title,
-            test_type="custom_practice",
-            mode="custom_practice",
-            config_json=json.dumps({"is_demo": True, "exam_code": exam.code}),
-        )
-        session.add(bp)
-        session.flush()
-        paper = TestPaper(
-            public_uid=f"demo_{exam.code}",
-            blueprint_id=bp.id,
-            examination_id=exam.id,
-            title=title,
-            mode="custom_practice",
-            test_type="custom_practice",
-            is_demo=True,
-            is_official_pattern_eligible=False,
-            total_questions=len(picked_questions),
-            maximum_marks=total_max,
-            duration_minutes=15,
-            language="en",
-            status="ready",
-        )
-        session.add(paper)
-        session.flush()
+        if paper is None:
+            bp = TestBlueprint(
+                examination_id=exam.id,
+                title=title,
+                test_type=clean_test_type,
+                mode="custom_practice",
+                config_json=json.dumps(
+                    {
+                        "is_demo": True,
+                        "exam_code": exam.code,
+                        "subject_code": clean_subject or "all",
+                        "chapter_code": clean_chapter or "all",
+                        "difficulty": clean_diff or "mixed",
+                    }
+                ),
+            )
+            session.add(bp)
+            session.flush()
+            paper = TestPaper(
+                public_uid=demo_uid,
+                blueprint_id=bp.id,
+                examination_id=exam.id,
+                title=title,
+                mode="custom_practice",
+                test_type=clean_test_type,
+                is_demo=True,
+                is_official_pattern_eligible=False,
+                total_questions=len(picked_questions),
+                maximum_marks=total_max,
+                duration_minutes=15,
+                language="en",
+                status="ready" if not shortage_payload else "partial_shortage",
+                shortage_report_json=json.dumps(shortage_payload) if shortage_payload else None,
+            )
+            session.add(paper)
+            session.flush()
+        else:
+            paper.title = title
+            paper.test_type = clean_test_type
+            paper.total_questions = len(picked_questions)
+            paper.maximum_marks = total_max
+            paper.status = "ready" if not shortage_payload else "partial_shortage"
+            paper.shortage_report_json = json.dumps(shortage_payload) if shortage_payload else None
+            session.flush()
 
         for idx, q_obj in enumerate(picked_questions, start=1):
             session.add(
@@ -434,7 +592,12 @@ def bootstrap_public_demo_paper(
                     negative_marks=q_obj.negative_marks,
                 )
             )
-        record_analytics_event(session, "demo_started", examination_code=exam.code)
+        record_analytics_event(
+            session,
+            "demo_started",
+            examination_code=exam.code,
+            metadata={"filtered": is_filtered, "count": len(picked_questions)},
+        )
         session.commit()
         return serialize_test_paper(session, paper.public_uid, include_answers=False)
 

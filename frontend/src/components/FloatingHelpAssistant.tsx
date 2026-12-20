@@ -27,7 +27,7 @@ const HELP_TOPICS = [
   },
   {
     q: "How are Best-Case (P10) and Conservative (P90) ranks calculated?",
-    a: "Three separate LightGBM quantile models predict the 10th, 50th, and 90th percentile outcomes around your rank, creating an 80% statistical confidence interval.",
+    a: "Three calibrated statistical models predict the 10th, 50th, and 90th percentile outcomes around your rank, creating an 80% statistical confidence range.",
   },
   {
     q: "How do I auto-calculate from my response sheet?",

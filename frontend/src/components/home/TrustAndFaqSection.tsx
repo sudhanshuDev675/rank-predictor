@@ -17,12 +17,12 @@ const TRUST_PILLARS = [
   {
     icon: BookOpenCheck,
     title: "Exam Syllabus Alignment",
-    body: "Blueprints sync directly from configs and syllabus trees across 12 competitive exams, separating verified 2027 bulletins from pending notices.",
+    body: "Blueprints sync directly with official syllabus trees across 12 competitive exams, separating verified 2027 bulletins from pending notices.",
   },
   {
     icon: Sparkles,
-    title: "Deterministic Question Validation",
-    body: "Every generated item is checked for schema integrity, option uniqueness, duplicate hashing, and SymPy numerical consistency before entering the verified bank.",
+    title: "Multi-Stage Quality Checks",
+    body: "Every generated question is checked for answer-key accuracy, distinct options, duplicate prevention, and mathematical consistency before entering the verified bank.",
   },
   {
     icon: ShieldCheck,
@@ -92,14 +92,14 @@ export function TrustAndFaqSection({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-[#16A36A] dark:border-[#22C55E]/30 dark:bg-[#22C55E]/10 dark:text-[#22C55E]">
-              <Lock className="h-3.5 w-3.5" /> Built on Verifiable Engineering
+              <Lock className="h-3.5 w-3.5" /> Built for Accuracy &amp; Student Trust
             </span>
             <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
               Transparent Methodology &amp; Student-First Policies
             </h2>
             <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
-              Every test validation check, cutoff rule, and subscription limit runs deterministically
-              on verified code — never fabricated accuracy metrics or dark-pattern lead forms.
+              Every question quality check, cutoff rule, and daily allowance runs transparently — never
+              fabricated accuracy metrics or intrusive lead-generation forms.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs font-bold">

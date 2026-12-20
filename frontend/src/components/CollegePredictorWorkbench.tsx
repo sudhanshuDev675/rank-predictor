@@ -1485,7 +1485,8 @@ export function CollegePredictorWorkbench({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-sm font-bold text-[#101B33] dark:text-white">
               <Database className="h-4 w-4 text-[#3478F6]" />
-              Published Official Cutoff Datasets ({versions.length} active versions)
+              Published Official Cutoff Datasets ({versions.length} round snapshots across{" "}
+              {new Set(versions.map((v) => v.counselling_year)).size} year(s))
             </h2>
             <Link href="/disclaimer" className="text-xs font-semibold text-[#3478F6] hover:underline">
               Data Methodology &amp; Disclaimer

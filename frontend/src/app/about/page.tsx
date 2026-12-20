@@ -6,7 +6,7 @@ import { buildStaticPageMetadata, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = buildStaticPageMetadata({
   title: "About",
-  description: `Learn how ${SITE_NAME} uses shift normalization and quantile LightGBM models to estimate exam ranks.`,
+  description: `Learn how ${SITE_NAME} uses multi-shift normalization and calibrated statistical models to estimate exam ranks.`,
   path: "/about",
 });
 
@@ -51,11 +51,11 @@ export default function AboutPage() {
           </div>
           <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB] p-4 dark:border-slate-700 dark:bg-[#16233F]">
             <div className="text-xs font-extrabold uppercase tracking-wider text-[#16A36A] dark:text-emerald-400">
-              2. Quantile LightGBM
+              2. Statistical Rank Bounds
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
-              Dedicated quantile gradient-boosted models predict Optimistic (P10), Expected (P50),
-              and Conservative (P90) rank bounds alongside subject tie-breaker signals.
+              Dedicated calibrated models estimate Best-Case, Expected, and Conservative rank bounds
+              alongside official subject tie-breaker priorities.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB] p-4 dark:border-slate-700 dark:bg-[#16233F]">

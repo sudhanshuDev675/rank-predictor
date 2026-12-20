@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import {
   ArrowRight,
@@ -74,9 +74,12 @@ interface AICommandCenterProps {
   onLaunchFreeDemo: (
     examCode: string,
     configSummary: {
+      subjectCode: string;
       subjectName: string;
+      chapterCode: string;
       chapterName: string;
       difficulty: string;
+      testType: string;
       testTypeLabel: string;
     }
   ) => void;
@@ -106,6 +109,9 @@ export function AICommandCenter({
   const [workflowStage, setWorkflowStage] = useState<number>(3);
 
   const [restoredVisitorExam, setRestoredVisitorExam] = useState<string | null>(null);
+  const syllabusCacheRef = useRef<Record<string, ExamSyllabusTree>>({});
+  const pendingNlPromptRef = useRef<string | null>(null);
+  const syllabusReqSeqRef = useRef<number>(0);
 
   // Restore last chosen exam safely for returning anonymous visitors
   useEffect(() => {
@@ -120,37 +126,61 @@ export function AICommandCenter({
     }
   }, [studioExams]);
 
-  // Fetch live syllabus subjects & chapters whenever selectedExamCode changes
+  // Fetch live syllabus subjects & chapters whenever selectedExamCode changes without clobbering pending NL prompts
   useEffect(() => {
     if (!selectedExamCode) return;
-    let active = true;
-    setLoadingSyllabus(true);
-    setSubjectCode("all");
-    setChapterCode("all");
+    const reqSeq = ++syllabusReqSeqRef.current;
 
-    fetchExamSyllabus(selectedExamCode)
-      .then((tree) => {
-        if (!active) return;
-        setSyllabus(tree);
-        if (tree.subjects.length > 0) {
-          setSubjectCode(tree.subjects[0].code);
-          const firstChapter = tree.subjects[0].chapters[0];
-          if (firstChapter) {
-            setChapterCode(firstChapter.code);
-          }
-        }
+    const applyTree = (tree: ExamSyllabusTree) => {
+      if (reqSeq !== syllabusReqSeqRef.current) return;
+      syllabusCacheRef.current[tree.examination_code] = tree;
+      setSyllabus(tree);
+
+      const pendingPrompt = pendingNlPromptRef.current;
+      if (pendingPrompt) {
+        pendingNlPromptRef.current = null;
+        const reparsed = interpretNaturalLanguageTestRequest(
+          pendingPrompt,
+          studioExams,
+          selectedExamCode,
+          tree
+        );
+        setInterpreted(reparsed);
+        setTestType(reparsed.testType);
+        setDifficulty(reparsed.difficulty);
+        setSubjectCode(reparsed.subjectCode);
+        setChapterCode(reparsed.chapterCode);
         setLoadingSyllabus(false);
-      })
+        return;
+      }
+
+      if (tree.subjects.length > 0) {
+        setSubjectCode(tree.subjects[0].code);
+        const firstChapter = tree.subjects[0].chapters[0];
+        setChapterCode(firstChapter ? firstChapter.code : "all");
+      } else {
+        setSubjectCode("all");
+        setChapterCode("all");
+      }
+      setLoadingSyllabus(false);
+    };
+
+    const cached = syllabusCacheRef.current[selectedExamCode];
+    if (cached) {
+      applyTree(cached);
+      return;
+    }
+
+    setLoadingSyllabus(true);
+    fetchExamSyllabus(selectedExamCode)
+      .then((tree) => applyTree(tree))
       .catch(() => {
-        if (!active) return;
+        if (reqSeq !== syllabusReqSeqRef.current) return;
+        pendingNlPromptRef.current = null;
         setSyllabus(null);
         setLoadingSyllabus(false);
       });
-
-    return () => {
-      active = false;
-    };
-  }, [selectedExamCode]);
+  }, [selectedExamCode, studioExams]);
 
   const activeExamObj = useMemo(
     () => studioExams.find((e) => e.code === selectedExamCode) ?? null,
@@ -198,6 +228,7 @@ export function AICommandCenter({
   const dailyLimit = studentSession?.daily_usage?.daily_limit ?? 10;
 
   function selectExam(code: string) {
+    pendingNlPromptRef.current = null;
     onChangeExamCode(code);
     setWorkflowStage(2);
     void trackPrivacyEvent("exam_selected", code);
@@ -212,40 +243,42 @@ export function AICommandCenter({
 
   function applyNlPrompt(promptText: string, fromSuggestion = false) {
     setNlInput(promptText);
-    const parsed = interpretNaturalLanguageTestRequest(
+    const initialGuess = interpretNaturalLanguageTestRequest(
       promptText,
       studioExams,
       selectedExamCode,
       syllabus
     );
+    const targetExam = initialGuess.examCode;
+    const cachedTree = syllabusCacheRef.current[targetExam] ?? (syllabus?.examination_code === targetExam ? syllabus : null);
+    const parsed = cachedTree
+      ? interpretNaturalLanguageTestRequest(promptText, studioExams, targetExam, cachedTree)
+      : initialGuess;
+
     setInterpreted(parsed);
     setTestType(parsed.testType);
     setDifficulty(parsed.difficulty);
     setWorkflowStage(3);
 
     if (fromSuggestion) {
-      void trackPrivacyEvent("prompt_suggested", parsed.examCode);
+      void trackPrivacyEvent("prompt_suggested", targetExam);
     }
 
-    if (parsed.examCode !== selectedExamCode) {
-      onChangeExamCode(parsed.examCode);
-      // After changing exam, fetch its syllabus cleanly to resolve subject/chapter
-      void fetchExamSyllabus(parsed.examCode)
-        .then((newTree) => {
-          const reparsed = interpretNaturalLanguageTestRequest(
-            promptText,
-            studioExams,
-            parsed.examCode,
-            newTree
-          );
-          setInterpreted(reparsed);
-          if (reparsed.subjectCode !== "all") setSubjectCode(reparsed.subjectCode);
-          if (reparsed.chapterCode !== "all") setChapterCode(reparsed.chapterCode);
-        })
-        .catch(() => undefined);
+    if (targetExam !== selectedExamCode) {
+      if (cachedTree) {
+        pendingNlPromptRef.current = promptText;
+        onChangeExamCode(targetExam);
+      } else {
+        pendingNlPromptRef.current = promptText;
+        onChangeExamCode(targetExam);
+      }
+    } else if (cachedTree) {
+      pendingNlPromptRef.current = null;
+      setSubjectCode(parsed.subjectCode);
+      setChapterCode(parsed.chapterCode);
     } else {
-      if (parsed.subjectCode !== "all") setSubjectCode(parsed.subjectCode);
-      if (parsed.chapterCode !== "all") setChapterCode(parsed.chapterCode);
+      // Syllabus for current exam is still loading; hold prompt until fetch resolves
+      pendingNlPromptRef.current = promptText;
     }
   }
 
@@ -257,9 +290,12 @@ export function AICommandCenter({
     const modeLabel =
       TEST_MODE_OPTIONS.find((m) => m.value === testType)?.label || "Practice Test";
     onLaunchFreeDemo(selectedExamCode, {
+      subjectCode,
       subjectName: resolvedSubjectName,
+      chapterCode,
       chapterName: resolvedChapterName,
       difficulty,
+      testType,
       testTypeLabel: modeLabel,
     });
   }
@@ -392,7 +428,7 @@ export function AICommandCenter({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-[#16A36A] dark:text-[#22C55E]" />
-              SymPy &amp; Schema Validated Bank
+              Expert-Verified Question Bank
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Check className="h-4 w-4 text-[#16A36A] dark:text-[#22C55E]" />

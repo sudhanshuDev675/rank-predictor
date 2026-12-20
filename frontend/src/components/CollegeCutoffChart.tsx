@@ -84,11 +84,19 @@ export function CollegeCutoffChart({ item }: CollegeCutoffChartProps) {
             const within = item.user_applicable_rank <= pt.closing_rank;
 
             return (
-              <div key={pt.year} className="grid grid-cols-12 items-center gap-2 text-xs">
-                <div className="col-span-2 font-mono font-bold text-[#101B33] dark:text-slate-200">
-                  {pt.year}
+              <div
+                key={`${pt.year}-${pt.round_number ?? "f"}-${pt.authority_code ?? ""}`}
+                className="grid grid-cols-12 items-center gap-2 text-xs"
+              >
+                <div className="col-span-3 font-mono font-bold text-[#101B33] dark:text-slate-200 sm:col-span-2">
+                  <span>{pt.year}</span>
+                  {pt.round_number ? (
+                    <span className="ml-1 text-[10px] font-medium text-[#5A677D] dark:text-slate-400">
+                      R{pt.round_number}
+                    </span>
+                  ) : null}
                 </div>
-                <div className="col-span-6 sm:col-span-7">
+                <div className="col-span-5 sm:col-span-7">
                   <div className="relative h-4 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                     {/* Opening to Closing span */}
                     <div

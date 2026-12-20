@@ -192,18 +192,19 @@ export function interpretNaturalLanguageTestRequest(
   if (syllabus && syllabus.examination_code === examCode) {
     const low = prompt.toLowerCase();
 
-    // Exact chapter/topic match first
+    // Exact chapter/topic match first (ignore overly generic subject words like "biology" or "chemistry")
+    const GENERIC_CH_WORDS = new Set(["biology", "chemistry", "physics", "mathematics", "maths", "aptitude", "english", "general", "current"]);
     for (const subj of syllabus.subjects) {
       for (const ch of subj.chapters) {
         const chWords = ch.name
           .toLowerCase()
           .split(/[^a-z0-9]+/)
-          .filter((w) => w.length >= 4);
+          .filter((w) => w.length >= 4 && !GENERIC_CH_WORDS.has(w));
         const topicMatch = ch.topics.some((t) =>
           t.name
             .toLowerCase()
             .split(/[^a-z0-9]+/)
-            .some((w) => w.length >= 5 && low.includes(w))
+            .some((w) => w.length >= 5 && !GENERIC_CH_WORDS.has(w) && low.includes(w))
         );
         const chHit = chWords.some((w) => low.includes(w));
         if (chHit || topicMatch || low.includes(ch.name.toLowerCase())) {

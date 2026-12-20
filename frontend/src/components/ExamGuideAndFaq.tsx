@@ -85,7 +85,7 @@ const FAQ_ITEMS = [
   {
     question: "What do Best-Case (P10), Expected (P50), and Conservative (P90) ranks mean?",
     answer:
-      "Small answer-key revisions, tie-breaker rules, and dense clustering around score bands affect final official ranks. Our LightGBM quantile models predict three calibrated bounds representing an 80% statistical confidence interval.",
+      "Small answer-key revisions, tie-breaker rules, and dense clustering around score bands affect final official ranks. Our calibrated statistical models predict three bounds representing an 80% confidence range.",
   },
   {
     question: "How accurate are the response sheet negative-marking calculations?",
@@ -210,13 +210,14 @@ export function ExamGuideAndFaq({
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F7FB] px-3 py-1 text-xs font-bold text-[#101B33] ring-1 ring-slate-200 dark:bg-[#16233F] dark:text-slate-200 dark:ring-slate-700">
               <BookOpen className="h-3.5 w-3.5 text-[#3478F6]" />
-              Prediction Architecture
+              Prediction Methodology
             </span>
             <h2 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-2xl">
-              Transparent Shift Normalization &amp; Quantile Modeling
+              Transparent Shift Normalization &amp; Statistical Modeling
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-[#5A677D] dark:text-slate-400">
-              Instead of guessing from a flat total-score lookup table, our FastAPI + LightGBM pipeline models shift difficulty and uncertainty intervals.
+              Instead of guessing from a flat total-score lookup table, our estimation engine models
+              shift difficulty and statistical uncertainty ranges.
             </p>
           </div>
           <Link
@@ -240,10 +241,11 @@ export function ExamGuideAndFaq({
 
           <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB]/80 p-4 dark:border-slate-800 dark:bg-[#16233F]/75">
             <div className="text-xs font-extrabold uppercase tracking-wider text-[#16A36A] dark:text-emerald-400">
-              2. Non-Crossing Quantile Regressors
+              2. Calibrated Rank Ranges
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#5A677D] dark:text-slate-300">
-              Dedicated LightGBM models trained at <code className="font-mono">q = 0.1, 0.5, 0.9</code> incorporate subject weights and tie-breaker signals to enforce ordered Best, Expected, and Conservative bounds.
+              Separate calibrated models incorporate subject weights and tie-breaker priorities to
+              enforce ordered Best-Case, Expected, and Conservative rank bounds.
             </p>
           </div>
 

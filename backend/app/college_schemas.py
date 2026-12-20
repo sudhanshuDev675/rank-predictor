@@ -45,6 +45,9 @@ class HistoricalYearCutoff(BaseModel):
     year: int
     opening_rank: int
     closing_rank: int
+    authority_code: str | None = None
+    round_number: int | None = None
+    round_label: str | None = None
 
 
 class CollegePredictionItem(BaseModel):

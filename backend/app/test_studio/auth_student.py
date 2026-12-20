@@ -161,7 +161,7 @@ class StudentSignupPayload(BaseModel):
     password: str = Field(..., min_length=8, max_length=128)
     display_name: str | None = Field(None, max_length=120)
     preferred_exam_code: str | None = Field(None, max_length=48)
-    dpdp_consent: bool = Field(True)
+    dpdp_consent: bool = Field(False)
     is_minor: bool = False
     guardian_consent: bool = False
 

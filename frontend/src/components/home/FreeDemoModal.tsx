@@ -30,9 +30,12 @@ interface FreeDemoModalProps {
   open: boolean;
   examCode: string;
   configSummary: {
+    subjectCode?: string;
     subjectName: string;
+    chapterCode?: string;
     chapterName: string;
     difficulty: string;
+    testType?: string;
     testTypeLabel: string;
   };
   onClose: () => void;
@@ -59,7 +62,13 @@ export function FreeDemoModal({ open, examCode, configSummary, onClose }: FreeDe
     setElapsedSeconds(0);
 
     void trackPrivacyEvent("demo_started", examCode);
-    bootstrapDemoPaper(examCode)
+    bootstrapDemoPaper({
+      examCode,
+      subjectCode: configSummary.subjectCode,
+      chapterCode: configSummary.chapterCode,
+      difficulty: configSummary.difficulty,
+      testType: configSummary.testType,
+    })
       .then((res) => {
         if (!active) return;
         setPaper(res);
@@ -78,7 +87,14 @@ export function FreeDemoModal({ open, examCode, configSummary, onClose }: FreeDe
     return () => {
       active = false;
     };
-  }, [open, examCode]);
+  }, [
+    open,
+    examCode,
+    configSummary.subjectCode,
+    configSummary.chapterCode,
+    configSummary.difficulty,
+    configSummary.testType,
+  ]);
 
   useEffect(() => {
     if (!open || loading || errorMsg || !paper || result) return;
@@ -164,12 +180,16 @@ export function FreeDemoModal({ open, examCode, configSummary, onClose }: FreeDe
         {/* Modal Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-5 py-3.5 dark:border-[#293147] dark:bg-[#080B16]">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#6366F1]/12 px-2.5 py-0.5 text-[#4F46E5] dark:text-indigo-300">
-                <Sparkles className="h-3 w-3" /> Free 5-Question Demo
+                <Sparkles className="h-3 w-3" /> Free {questions.length || 5}-Question Demo
               </span>
               <span className="text-slate-500 dark:text-[#94A3B8]">
-                {configSummary.subjectName} · {configSummary.difficulty.toUpperCase()}
+                {configSummary.subjectName}
+                {configSummary.chapterCode && configSummary.chapterCode !== "all"
+                  ? ` · ${configSummary.chapterName}`
+                  : ""}{" "}
+                · {configSummary.difficulty.toUpperCase()}
               </span>
             </div>
             <h2
@@ -402,6 +422,12 @@ export function FreeDemoModal({ open, examCode, configSummary, onClose }: FreeDe
           ) : currentQ ? (
             /* Active Interactive Question Runner */
             <div className="space-y-5">
+              {paper?.shortage_report?.message ? (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{paper.shortage_report.message}</span>
+                </div>
+              ) : null}
               {/* Question Palette Strip */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">

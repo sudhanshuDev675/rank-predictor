@@ -76,8 +76,34 @@ export function fetchExamSyllabus(examCode: string): Promise<ExamSyllabusTree> {
   return tsRequest<ExamSyllabusTree>(`/api/test-studio/exams/${encodeURIComponent(examCode)}/syllabus`);
 }
 
-export function bootstrapDemoPaper(examCode?: string): Promise<AssembledTestPaper> {
-  const qs = examCode ? `?exam_code=${encodeURIComponent(examCode)}` : "";
+export interface DemoBootstrapFilters {
+  examCode?: string;
+  subjectCode?: string;
+  chapterCode?: string;
+  difficulty?: string;
+  testType?: string;
+}
+
+export function bootstrapDemoPaper(
+  examOrOptions?: string | DemoBootstrapFilters
+): Promise<AssembledTestPaper> {
+  const opts: DemoBootstrapFilters =
+    typeof examOrOptions === "string" ? { examCode: examOrOptions } : examOrOptions ?? {};
+  const params = new URLSearchParams();
+  if (opts.examCode) params.set("exam_code", opts.examCode);
+  if (opts.subjectCode && opts.subjectCode !== "all") {
+    params.set("subject_code", opts.subjectCode);
+  }
+  if (opts.chapterCode && opts.chapterCode !== "all") {
+    params.set("chapter_code", opts.chapterCode);
+  }
+  if (opts.difficulty && opts.difficulty !== "mixed") {
+    params.set("difficulty", opts.difficulty);
+  }
+  if (opts.testType) {
+    params.set("test_type", opts.testType);
+  }
+  const qs = params.toString() ? `?${params.toString()}` : "";
   return tsRequest<AssembledTestPaper>(`/api/test-studio/demo/bootstrap${qs}`, {
     method: "POST",
   });
@@ -274,7 +300,7 @@ export function deleteStudentAccount(): Promise<{ deleted: boolean; message: str
 
 export function createProCheckout(
   examinationCode: string,
-  confirmSelectedExam = true,
+  confirmSelectedExam = false,
   billingMode: "order" | "subscription" = "order"
 ): Promise<{
   subscription_id: number;

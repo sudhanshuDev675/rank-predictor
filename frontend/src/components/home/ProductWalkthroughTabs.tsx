@@ -137,8 +137,8 @@ export function ProductWalkthroughTabs({ selectedExamCode }: { selectedExamCode:
                   </div>
                 </div>
                 <div className="rounded-lg border border-dashed border-slate-200 p-3 text-xs text-[#475569] dark:border-[#293147] dark:text-[#94A3B8]">
-                  Deterministic Assembler checks verified bank inventory first, rejects semantic
-                  duplicates, validates marking rules (+4/-1, NAT, MSQ), and builds Sets A–D.
+                  Our test builder prioritizes verified bank questions first, filters out duplicate
+                  problems, enforces exam marking rules (+4/-1, NAT, MSQ), and builds Sets A–D.
                 </div>
               </div>
               <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-[#293147] dark:bg-[#101526] md:col-span-5">

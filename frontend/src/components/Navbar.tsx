@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
-  Lock,
   Menu,
   Moon,
   ShieldCheck,
@@ -125,8 +124,8 @@ export function Navbar() {
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0" />
                   <span>{item.label}</span>
-                  <span className="hidden rounded-full bg-[#6366F1] px-1.5 py-0.5 text-[10px] font-bold text-white xl:inline-block">
-                    ₹49
+                  <span className="rounded-full bg-[#6366F1] px-2 py-0.5 text-[10px] font-bold text-white">
+                    ₹49/mo
                   </span>
                 </Link>
               );
@@ -192,22 +191,20 @@ export function Navbar() {
             )}
           </button>
 
-          <Link
-            href="/admin"
-            title="Admin Exam Manager"
-            className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:inline-flex ${
-              isAdmin
-                ? "border-[#6366F1] bg-[#6366F1] text-white shadow-xs"
-                : "border-slate-200 bg-white text-[#475569] hover:border-slate-300 hover:text-[#0F172A] dark:border-[#293147] dark:bg-[#171D30] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
-            }`}
-          >
-            {adminUnlocked ? (
+          {adminUnlocked ? (
+            <Link
+              href="/admin"
+              title="Admin Exam Manager"
+              className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:inline-flex ${
+                isAdmin
+                  ? "border-[#6366F1] bg-[#6366F1] text-white shadow-xs"
+                  : "border-slate-200 bg-white text-[#475569] hover:border-slate-300 hover:text-[#0F172A] dark:border-[#293147] dark:bg-[#171D30] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
+              }`}
+            >
               <ShieldCheck className={`h-3.5 w-3.5 ${isAdmin ? "text-white" : "text-[#22C55E]"}`} />
-            ) : (
-              <Lock className={`h-3.5 w-3.5 ${isAdmin ? "text-white" : "text-slate-400"}`} />
-            )}
-            <span>Admin</span>
-          </Link>
+              <span>Admin</span>
+            </Link>
+          ) : null}
 
           <button
             type="button"
@@ -273,18 +270,16 @@ export function Navbar() {
             >
               About &amp; Methodology
             </Link>
-            <Link
-              href="/admin"
-              onClick={() => setMobileMenuOpen(false)}
-              className="mt-1 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-[#0F172A] dark:border-[#293147] dark:bg-[#171D30] dark:text-[#F8FAFC]"
-            >
-              <span>Exam Manager (Admin)</span>
-              {adminUnlocked ? (
+            {adminUnlocked ? (
+              <Link
+                href="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className="mt-1 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-[#0F172A] dark:border-[#293147] dark:bg-[#171D30] dark:text-[#F8FAFC]"
+              >
+                <span>Exam Manager (Admin)</span>
                 <ShieldCheck className="h-4 w-4 text-[#22C55E]" />
-              ) : (
-                <Lock className="h-4 w-4 text-slate-400" />
-              )}
-            </Link>
+              </Link>
+            ) : null}
           </nav>
         </div>
       ) : null}

@@ -35,15 +35,41 @@ export function notifyAdminAuthChanged(): void {
   }
 }
 
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
+async function requestJson<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
+  const timeoutCtrl = new AbortController();
+  const externalSignal = init?.signal;
+  const onExternalAbort = () => timeoutCtrl.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      timeoutCtrl.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+  const timer = setTimeout(() => timeoutCtrl.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      signal: timeoutCtrl.signal,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError" && !externalSignal?.aborted) {
+      throw new ApiError(408, "Request timed out while contacting the server. Please retry.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
 
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;

@@ -72,7 +72,7 @@ class PasswordResetConfirmPayload(BaseModel):
 
 class CheckoutCreatePayload(BaseModel):
     examination_code: str = Field(..., min_length=2, max_length=48)
-    confirm_selected_exam: bool = Field(True)
+    confirm_selected_exam: bool = Field(False)
     plan_code: str = Field(PLAN_CODE)
     billing_mode: Literal["subscription", "order"] = "order"
 
@@ -87,7 +87,7 @@ class RazorpayVerifyPayload(BaseModel):
 
 class SwitchExamPayload(BaseModel):
     target_examination_code: str = Field(..., min_length=2, max_length=48)
-    confirm_switch: bool = Field(True)
+    confirm_switch: bool = Field(False)
 
 
 def _raise_sub_http(exc: EntitlementError) -> None:

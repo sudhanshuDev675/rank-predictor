@@ -270,6 +270,9 @@ export interface HistoricalYearCutoff {
   year: number;
   opening_rank: number;
   closing_rank: number;
+  authority_code?: string | null;
+  round_number?: number | null;
+  round_label?: string | null;
 }
 
 export interface CollegePredictionItem {

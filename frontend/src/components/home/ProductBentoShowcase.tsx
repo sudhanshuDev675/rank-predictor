@@ -62,8 +62,8 @@ export function ProductBentoShowcase({
               </h3>
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Build chapter-wise, topic-wise, subject-wise, or full-length tests using our
-                validated question bank first before generating fresh batch questions checked with
-                SymPy deterministic verification.
+                verified question bank first before generating fresh batch questions checked for
+                step-by-step mathematical accuracy.
               </p>
             </div>
             <button
@@ -76,12 +76,12 @@ export function ProductBentoShowcase({
           </div>
 
           {/* Authentic Mini Builder Blueprint Preview */}
-          <div className="mt-5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#293147] dark:bg-[#080B16]">
+            <div className="mt-5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#293147] dark:bg-[#080B16]">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-[#94A3B8]">
               <span className="inline-flex items-center gap-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                 <Sliders className="h-3.5 w-3.5 text-[#6366F1]" /> Illustrative Assembly Preview
               </span>
-              <span>Bank-First Assembly · Zero Silent Reductions</span>
+              <span>Bank-First Selection · Exact Question Count</span>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               <div className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-[#293147] dark:bg-[#171D30]">
@@ -109,9 +109,9 @@ export function ProductBentoShowcase({
         {/* Secondary Tile: Performance Analytics */}
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-[#6366F1]/40 dark:border-[#293147] dark:bg-[#101526] lg:col-span-5">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#16A36A] dark:text-[#22C55E]">
-              <BarChart3 className="h-3.5 w-3.5" /> Server-Scored Telemetry
-            </span>
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#16A36A] dark:text-[#22C55E]">
+                <BarChart3 className="h-3.5 w-3.5" /> Instant Score Breakdown
+              </span>
             <h3 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
               Performance Analytics
             </h3>

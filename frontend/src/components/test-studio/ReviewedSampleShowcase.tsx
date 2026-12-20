@@ -176,7 +176,7 @@ export function ReviewedSampleShowcase({
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-sm font-bold text-[#101B33] dark:text-white">
               <BookOpenCheck className="h-4 w-4 text-[#16A36A]" />
-              Reviewed Question Bank Samples (SymPy &amp; Schema Checked)
+              Reviewed Question Bank Samples (Accuracy Verified)
             </h3>
             <span className="text-[11px] font-semibold text-[#5A677D] dark:text-slate-400">
               KaTeX Math · Detailed Solutions

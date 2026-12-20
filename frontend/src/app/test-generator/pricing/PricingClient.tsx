@@ -44,13 +44,13 @@ export default function PricingClientPage() {
   const [features, setFeatures] = useState<string[]>([]);
   const [terms, setTerms] = useState<string>("");
   const [selectedExamCode, setSelectedExamCode] = useState<string>("jee_main");
-  const [confirmExamChecked, setConfirmExamChecked] = useState<boolean>(true);
+  const [confirmExamChecked, setConfirmExamChecked] = useState<boolean>(false);
 
   const [authTab, setAuthTab] = useState<"signup" | "login">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [dpdpConsent, setDpdpConsent] = useState(true);
+  const [dpdpConsent, setDpdpConsent] = useState(false);
   const [isMinor, setIsMinor] = useState(false);
   const [guardianConsent, setGuardianConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -104,6 +104,22 @@ export default function PricingClientPage() {
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (authTab === "signup") {
+      if (!dpdpConsent) {
+        setNotice({
+          type: "err",
+          text: "Please review and tick the Privacy Policy consent box before creating an account.",
+        });
+        return;
+      }
+      if (isMinor && !guardianConsent) {
+        setNotice({
+          type: "err",
+          text: "Please confirm parent/guardian approval before creating an account for a student under 18.",
+        });
+        return;
+      }
+    }
     setBusy(true);
     setNotice(null);
     try {
@@ -143,7 +159,7 @@ export default function PricingClientPage() {
     setBusy(true);
     setNotice(null);
     try {
-      const order = await createProCheckout(selectedCard.examination_code, true, "order");
+      const order = await createProCheckout(selectedCard.examination_code, confirmExamChecked, "order");
       if (window.Razorpay && order.gateway_mode !== "test_stub" && order.razorpay_order_id) {
         const rzp = new window.Razorpay({
           key: order.razorpay_key_id,
@@ -281,7 +297,7 @@ export default function PricingClientPage() {
             </p>
           </div>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            {examCards.length || 12} Supported Exams · Dynamic Registry
+            {examCards.length || 12} Supported Competitive Exams
           </span>
         </div>
 

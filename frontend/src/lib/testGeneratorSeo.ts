@@ -35,7 +35,7 @@ export const TEST_GENERATOR_SEO_SPECS: readonly TestGeneratorSeoSpec[] = [
       "Online CBT Mock Engine with autosave, analytics & Mistake Notebook spaced repetition",
     ],
     educationalGuide:
-      "Every generated paper starts from our verified, deduplicated question bank before optionally calling AI batch generators, validating numerical calculations deterministically via SymPy, and logging unverified questions to an admin review queue.",
+      "Every generated paper starts from our verified question bank before optionally calling AI generation, checking numerical answers for mathematical consistency and logging any unverified items for review.",
     faqs: [
       {
         question: "Can I try the AI Test Paper Generator before subscribing?",

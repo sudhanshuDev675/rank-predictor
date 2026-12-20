@@ -95,7 +95,7 @@ export async function generateResultSharePngBlob(
   ctx.stroke();
   ctx.fillStyle = "#86EFAC";
   ctx.font = "bold 15px Inter, system-ui, sans-serif";
-  ctx.fillText("examrankpredictor.in · Quantile Estimate", 844, 64);
+  ctx.fillText("examrankpredictor.in · Statistical Estimate", 844, 64);
 
   // Exam title
   ctx.fillStyle = "#94A3B8";

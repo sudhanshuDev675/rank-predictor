@@ -190,7 +190,13 @@ export function TestStudioWorkbench({
     setAssembling(true);
     try {
       void trackPrivacyEvent("demo_started", selectedExamCode);
-      const demo = await bootstrapDemoPaper();
+      const demo = await bootstrapDemoPaper({
+        examCode: selectedExamCode,
+        subjectCode: selectedSubjects.length === 1 ? selectedSubjects[0] : "all",
+        chapterCode: selectedChapters.length === 1 ? selectedChapters[0] : "all",
+        difficulty,
+        testType,
+      });
       setPaper(demo);
       setTitleDraft(demo.title);
       setPaperSet("A");

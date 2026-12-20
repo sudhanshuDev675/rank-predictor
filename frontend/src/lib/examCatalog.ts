@@ -171,7 +171,7 @@ export function buildExamSeoBundle(bp: ExamBlueprintConfig): ExamSeoBundle {
   const faqs: ExamFaqEntry[] = [
     {
       question: `How does the ${bp.short_name} ${bp.academic_year} Rank Predictor calculate All-India Rank?`,
-      answer: `Our engine evaluates your marks across ${subjectNames} (out of ${bp.scoring.total_max_marks} total marks with ${markingLabel} scoring), applies equipercentile normalization across ${bp.shifts.length} paper difficulty variants, and uses three LightGBM quantile regressors (P10, P50, P90) calibrated for a ~${poolLabel} projected ${bp.academic_year} candidate pool.`,
+      answer: `Our engine evaluates your marks across ${subjectNames} (out of ${bp.scoring.total_max_marks} total marks with ${markingLabel} scoring), applies multi-shift normalization across ${bp.shifts.length} paper difficulty variants, and estimates Best-Case, Expected, and Conservative rank bounds calibrated for a ~${poolLabel} projected ${bp.academic_year} candidate pool.`,
     },
     {
       question: `What historical scores correspond to Top 10% or Top 1% in ${bp.short_name}?`,
@@ -224,7 +224,7 @@ export function buildGateHubSeoBundle(branches: ExamBlueprintConfig[]): ExamSeoB
     faqs: [
       {
         question: `Which GATE papers are supported in the GATE ${year} Rank Predictor?`,
-        answer: `GATE ${year} (organized by IIT Madras) supports ${branchLabels} out of 100 marks, covering multi-session shift normalization, response-sheet key parsing, and quantile models grounded in historical GATE 2026 statistics (CS 2.11L, ECE 95.8k, EE 65.8k appeared).`,
+        answer: `GATE ${year} (organized by IIT Madras) supports ${branchLabels} out of 100 marks, covering multi-session shift normalization, response-sheet key parsing, and statistical models grounded in historical GATE 2026 statistics (CS 2.11L, ECE 95.8k, EE 65.8k appeared).`,
       },
       {
         question: "How is GATE rank predicted from raw marks out of 100?",

@@ -37,47 +37,71 @@ def classify_rank_chance(
     opening_rank: int,
     hist_closings: list[int],
     thresholds: ClassificationThresholds = DEFAULT_THRESHOLDS,
+    *,
+    distinct_years: int | None = None,
 ) -> tuple[str, str]:
-    """Deterministically classify admission likelihood and explain why."""
+    """Deterministically classify admission likelihood against comparable multi-year closing ranks."""
     if user_rank < 1 or closing_rank < 1:
         return "Insufficient Data", "Historical closing rank record is unavailable."
 
     recent_hist = [c for c in hist_closings if c > 0]
     hist_min = min(recent_hist) if recent_hist else closing_rank
     hist_max = max(recent_hist) if recent_hist else closing_rank
+    year_count = distinct_years if distinct_years is not None else len(recent_hist)
     hist_span_note = (
-        f" Multi-year range: #{hist_min:,}–#{hist_max:,} across {len(recent_hist)} published year(s)."
-        if len(recent_hist) > 1
+        f" Multi-year range: #{hist_min:,}–#{hist_max:,} across {year_count} published counselling year(s)."
+        if year_count > 1
         else ""
     )
 
     ratio = user_rank / closing_rank
     headroom = closing_rank - user_rank
+    opening_note = (
+        f"; within historical Opening Rank #{opening_rank:,}"
+        if opening_rank > 0 and user_rank <= opening_rank
+        else ""
+    )
 
-    if user_rank <= opening_rank:
+    # Strict Safe criteria: MUST maintain closing-rank headroom AND stay within the tightest
+    # comparable multi-year closing rank — never label Safe solely from opening_rank.
+    comparable_floor = min(closing_rank, hist_min) if year_count >= 2 else closing_rank
+    meets_multiyear_floor = user_rank <= comparable_floor if year_count >= 2 else True
+    if ratio <= thresholds.safe_max_ratio and meets_multiyear_floor:
         return (
             "Safe",
-            f"Rank #{user_rank:,} is ahead of historical Opening Rank #{opening_rank:,} (Closing #{closing_rank:,}).{hist_span_note}",
+            f"Rank #{user_rank:,} is comfortably within Closing Rank #{closing_rank:,} (+{headroom:,} margin{opening_note}).{hist_span_note}",
         )
 
-    if ratio <= thresholds.safe_max_ratio or (len(recent_hist) >= 2 and user_rank <= hist_min and user_rank <= closing_rank):
-        return (
-            "Safe",
-            f"Rank #{user_rank:,} is comfortably within Closing Rank #{closing_rank:,} (+{headroom:,} margin).{hist_span_note}",
-        )
-
-    if ratio <= thresholds.moderate_max_ratio or (len(recent_hist) >= 2 and user_rank <= hist_max):
-        relation = (
-            f"within Closing Rank #{closing_rank:,}"
-            if user_rank <= closing_rank
-            else f"{user_rank - closing_rank:,} ranks beyond Closing #{closing_rank:,} (within multi-year variation)"
-        )
+    # Moderate criteria: within latest closing rank (even if tighter than safe headroom or opening-rank edge),
+    # within moderate margin, or within comparable multi-year closing variation (guarded against extreme outliers).
+    multiyear_moderate_ok = (
+        year_count >= 2
+        and user_rank <= hist_max
+        and ratio <= thresholds.ambitious_max_ratio
+    )
+    if user_rank <= closing_rank or ratio <= thresholds.moderate_max_ratio or multiyear_moderate_ok:
+        if user_rank <= closing_rank and year_count >= 2 and user_rank > hist_min:
+            relation = (
+                f"within Closing Rank #{closing_rank:,}, though tighter prior cycles closed at #{hist_min:,}"
+            )
+        elif user_rank <= closing_rank:
+            relation = (
+                f"within Closing Rank #{closing_rank:,} (close to cutoff margin{opening_note})"
+            )
+        else:
+            relation = (
+                f"{user_rank - closing_rank:,} ranks beyond Closing #{closing_rank:,} "
+                f"(within multi-year variation)"
+            )
         return (
             "Moderate",
             f"Rank #{user_rank:,} is {relation}.{hist_span_note}",
         )
 
-    upper_ambitious = max(int(round(closing_rank * thresholds.ambitious_max_ratio)), int(round(hist_max * 1.08)))
+    upper_ambitious = max(
+        int(round(closing_rank * thresholds.ambitious_max_ratio)),
+        min(int(round(hist_max * 1.05)), int(round(closing_rank * 1.50))),
+    )
     if user_rank <= upper_ambitious:
         return (
             "Ambitious",
@@ -430,6 +454,7 @@ def predict_colleges(
                 ocr.id AS ocr_id,
                 ocr.institution_id,
                 ocr.programme_id,
+                ocr.authority_id,
                 ocr.category_id,
                 ocr.quota_id,
                 ocr.seat_pool_id,
@@ -516,43 +541,60 @@ def predict_colleges(
                     ocr.institution_id,
                     ocr.programme_id,
                     ocr.authority_id,
+                    ca.code AS authority_code,
                     ocr.category_id,
                     ocr.quota_id,
                     ocr.seat_pool_id,
                     ocr.rank_type,
                     cy.year,
+                    cr.round_number,
+                    cr.round_label,
                     ocr.opening_rank,
                     ocr.closing_rank
                 FROM opening_closing_ranks ocr
                 JOIN dataset_versions dv ON dv.id = ocr.version_id AND dv.status = 'published'
+                JOIN counselling_authorities ca ON ca.id = ocr.authority_id
                 JOIN counselling_years cy ON cy.id = ocr.year_id
+                JOIN counselling_rounds cr ON cr.id = ocr.round_id
                 WHERE ocr.examination_id = ?
                   AND ocr.is_preparatory = 0
                   AND ocr.round_id IN ({hr_r_ph})
                   AND ocr.category_id IN ({hr_c_ph})
                   AND ocr.seat_pool_id IN ({hr_p_ph})
-                ORDER BY cy.year DESC
+                ORDER BY cy.year DESC, cr.round_number DESC
                 """,
                 [exam_id, *all_final_round_ids, *matched_cat_ids, *matched_pool_ids],
             ).fetchall()
 
-        hist_map: dict[tuple[int, int, int, int, int, str], list[dict[str, int]]] = {}
+        # Key history strictly WITH authority_id and deduplicate to the latest final round per (authority, year)
+        hist_by_year: dict[tuple[int, int, int, int, int, int, str], dict[int, dict[str, Any]]] = {}
         for hr in hist_rows:
             k = (
                 int(hr["institution_id"]),
                 int(hr["programme_id"]),
+                int(hr["authority_id"]),
                 int(hr["category_id"]),
                 int(hr["quota_id"]),
                 int(hr["seat_pool_id"]),
                 str(hr["rank_type"]),
             )
-            hist_map.setdefault(k, []).append(
-                {
-                    "year": int(hr["year"]),
+            yr = int(hr["year"])
+            per_yr = hist_by_year.setdefault(k, {})
+            existing_yr = per_yr.get(yr)
+            rn = int(hr["round_number"])
+            if existing_yr is None or rn > int(existing_yr["round_number"]):
+                per_yr[yr] = {
+                    "year": yr,
                     "opening_rank": int(hr["opening_rank"]),
                     "closing_rank": int(hr["closing_rank"]),
+                    "authority_code": str(hr["authority_code"]),
+                    "round_number": rn,
+                    "round_label": str(hr["round_label"]),
                 }
-            )
+        hist_map: dict[tuple[int, int, int, int, int, int, str], list[dict[str, Any]]] = {
+            k: [yr_map[y] for y in sorted(yr_map.keys(), reverse=True)]
+            for k, yr_map in hist_by_year.items()
+        }
 
     # Track whether state quota medical data is missing when requested
     if examination_code == "neet_ug" and (
@@ -614,6 +656,7 @@ def predict_colleges(
         h_key = (
             int(r["institution_id"]),
             int(r["programme_id"]),
+            int(r["authority_id"]),
             int(r["category_id"]),
             int(r["quota_id"]),
             int(r["seat_pool_id"]),
@@ -621,6 +664,7 @@ def predict_colleges(
         )
         hist_list = hist_map.get(h_key, [])
         hist_closings = [item["closing_rank"] for item in hist_list]
+        distinct_hist_years = len({int(item["year"]) for item in hist_list})
 
         likelihood, explanation = classify_rank_chance(
             user_rank=applicable_rank,
@@ -628,6 +672,7 @@ def predict_colleges(
             opening_rank=int(r["opening_rank"]),
             hist_closings=hist_closings,
             thresholds=thresholds,
+            distinct_years=distinct_hist_years,
         )
 
         if not include_unlikely and likelihood == "Unlikely":

@@ -154,10 +154,21 @@ export function PredictorWorkbench({
   const [studentSession, setStudentSession] = useState<StudentSessionData | null>(null);
   const [studioExamCode, setStudioExamCode] = useState<string>(initialSelectionId || "jee_main");
   const [demoModalOpen, setDemoModalOpen] = useState<boolean>(false);
-  const [demoConfigSummary, setDemoConfigSummary] = useState({
+  const [demoConfigSummary, setDemoConfigSummary] = useState<{
+    subjectCode?: string;
+    subjectName: string;
+    chapterCode?: string;
+    chapterName: string;
+    difficulty: string;
+    testType?: string;
+    testTypeLabel: string;
+  }>({
+    subjectCode: "all",
     subjectName: "All Subjects",
+    chapterCode: "all",
     chapterName: "Mixed Syllabus Chapters",
     difficulty: "mixed",
+    testType: "custom_practice",
     testTypeLabel: "Personalized Practice",
   });
   const [heroCtaOutOfView, setHeroCtaOutOfView] = useState<boolean>(false);
@@ -521,9 +532,12 @@ export function PredictorWorkbench({
     (
       examCode: string,
       summary?: {
+        subjectCode?: string;
         subjectName: string;
+        chapterCode?: string;
         chapterName: string;
         difficulty: string;
+        testType?: string;
         testTypeLabel: string;
       }
     ) => {
@@ -533,9 +547,12 @@ export function PredictorWorkbench({
         setDemoConfigSummary(summary);
       } else {
         setDemoConfigSummary({
+          subjectCode: "all",
           subjectName: "All Subjects",
+          chapterCode: "all",
           chapterName: "Mixed Syllabus Chapters",
           difficulty: "mixed",
+          testType: "custom_practice",
           testTypeLabel: "Personalized Practice",
         });
       }
@@ -735,7 +752,7 @@ export function PredictorWorkbench({
             <div className="flex min-h-[340px] items-center justify-center rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111C33]">
               <div className="flex items-center gap-3 text-sm font-semibold text-[#5A677D] dark:text-slate-300">
                 <Loader2 className="h-5 w-5 animate-spin text-[#3478F6]" />
-                Loading {formatExamDisplayName(selectedExamId)} configuration &amp; quantile curves...
+                Loading {formatExamDisplayName(selectedExamId)} blueprint &amp; historical curves...
               </div>
             </div>
           ) : blueprint ? (
@@ -1041,7 +1058,7 @@ export function PredictorWorkbench({
                       </div>
                       <h3 className="mt-4 font-display text-lg font-extrabold text-[#101B33] dark:text-white">
                         {predicting
-                          ? "Computing quantile rank distribution..."
+                          ? "Computing statistical rank distribution..."
                           : "Your Prediction Dashboard Appears Here"}
                       </h3>
                       <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#5A677D] dark:text-slate-400">

@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowRight, BarChart2, GitCompare, Loader2, SlidersHorizontal } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertCircle, ArrowRight, BarChart2, GitCompare, Loader2, RefreshCw, SlidersHorizontal } from "lucide-react";
 
 import { fetchExamDetail } from "@/lib/api";
 import { formatCandidatesCompact, formatRank } from "@/lib/blueprintUtils";
 import { buildCalibratedCurvePoints } from "@/lib/distributionUtils";
+import { getAllStaticBlueprints } from "@/lib/examCatalog";
 import type { ExamBlueprintConfig, ExamSummary } from "@/lib/types";
+
+const STATIC_BLUEPRINT_MAP: Record<string, ExamBlueprintConfig> = Object.fromEntries(
+  getAllStaticBlueprints().map((bp) => [bp.exam_id, bp])
+);
 
 interface RankTrendsAndCutoffsProps {
   exams: ExamSummary[];
@@ -19,9 +24,16 @@ export function RankTrendsAndCutoffs({
   activeBlueprint,
   onSimulateBenchmark,
 }: RankTrendsAndCutoffsProps) {
-  const [selectedExamId, setSelectedExamId] = useState<string>("");
-  const [blueprintCache, setBlueprintCache] = useState<Record<string, ExamBlueprintConfig>>({});
+  const [selectedExamId, setSelectedExamId] = useState<string>(
+    activeBlueprint?.exam_id || exams[0]?.exam_id || "jee_main"
+  );
+  const [blueprintCache, setBlueprintCache] = useState<Record<string, ExamBlueprintConfig>>(() => ({
+    ...STATIC_BLUEPRINT_MAP,
+    ...(activeBlueprint ? { [activeBlueprint.exam_id]: activeBlueprint } : {}),
+  }));
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
 
   // Seed cache whenever workbench updates activeBlueprint
   useEffect(() => {
@@ -31,6 +43,7 @@ export function RankTrendsAndCutoffs({
         [activeBlueprint.exam_id]: activeBlueprint,
       }));
       setSelectedExamId((prev) => prev || activeBlueprint.exam_id);
+      setErrorMsg(null);
     }
   }, [activeBlueprint]);
 
@@ -41,29 +54,50 @@ export function RankTrendsAndCutoffs({
     }
   }, [exams, selectedExamId]);
 
+  const loadSelectedBlueprint = useCallback(
+    (examId: string) => {
+      if (!examId) return;
+      // Already cached (live or static catalog) -> ensure UI never hangs
+      if (blueprintCache[examId]) {
+        setErrorMsg(null);
+        setLoading(false);
+        return;
+      }
+      let cancelled = false;
+      setLoading(true);
+      setErrorMsg(null);
+      fetchExamDetail(examId)
+        .then((detail) => {
+          if (!cancelled) {
+            setBlueprintCache((prev) => ({
+              ...prev,
+              [examId]: detail.blueprint,
+            }));
+            setErrorMsg(null);
+          }
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            setErrorMsg(
+              err instanceof Error
+                ? err.message
+                : "Could not load historical marks benchmarks for this examination."
+            );
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    },
+    [blueprintCache]
+  );
+
   useEffect(() => {
-    if (!selectedExamId || blueprintCache[selectedExamId]) return;
-    let cancelled = false;
-    setLoading(true);
-    fetchExamDetail(selectedExamId)
-      .then((detail) => {
-        if (!cancelled) {
-          setBlueprintCache((prev) => ({
-            ...prev,
-            [selectedExamId]: detail.blueprint,
-          }));
-        }
-      })
-      .catch(() => {
-        // Ignore transient network errors cleanly
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedExamId, blueprintCache]);
+    return loadSelectedBlueprint(selectedExamId);
+  }, [selectedExamId, retryToken, loadSelectedBlueprint]);
 
   const bp = selectedExamId ? blueprintCache[selectedExamId] ?? null : null;
 
@@ -112,10 +146,25 @@ export function RankTrendsAndCutoffs({
         ) : null}
       </div>
 
-      {loading || !bp ? (
+      {loading && !bp ? (
         <div className="flex min-h-[220px] items-center justify-center text-sm font-semibold text-[#5A677D] dark:text-slate-400">
           <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#3478F6]" />
           Loading blueprint distribution &amp; cutoff data...
+        </div>
+      ) : !bp ? (
+        <div className="mt-6 flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-6 text-center text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+          <AlertCircle className="h-5 w-5" />
+          <div className="font-semibold">
+            {errorMsg || "Historical benchmark data is temporarily unavailable for this exam."}
+          </div>
+          <button
+            type="button"
+            onClick={() => setRetryToken((t) => t + 1)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#101B33] px-4 py-2 text-xs font-bold text-white hover:bg-[#3478F6] cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry Loading Benchmarks
+          </button>
         </div>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-12">

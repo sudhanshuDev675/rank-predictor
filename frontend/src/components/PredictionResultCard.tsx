@@ -334,8 +334,8 @@ export function PredictionResultCard({
                   <span>Expected All-India Rank (P50)</span>
                   <TooltipInfo
                     tone="onDark"
-                    term="Expected Rank (P50)"
-                    explanation="Median predicted All-India Rank from our quantile LightGBM model after equipercentile shift adjustment."
+                    term="Expected Rank"
+                    explanation="Median predicted All-India Rank from our statistical rank estimator after multi-shift score normalization."
                   />
                 </div>
                 <div className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
@@ -381,7 +381,7 @@ export function PredictionResultCard({
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center tabular-nums">
                 <span className="text-sm font-extrabold text-white">
-                  {result.predicted_percentile.toFixed(1)}%
+                  {result.predicted_percentile.toFixed(1)}
                 </span>
                 <span className="text-[10px] font-medium text-slate-300">%ile</span>
               </div>
@@ -440,7 +440,7 @@ export function PredictionResultCard({
             <div className="mt-2 flex items-center justify-center gap-1.5 text-center text-[11px] text-[#5A677D]">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span>
-                80% Quantile Confidence Interval — statistical estimate only, not an official rank guarantee.
+                80% Statistical Confidence Range — estimate based on historical score curves, not an official rank guarantee.
               </span>
             </div>
             {result.model_metadata?.tie_note ? (
@@ -694,7 +694,7 @@ export function PredictionResultCard({
                 </span>
               </div>
               <p className="mt-1 text-xs text-[#5A677D] dark:text-slate-400">
-                Simulate marginal gains or negative-marking swings directly against the live quantile model:
+                Simulate marginal gains or negative-marking swings directly against the live statistical model:
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
