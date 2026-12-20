@@ -534,6 +534,11 @@ def assemble_test_paper(
     session.flush()
 
     for idx, (sec, q) in enumerate(ordered_pairs, start=1):
+        effective_neg = (
+            0.0
+            if (exam.code.startswith("gate_") and q.question_type in ("multiple_mcq", "numerical"))
+            else sec.negative_marks
+        )
         session.add(
             TestQuestion(
                 test_paper_id=paper.id,
@@ -541,7 +546,7 @@ def assemble_test_paper(
                 section_name=sec.section_name,
                 question_number=idx,
                 max_marks=sec.marks_per_question,
-                negative_marks=sec.negative_marks,
+                negative_marks=effective_neg,
                 partial_marking_rules_json=json.dumps(sec.partial_marking_rules) if sec.partial_marking_rules else None,
                 display_order=idx,
             )

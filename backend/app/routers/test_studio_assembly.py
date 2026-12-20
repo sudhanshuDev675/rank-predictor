@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
@@ -192,10 +192,10 @@ def public_assemble_test(
     ai_provider = None
     if payload.allow_ai_fallback:
         cfg = get_runtime_provider_config()
-        if cfg["configured"]:
-            from backend.app.test_studio.ai_generator import build_llm_provider
+        if any(cfg.get("configured_providers", {}).values()):
+            from backend.app.test_studio.ai_generator import resolve_provider
 
-            ai_provider = build_llm_provider()
+            ai_provider = resolve_provider()
 
     with get_db_session() as session:
         if effective_idem and user_id is not None:
@@ -388,3 +388,83 @@ def report_question_endpoint(
             )
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@admin_router.post("/tests/assemble")
+def admin_assemble_test_paper(payload: TestAssembleRequest) -> dict[str, Any]:
+    """Assemble an exam paper as Administrator without requiring a paid student subscription."""
+    ai_provider = None
+    if payload.allow_ai_fallback:
+        cfg = get_runtime_provider_config()
+        if any(cfg.get("configured_providers", {}).values()):
+            from backend.app.test_studio.ai_generator import resolve_provider
+
+            ai_provider = resolve_provider()
+
+    with get_db_session() as session:
+        try:
+            return assemble_test_paper(
+                session,
+                payload,
+                user_id=None,
+                ai_provider=ai_provider,
+                actor="admin_studio",
+            )
+        except AIBudgetExceededError as exc:
+            raise HTTPException(
+                status_code=429,
+                detail={"error_code": "GENERATION_BUDGET_EXCEEDED", "message": str(exc)},
+            ) from exc
+        except UnverifiedPatternError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except InsufficientQuestionsError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"message": str(exc), "shortage": exc.shortage_report},
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@admin_router.get("/tests/{public_uid}")
+def admin_get_assembled_test(
+    public_uid: str,
+    include_answers: bool = Query(True),
+) -> dict[str, Any]:
+    with get_db_session() as session:
+        try:
+            return serialize_test_paper(session, public_uid, include_answers=include_answers)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@admin_router.get("/tests/{public_uid}/pdf")
+def admin_download_test_pdf(
+    public_uid: str,
+    doc_type: Literal["question_paper", "answer_key", "detailed_solutions", "combined"] = Query("combined"),
+    paper_set: Literal["A", "B", "C", "D"] = Query("A"),
+    layout: Literal["single", "two_column"] = Query("single"),
+) -> Response:
+    from backend.app.test_studio.pdf_generator import generate_test_paper_pdf
+
+    with get_db_session() as session:
+        try:
+            pdf_bytes, filename = generate_test_paper_pdf(
+                session,
+                public_uid,
+                doc_type=doc_type,
+                paper_set=paper_set,
+                layout=layout,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "private, no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+        },
+    )
