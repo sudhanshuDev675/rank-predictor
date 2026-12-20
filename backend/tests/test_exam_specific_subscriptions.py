@@ -587,3 +587,62 @@ def test_security_idor_daily_challenge_streaks_funnel_and_air1_boundary(sub_clie
         assert pred["predicted_percentile"] == 100.0
         assert pred["model_metadata"]["boundary_applied"] == "maximum_score_air1_anchor"
         assert pred["model_metadata"]["tie_note"] is not None
+
+
+def test_admin_seed_12_exam_bank_verified_2027_bulletins_and_env_status(sub_client: TestClient) -> None:
+    # Unauthenticated access to admin operators must be blocked
+    assert sub_client.post("/api/admin/test-studio/bank/seed-starter").status_code == 401
+    assert sub_client.post("/api/admin/test-studio/patterns/verify-confirmed-2027").status_code == 401
+    assert sub_client.get("/api/admin/test-studio/env-status").status_code == 401
+
+    # Seed verified starter question bank across all 12 examinations
+    seed_res = sub_client.post("/api/admin/test-studio/bank/seed-starter", headers=ADMIN_HEADERS)
+    assert seed_res.status_code == 200
+    seed_data = seed_res.json()
+    assert len(seed_data["validated_counts_by_exam"]) == 12
+    assert seed_data["total_validated_questions"] >= 60
+    for code, count in seed_data["validated_counts_by_exam"].items():
+        assert count >= 5, f"Expected >= 5 validated starter questions for {code}, got {count}"
+
+    # Second seed call must be strictly idempotent (zero duplicate insertions)
+    seed_again = sub_client.post("/api/admin/test-studio/bank/seed-starter", headers=ADMIN_HEADERS)
+    assert seed_again.status_code == 200
+    assert seed_again.json()["total_inserted"] == 0
+
+    # Daily challenge for NEET UG, GATE CS, and UPSC Prelims must return ONLY questions for that exact exam
+    for exam_code in ("neet_ug", "gate_cs", "upsc_prelims", "cat", "clat_ug"):
+        dc = sub_client.get(f"/api/test-studio/daily-challenge?exam_code={exam_code}")
+        assert dc.status_code == 200
+        dc_body = dc.json()
+        assert dc_body["examination_code"] == exam_code
+        assert len(dc_body["questions"]) == 5
+        assert all(q["examination_code"] == exam_code for q in dc_body["questions"])
+
+    # Verify confirmed 2027 bulletins (only 5 exams with published 2027 portals/bulletins)
+    v27 = sub_client.post("/api/admin/test-studio/patterns/verify-confirmed-2027", headers=ADMIN_HEADERS)
+    assert v27.status_code == 200
+    v27_data = v27.json()
+    assert set(v27_data["verified_exam_codes"]) == {"jee_main", "gate_cs", "gate_ece", "gate_ee", "clat_ug"}
+    assert "neet_ug" in v27_data["awaiting_bulletin_exam_codes"]
+    assert "upsc_prelims" in v27_data["awaiting_bulletin_exam_codes"]
+
+    exams_list = sub_client.get("/api/test-studio/exams").json()
+    by_code = {item["code"]: item for item in exams_list}
+    assert by_code["gate_cs"]["official_pattern_ready"] is True
+    assert "https://gate2027.iitm.ac.in/" in by_code["gate_cs"]["active_pattern"]["official_source_urls"]
+    assert by_code["jee_main"]["official_pattern_ready"] is True
+    assert by_code["clat_ug"]["official_pattern_ready"] is True
+    assert by_code["neet_ug"]["official_pattern_ready"] is False
+    assert by_code["upsc_prelims"]["official_pattern_ready"] is False
+
+    # Env readiness diagnostics must expose booleans cleanly and NEVER expose secret keys
+    env_res = sub_client.get("/api/admin/test-studio/env-status", headers=ADMIN_HEADERS)
+    assert env_res.status_code == 200
+    env_data = env_res.json()
+    assert env_data["database"]["driver"] == "sqlite"
+    assert env_data["database"]["persistent"] is False
+    assert env_data["security_secrets"]["auth_secret_dedicated"] is True
+    assert env_data["total_validated_questions"] >= 60
+    raw_dump = json.dumps(env_data)
+    assert "super-long-jwt-signing-secret" not in raw_dump
+    assert "test-admin-passkey" not in raw_dump

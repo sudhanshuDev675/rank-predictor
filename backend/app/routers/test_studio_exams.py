@@ -11,6 +11,7 @@ from backend.app.test_studio.exam_engine import (
     get_studio_examination_detail,
     list_studio_examinations,
     set_pattern_verification,
+    verify_confirmed_2027_patterns,
 )
 from backend.app.test_studio.models import ExaminationPattern, StudioExamination
 from backend.app.test_studio.schemas import (
@@ -89,3 +90,10 @@ def admin_verify_pattern(pattern_id: int, payload: ExamPatternVerifyPayload) -> 
         except ValueError as exc:
             status_code = 404 if "not found" in str(exc).lower() else 422
             raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+
+
+@admin_router.post("/patterns/verify-confirmed-2027")
+def admin_verify_confirmed_2027_patterns() -> dict:
+    """Verify ONLY examinations whose official 2027 bulletins are confirmed published (keeps pending exams unverified)."""
+    with get_db_session() as session:
+        return verify_confirmed_2027_patterns(session, actor="admin_bulletin_sync")

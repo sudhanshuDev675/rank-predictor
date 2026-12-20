@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   Coins,
+  Database,
   FileWarning,
   ShieldCheck,
   Sliders,
+  Sparkles,
   Users,
   XCircle,
 } from "lucide-react";
@@ -15,16 +17,20 @@ import { MathText } from "@/components/test-studio/MathText";
 import {
   adminResolveReport,
   adminReviewQuestion,
+  adminSeedStarterBank,
   adminToggleUserActive,
   adminUpdateExamSettings,
   adminUpdateFairUsage,
+  adminVerifyConfirmed2027,
   adminVerifyPattern,
+  fetchAdminEnvStatus,
   fetchAdminPatterns,
   fetchAdminReviewQueue,
   fetchAdminTestStudioOverview,
 } from "@/lib/testStudioApi";
 
 import type {
+  AdminEnvStatusData,
   AdminReviewQueueData,
   AdminTestStudioOverviewData,
   StudioExamPattern,
@@ -32,6 +38,7 @@ import type {
 
 export function AdminTestStudioPanel({ isAdmin }: { isAdmin: boolean }) {
   const [overview, setOverview] = useState<AdminTestStudioOverviewData | null>(null);
+  const [envStatus, setEnvStatus] = useState<AdminEnvStatusData | null>(null);
   const [patterns, setPatterns] = useState<StudioExamPattern[]>([]);
   const [sourceUrlDraft, setSourceUrlDraft] = useState<Record<number, string>>({});
   const [queue, setQueue] = useState<AdminReviewQueueData>({ questions: [], open_reports: [] });
@@ -43,17 +50,20 @@ export function AdminTestStudioPanel({ isAdmin }: { isAdmin: boolean }) {
     max_concurrent_jobs_per_user: 2,
   });
   const [examLimitDrafts, setExamLimitDrafts] = useState<Record<string, number>>({});
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   async function loadAdminStudio() {
     if (!isAdmin) return;
     try {
-      const [ov, pats, q] = await Promise.all([
+      const [ov, pats, q, env] = await Promise.all([
         fetchAdminTestStudioOverview(),
         fetchAdminPatterns(),
         fetchAdminReviewQueue("flagged_review"),
+        fetchAdminEnvStatus(),
       ]);
       setOverview(ov);
+      setEnvStatus(env);
       if (ov.fair_usage_config) {
         setFairDraft(ov.fair_usage_config);
       }
@@ -93,6 +103,120 @@ export function AdminTestStudioPanel({ isAdmin }: { isAdmin: boolean }) {
           {msg}
         </div>
       )}
+
+      {/* Production Infrastructure Readiness & One-Click Admin Operators */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-base font-bold text-[#101B33]">
+            <Database className="h-4 w-4 text-[#3478F6]" /> Production Infrastructure &amp; Admin Operators
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => {
+                setBusyAction("verify2027");
+                void adminVerifyConfirmed2027()
+                  .then((r) => {
+                    setMsg(
+                      `Verified ${r.verified_count} published 2027 bulletins (${r.verified_exam_codes.join(", ")}). ${r.awaiting_count} exams remain unverified awaiting official 2027 notices.`
+                    );
+                    return loadAdminStudio();
+                  })
+                  .catch((err) => setMsg(err instanceof Error ? err.message : "Verification action failed."))
+                  .finally(() => setBusyAction(null));
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#16A36A] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {busyAction === "verify2027" ? "Verifying..." : "Verify Confirmed 2027 Bulletins"}
+            </button>
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => {
+                setBusyAction("seedBank");
+                void adminSeedStarterBank()
+                  .then((r) => {
+                    setMsg(
+                      `Starter bank synchronized: ${r.total_inserted} new questions inserted; ${r.total_validated_questions} total validated questions active across all 12 exams.`
+                    );
+                    return loadAdminStudio();
+                  })
+                  .catch((err) => setMsg(err instanceof Error ? err.message : "Bank seeding failed."))
+                  .finally(() => setBusyAction(null));
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#3478F6] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {busyAction === "seedBank" ? "Seeding..." : "Seed Verified 12-Exam Starter Bank"}
+            </button>
+          </div>
+        </div>
+
+        {envStatus && (
+          <div className="mt-4 space-y-3">
+            {envStatus.database.warning && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <strong>Database Warning:</strong> {envStatus.database.warning}
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+              <div className="rounded-xl bg-[#F5F7FB] p-3">
+                <div className="text-slate-500">Test Studio Database</div>
+                <div className={`mt-1 font-bold ${envStatus.database.persistent ? "text-[#16A36A]" : "text-amber-700"}`}>
+                  {envStatus.database.driver.toUpperCase()} ({envStatus.database.persistent ? "Persistent" : "Ephemeral /tmp"})
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F5F7FB] p-3">
+                <div className="text-slate-500">AI Providers (LLM Keys)</div>
+                <div className="mt-1 font-bold text-[#101B33]">
+                  {[
+                    envStatus.ai_providers.gemini ? "Gemini" : null,
+                    envStatus.ai_providers.openai ? "OpenAI" : null,
+                    envStatus.ai_providers.anthropic ? "Anthropic" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "Bank-First Mode Only (No Key Set)"}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F5F7FB] p-3">
+                <div className="text-slate-500">Razorpay Checkout</div>
+                <div className={`mt-1 font-bold ${envStatus.razorpay.configured ? "text-[#16A36A]" : "text-amber-700"}`}>
+                  {envStatus.razorpay.configured ? `Enabled (${envStatus.razorpay.mode.toUpperCase()})` : "Not Configured"}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F5F7FB] p-3">
+                <div className="text-slate-500">Google OAuth &amp; Secrets</div>
+                <div className="mt-1 font-bold text-[#101B33]">
+                  OAuth: {envStatus.google_oauth_configured ? "Ready" : "Email Only"} · JWT:{" "}
+                  {envStatus.security_secrets.auth_secret_dedicated ? "Dedicated" : "Derived"}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 p-3 text-xs">
+              <div className="font-semibold text-[#101B33]">
+                Validated Question Bank Coverage ({envStatus.total_validated_questions} questions total)
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {envStatus.question_bank_by_exam.map((b) => (
+                  <span
+                    key={b.examination_code}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      b.validated_questions >= 5
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {b.short_name}: {b.validated_questions} Qs
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Recorded Business & AI Cost Metrics (Strictly non-fabricated) */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5">

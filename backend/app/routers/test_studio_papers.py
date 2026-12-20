@@ -344,117 +344,62 @@ def download_signed_pdf(
 
 
 @router.post("/demo/bootstrap")
-def bootstrap_public_demo_paper(request: Request) -> dict[str, Any]:
+def bootstrap_public_demo_paper(
+    request: Request,
+    exam_code: str = Query("jee_main"),
+) -> dict[str, Any]:
     """Return or build a verified, free visitor demonstration paper without requiring signup."""
     client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "local")).split(",")[0].strip()
     check_rate_limit(f"demo:{client_ip}", max_requests=60, window_seconds=300)
+    clean_code = exam_code.strip().lower() or "jee_main"
     with get_db_session() as session:
+        exam = session.scalar(select(StudioExamination).where(StudioExamination.code == clean_code))
+        if exam is None:
+            raise HTTPException(status_code=404, detail=f"Examination '{clean_code}' not found.")
+
         existing_demo = session.scalar(
-            select(TestPaper).where(TestPaper.is_demo.is_(True)).order_by(TestPaper.id.desc())
+            select(TestPaper)
+            .where(TestPaper.is_demo.is_(True), TestPaper.examination_id == exam.id)
+            .order_by(TestPaper.id.desc())
         )
         if existing_demo is not None:
-            record_analytics_event(session, "demo_started", examination_code="jee_main")
+            record_analytics_event(session, "demo_started", examination_code=exam.code)
             session.commit()
             return serialize_test_paper(session, existing_demo.public_uid, include_answers=False)
 
-        exam = session.scalar(select(StudioExamination).where(StudioExamination.code == "jee_main"))
-        if exam is None:
-            raise HTTPException(status_code=503, detail="Examinations not initialized yet.")
+        import json
+        from backend.app.test_studio.bank_seed import ensure_starter_bank_for_exam
+        from backend.app.test_studio.models import Subject, TestBlueprint
 
-        # Seed 5 original, SymPy-consistent, curated Physics/Chemistry/Mathematics demonstration questions
-        demo_items = [
-            {
-                "subject": "physics",
-                "type": "single_mcq",
-                "text": "A particle starts from rest with uniform acceleration $4\\,\\text{m/s}^2$. What distance does it cover in the first $5\\,\\text{s}$?",
-                "sol": "Using $s = ut + \\frac{1}{2}at^2$ with $u = 0$, $a = 4$, $t = 5$: $s = 0.5 * 4 * 25 = 50$ m.",
-                "opts": [("A", "25 m", False), ("B", "50 m", True), ("C", "75 m", False), ("D", "100 m", False)],
-                "ans": {"keys": ["B"]},
-                "diff": "easy",
-            },
-            {
-                "subject": "physics",
-                "type": "numerical",
-                "text": "Two resistors of $6\\,\\Omega$ and $3\\,\\Omega$ are connected in parallel across a $12\\,\\text{V}$ ideal battery. Find the total current (in A) drawn from the battery.",
-                "sol": "Equivalent resistance $R_{eq} = (6*3)/(6+3) = 2$ ohm. Total current $I = 12/2 = 6$. Final Answer: 6",
-                "opts": [],
-                "ans": {"value": "6", "tolerance": 0.01},
-                "diff": "medium",
-            },
-            {
-                "subject": "chemistry",
-                "type": "single_mcq",
-                "text": "What is the pH of a $10^{-3}\\,\\text{M}$ aqueous $\\text{HCl}$ solution at $298\\,\\text{K}$, assuming complete dissociation?",
-                "sol": "Since $\\text{HCl}$ is a strong monoprotic acid, $[H^+] = 10^{-3}$ M, hence $\\text{pH} = -\\log_{10}(10^{-3}) = 3$.",
-                "opts": [("A", "1", False), ("B", "2", False), ("C", "3", True), ("D", "4", False)],
-                "ans": {"keys": ["C"]},
-                "diff": "easy",
-            },
-            {
-                "subject": "mathematics",
-                "type": "single_mcq",
-                "text": "If the roots of $x^2 - 7x + 12 = 0$ are $\\alpha$ and $\\beta$, what is the value of $\\alpha^2 + \\beta^2$?",
-                "sol": "From Vieta's formulas, $\\alpha + \\beta = 7$ and $\\alpha\\beta = 12$. So $\\alpha^2 + \\beta^2 = 7^2 - 2*12 = 49 - 24 = 25$.",
-                "opts": [("A", "25", True), ("B", "37", False), ("C", "49", False), ("D", "61", False)],
-                "ans": {"keys": ["A"]},
-                "diff": "medium",
-            },
-            {
-                "subject": "mathematics",
-                "type": "single_mcq",
-                "text": "Evaluate the definite integral $\\int_0^2 3x^2\\,dx$.",
-                "sol": "Antiderivative of $3x^2$ is $x^3$. Evaluating from $0$ to $2$ gives $2^3 - 0^3 = 8$.",
-                "opts": [("A", "4", False), ("B", "6", False), ("C", "8", True), ("D", "12", False)],
-                "ans": {"keys": ["C"]},
-                "diff": "easy",
-            },
-        ]
-
-        q_ids: list[int] = []
-        for item in demo_items:
-            existing = session.scalar(
-                select(Question).where(
+        ensure_starter_bank_for_exam(session, exam.code, actor="demo_seed")
+        picked_questions = list(
+            session.scalars(
+                select(Question)
+                .where(
                     Question.examination_id == exam.id,
-                    Question.question_text == item["text"],
+                    Question.is_active.is_(True),
+                    Question.validation_status == "validated",
                 )
-            )
-            if existing is None:
-                rec = create_question_record(
-                    session,
-                    QuestionCreateInput(
-                        examination_code="jee_main",
-                        subject_code=item["subject"],
-                        question_type=item["type"],
-                        question_text=item["text"],
-                        detailed_solution=item["sol"],
-                        options=[
-                            QuestionOptionInput(option_key=k, option_text=txt, is_correct=ok)
-                            for k, txt, ok in item["opts"]
-                        ],
-                        correct_answer=item["ans"],
-                        ai_estimated_difficulty=item["diff"],
-                        max_marks=4.0,
-                        negative_marks=1.0 if item["type"] != "numerical" else 0.0,
-                        provenance="human",
-                    ),
-                    validation_status="validated",
-                    similarity_threshold=0.98,
-                    actor="demo_seed",
-                )
-                q_ids.append(rec["id"])
-            else:
-                existing.validation_status = "validated"
-                q_ids.append(existing.id)
-        session.commit()
+                .order_by(Question.id.asc())
+                .limit(5)
+            ).all()
+        )
+        if not picked_questions:
+            raise HTTPException(status_code=503, detail=f"Starter bank unavailable for '{exam.code}'.")
 
-        from backend.app.test_studio.models import TestBlueprint
+        subj_map = {
+            s.id: s.name
+            for s in session.scalars(select(Subject).where(Subject.examination_id == exam.id)).all()
+        }
+        total_max = sum(float(q.max_marks) for q in picked_questions)
+        title = f"ExamRank Test Studio — Free Visitor Demo Paper ({exam.short_name} Sample)"
 
         bp = TestBlueprint(
             examination_id=exam.id,
-            title="ExamRank Test Studio — Free Visitor Demo Paper (JEE Main Sample)",
+            title=title,
             test_type="custom_practice",
             mode="custom_practice",
-            config_json='{"is_demo": true}',
+            config_json=json.dumps({"is_demo": True, "exam_code": exam.code}),
         )
         session.add(bp)
         session.flush()
@@ -462,13 +407,13 @@ def bootstrap_public_demo_paper(request: Request) -> dict[str, Any]:
             public_uid=f"demo_{exam.code}",
             blueprint_id=bp.id,
             examination_id=exam.id,
-            title="ExamRank Test Studio — Free Visitor Demo Paper (JEE Main Sample)",
+            title=title,
             mode="custom_practice",
             test_type="custom_practice",
             is_demo=True,
             is_official_pattern_eligible=False,
-            total_questions=len(q_ids),
-            maximum_marks=float(len(q_ids) * 4),
+            total_questions=len(picked_questions),
+            maximum_marks=total_max,
             duration_minutes=15,
             language="en",
             status="ready",
@@ -476,21 +421,19 @@ def bootstrap_public_demo_paper(request: Request) -> dict[str, Any]:
         session.add(paper)
         session.flush()
 
-        for idx, qid in enumerate(q_ids, start=1):
-            q_obj = session.get(Question, qid)
-            assert q_obj is not None
+        for idx, q_obj in enumerate(picked_questions, start=1):
             session.add(
                 TestQuestion(
                     test_paper_id=paper.id,
-                    question_id=qid,
+                    question_id=q_obj.id,
                     question_number=idx,
-                    section_name=demo_items[idx - 1]["subject"].title(),
+                    section_name=subj_map.get(q_obj.subject_id, "General"),
                     display_order=idx,
                     max_marks=q_obj.max_marks,
                     negative_marks=q_obj.negative_marks,
                 )
             )
-        record_analytics_event(session, "demo_started", examination_code="jee_main")
+        record_analytics_event(session, "demo_started", examination_code=exam.code)
         session.commit()
         return serialize_test_paper(session, paper.public_uid, include_answers=False)
 
@@ -507,61 +450,37 @@ def get_verified_daily_challenge(
     """Serve today's verified bank-only Daily Practice Challenge (IST date rotation, zero live AI cost)."""
     ist_date, resets_at = get_ist_date_and_next_reset()
     with get_db_session() as session:
+        from backend.app.test_studio.bank_seed import ensure_starter_bank_for_exam
+
         stmt = select(Question).where(
             Question.is_active.is_(True),
             Question.validation_status == "validated",
         )
         exam_label = "Cross-Exam Verified Practice"
         resolved_code = "mixed"
-        if exam_code:
-            exam = session.scalar(select(StudioExamination).where(StudioExamination.code == exam_code.strip().lower()))
-            if exam:
-                exam_stmt = stmt.where(Question.examination_id == exam.id)
-                if session.scalars(exam_stmt.limit(1)).first() is not None:
-                    stmt = exam_stmt
-                    exam_label = exam.short_name
-                    resolved_code = exam.code
+        if exam_code and exam_code.strip().lower() != "mixed":
+            clean_code = exam_code.strip().lower()
+            exam = session.scalar(select(StudioExamination).where(StudioExamination.code == clean_code))
+            if exam is None:
+                raise HTTPException(status_code=404, detail=f"Examination '{clean_code}' not found.")
+            existing_exam_q = session.scalars(stmt.where(Question.examination_id == exam.id).limit(1)).first()
+            if existing_exam_q is None:
+                ensure_starter_bank_for_exam(session, exam.code, actor="daily_challenge_seed")
+            stmt = stmt.where(Question.examination_id == exam.id)
+            exam_label = exam.short_name
+            resolved_code = exam.code
 
         pool = list(session.scalars(stmt.order_by(Question.id.asc()).limit(100)).all())
         if not pool:
-            # Cold-start convenience: bootstrap curated demo questions cleanly without triggering live AI calls
-            session.close()
-            try:
-                from starlette.requests import Request as StarletteRequest
+            # Cold-start convenience: seed starter bank cleanly without triggering live AI calls
+            ensure_starter_bank_for_exam(session, resolved_code if resolved_code != "mixed" else "jee_main", actor="daily_challenge_seed")
+            pool = list(session.scalars(stmt.order_by(Question.id.asc()).limit(100)).all())
 
-                fake_req = StarletteRequest({"type": "http", "headers": [], "client": ("127.0.0.1", 0)})
-                bootstrap_public_demo_paper(fake_req)
-            except Exception:
-                pass
-            with get_db_session() as refreshed:
-                pool = list(
-                    refreshed.scalars(
-                        select(Question)
-                        .where(Question.is_active.is_(True), Question.validation_status == "validated")
-                        .order_by(Question.id.asc())
-                        .limit(100)
-                    ).all()
-                )
-                if not pool:
-                    raise HTTPException(
-                        status_code=404,
-                        detail="No validated question bank items found yet; launch Demo first to seed initial questions.",
-                    )
-                selected = sorted(
-                    pool,
-                    key=lambda q: hashlib.sha256(f"{ist_date}:{resolved_code}:{q.id}".encode("utf-8")).hexdigest(),
-                )[:5]
-                serialized = [serialize_question(refreshed, q.id, include_answers=False) for q in selected]
-                for idx, item in enumerate(serialized, start=1):
-                    item["challenge_number"] = idx
-                return {
-                    "ist_date": ist_date,
-                    "resets_at_ist": resets_at,
-                    "examination_code": resolved_code,
-                    "examination_label": exam_label,
-                    "question_bank_only": True,
-                    "questions": serialized,
-                }
+        if not pool:
+            raise HTTPException(
+                status_code=404,
+                detail="No validated question bank items found yet; launch Demo first to seed initial questions.",
+            )
 
         selected = sorted(
             pool,

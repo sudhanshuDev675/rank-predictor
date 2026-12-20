@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from backend.app.auth import require_admin
+from backend.app.auth import get_admin_key, require_admin
 from backend.app.test_studio.ai_generator import (
     AIBudgetExceededError,
     AIProviderUnavailableError,
@@ -16,8 +17,9 @@ from backend.app.test_studio.ai_generator import (
     get_ai_spend_summary,
     get_runtime_provider_config,
 )
-from backend.app.test_studio.database import get_db_session
-from backend.app.test_studio.models import AIUsageLog
+from backend.app.test_studio.bank_seed import seed_all_starter_banks
+from backend.app.test_studio.database import get_db_session, resolve_database_url
+from backend.app.test_studio.models import AIUsageLog, Question, StudioExamination
 from backend.app.test_studio.question_bank import (
     QuestionCreateInput,
     create_question_record,
@@ -239,3 +241,72 @@ def admin_get_ai_usage_logs(limit: int = Query(50, ge=1, le=200)) -> dict[str, A
                 for r in rows
             ],
         }
+
+
+@admin_router.post("/bank/seed-starter")
+def admin_seed_starter_question_bank() -> dict[str, Any]:
+    """Idempotently seed and validate curated original questions across all 12 examinations."""
+    with get_db_session() as session:
+        return seed_all_starter_banks(session, actor="admin_starter_seed")
+
+
+@admin_router.get("/env-status")
+def admin_get_environment_readiness() -> dict[str, Any]:
+    """Return strictly non-secret readiness booleans and per-exam question bank counts for /admin."""
+    db_url = resolve_database_url()
+    is_postgres = db_url.startswith("postgresql")
+
+    rzp_id = os.environ.get("RAZORPAY_KEY_ID", "").strip()
+    rzp_secret = os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
+    rzp_configured = bool(rzp_id and rzp_secret)
+    if rzp_configured and rzp_id.startswith("rzp_live_"):
+        rzp_mode = "live"
+    elif rzp_configured:
+        rzp_mode = "test"
+    else:
+        rzp_mode = "unconfigured"
+
+    provider_cfg = get_runtime_provider_config()
+    with get_db_session() as session:
+        exams = session.scalars(select(StudioExamination).order_by(StudioExamination.name.asc())).all()
+        bank_counts = dict(
+            session.execute(
+                select(Question.examination_id, func.count(Question.id))
+                .where(Question.is_active.is_(True), Question.validation_status == "validated")
+                .group_by(Question.examination_id)
+            ).all()
+        )
+        per_exam_bank = [
+            {
+                "examination_code": ex.code,
+                "short_name": ex.short_name,
+                "validated_questions": int(bank_counts.get(ex.id, 0)),
+            }
+            for ex in exams
+        ]
+
+    return {
+        "database": {
+            "driver": "postgresql" if is_postgres else "sqlite",
+            "persistent": is_postgres,
+            "warning": None
+            if is_postgres
+            else "Running on ephemeral container SQLite (/tmp). Set DATABASE_URL or TEST_STUDIO_DATABASE_URL (PostgreSQL) in Vercel to persist user accounts, subscriptions, and bank data.",
+        },
+        "ai_providers": provider_cfg.get("providers_configured", {}),
+        "razorpay": {
+            "configured": rzp_configured,
+            "mode": rzp_mode,
+            "plan_id_configured": bool(os.environ.get("RAZORPAY_PLAN_ID_PRO_49", "").strip()),
+            "webhook_secret_configured": bool(os.environ.get("RAZORPAY_WEBHOOK_SECRET", "").strip()),
+        },
+        "google_oauth_configured": bool(os.environ.get("GOOGLE_CLIENT_ID", "").strip()),
+        "security_secrets": {
+            "admin_key_configured": bool(get_admin_key()),
+            "auth_secret_dedicated": bool(os.environ.get("AUTH_SECRET", "").strip()),
+            "pdf_secret_dedicated": bool(os.environ.get("TEST_STUDIO_PDF_SECRET", "").strip()),
+            "session_secret_dedicated": bool(os.environ.get("RANK_PREDICTOR_SESSION_SECRET", "").strip()),
+        },
+        "question_bank_by_exam": per_exam_bank,
+        "total_validated_questions": sum(item["validated_questions"] for item in per_exam_bank),
+    }

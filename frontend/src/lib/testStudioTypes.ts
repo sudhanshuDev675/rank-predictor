@@ -501,3 +501,35 @@ export interface AdminReviewQueueData {
     details?: string | null;
   }>;
 }
+
+export interface AdminEnvStatusData {
+  database: {
+    driver: "postgresql" | "sqlite";
+    persistent: boolean;
+    warning?: string | null;
+  };
+  ai_providers: {
+    gemini?: boolean;
+    openai?: boolean;
+    anthropic?: boolean;
+  };
+  razorpay: {
+    configured: boolean;
+    mode: "live" | "test" | "unconfigured";
+    plan_id_configured: boolean;
+    webhook_secret_configured: boolean;
+  };
+  google_oauth_configured: boolean;
+  security_secrets: {
+    admin_key_configured: boolean;
+    auth_secret_dedicated: boolean;
+    pdf_secret_dedicated: boolean;
+    session_secret_dedicated: boolean;
+  };
+  question_bank_by_exam: Array<{
+    examination_code: string;
+    short_name: string;
+    validated_questions: number;
+  }>;
+  total_validated_questions: number;
+}

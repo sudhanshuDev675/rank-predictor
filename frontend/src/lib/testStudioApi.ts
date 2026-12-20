@@ -1,5 +1,6 @@
 import { ApiError } from "./api";
 import type {
+  AdminEnvStatusData,
   AdminReviewQueueData,
   AdminTestStudioOverviewData,
   AssembleTestPayload,
@@ -469,6 +470,32 @@ export function adminVerifyPattern(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function adminVerifyConfirmed2027(): Promise<{
+  verified_exam_codes: string[];
+  awaiting_bulletin_exam_codes: string[];
+  verified_count: number;
+  awaiting_count: number;
+}> {
+  return tsRequest("/api/admin/test-studio/patterns/verify-confirmed-2027", {
+    method: "POST",
+  });
+}
+
+export function adminSeedStarterBank(): Promise<{
+  total_inserted: number;
+  inserted_by_exam: Record<string, number>;
+  validated_counts_by_exam: Record<string, number>;
+  total_validated_questions: number;
+}> {
+  return tsRequest("/api/admin/test-studio/bank/seed-starter", {
+    method: "POST",
+  });
+}
+
+export function fetchAdminEnvStatus(): Promise<AdminEnvStatusData> {
+  return tsRequest("/api/admin/test-studio/env-status");
 }
 
 export function fetchAdminReviewQueue(status = "flagged_review"): Promise<AdminReviewQueueData> {

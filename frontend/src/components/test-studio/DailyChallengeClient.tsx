@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 
 import { MathText } from "@/components/test-studio/MathText";
-import { fetchDailyChallenge, submitDailyChallenge } from "@/lib/testStudioApi";
-import type { DailyChallengeData, DailyChallengeSubmitResponse } from "@/lib/testStudioTypes";
+import { fetchDailyChallenge, fetchStudioExams, formatExamDisplayName, submitDailyChallenge } from "@/lib/testStudioApi";
+import type { DailyChallengeData, DailyChallengeSubmitResponse, StudioExamSummary } from "@/lib/testStudioTypes";
 
 const STREAK_STORAGE_KEY = "erp_daily_challenge_streak_v1";
 
@@ -43,6 +43,8 @@ function readLocalStreak(): LocalStreakState {
 }
 
 export function DailyChallengeClient() {
+  const [exams, setExams] = useState<StudioExamSummary[]>([]);
+  const [selectedExam, setSelectedExam] = useState<string>("mixed");
   const [challenge, setChallenge] = useState<DailyChallengeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -55,9 +57,12 @@ export function DailyChallengeClient() {
     enabled: true,
   });
 
-  useEffect(() => {
-    setStreak(readLocalStreak());
-    fetchDailyChallenge()
+  function loadExamChallenge(code: string) {
+    setLoading(true);
+    setErrorMsg(null);
+    setResult(null);
+    setAnswers({});
+    fetchDailyChallenge(code === "mixed" ? undefined : code)
       .then((data) => {
         setChallenge(data);
         setLoading(false);
@@ -66,6 +71,19 @@ export function DailyChallengeClient() {
         setErrorMsg(err instanceof Error ? err.message : "Could not load today's Daily Challenge.");
         setLoading(false);
       });
+  }
+
+  useEffect(() => {
+    setStreak(readLocalStreak());
+    const urlExam =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("exam")?.trim().toLowerCase() || "mixed"
+        : "mixed";
+    setSelectedExam(urlExam);
+    fetchStudioExams()
+      .then((items) => setExams(items))
+      .catch(() => setExams([]));
+    loadExamChallenge(urlExam);
   }, []);
 
   async function handleSubmit() {
@@ -147,11 +165,31 @@ export function DailyChallengeClient() {
             Verified Question Bank Only · Zero Signup Required
           </div>
           <p className="text-xs text-[#5A677D] dark:text-slate-300">
-            IST Challenge Date: <strong>{challenge.ist_date}</strong> · Rotates daily at 00:00 IST
+            IST Challenge Date: <strong>{challenge.ist_date}</strong> · Set:{" "}
+            <strong>{challenge.examination_label}</strong> · Rotates daily at 00:00 IST
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {exams.length > 0 && (
+            <select
+              aria-label="Select examination for Daily Challenge"
+              value={selectedExam}
+              onChange={(e) => {
+                const nextCode = e.target.value;
+                setSelectedExam(nextCode);
+                loadExamChallenge(nextCode);
+              }}
+              className="rounded-xl border border-slate-200 bg-[#F5F7FB] px-3 py-1.5 text-xs font-semibold text-[#101B33] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="mixed">Cross-Exam Verified Mix</option>
+              {exams.map((ex) => (
+                <option key={ex.code} value={ex.code}>
+                  {formatExamDisplayName(ex.code, ex.short_name)}
+                </option>
+              ))}
+            </select>
+          )}
           {streak.enabled ? (
             <div className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
               <Flame className="h-4 w-4 text-amber-600" />
@@ -225,7 +263,7 @@ export function DailyChallengeClient() {
                 <MathText text={q.question_text} />
               </div>
 
-              {q.question_type === "numerical" ? (
+              {q.question_type === "numerical" || q.question_type === "tita" ? (
                 <div className="mt-3 max-w-xs">
                   <input
                     type="text"

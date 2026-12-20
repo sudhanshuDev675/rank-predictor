@@ -117,7 +117,7 @@ BASELINE_EXAM_SPECS: dict[str, dict[str, Any]] = {
         "sectional_timing_enabled": False,
         "optional_questions_enabled": False,
         "supported_languages": ["en"],
-        "official_source_urls": ["https://gate2026.iitg.ac.in/"],
+        "official_source_urls": ["https://gate2027.iitm.ac.in/"],
         "instructions": ["65 questions totaling 100 marks in 180 minutes: General Aptitude (15 marks) + Core CS & Math (85 marks)."],
         "sections": [
             {"id": "ga_1m", "name": "General Aptitude (1 Mark)", "subj": "general_aptitude", "types": ["single_mcq"], "tot": 5, "comp": 5, "mpq": 1.0, "neg": 0.33},
@@ -134,7 +134,7 @@ BASELINE_EXAM_SPECS: dict[str, dict[str, Any]] = {
         "sectional_timing_enabled": False,
         "optional_questions_enabled": False,
         "supported_languages": ["en"],
-        "official_source_urls": ["https://gate2026.iitg.ac.in/"],
+        "official_source_urls": ["https://gate2027.iitm.ac.in/"],
         "instructions": ["65 questions totaling 100 marks in 180 minutes: General Aptitude (15 marks) + Engineering Math & ECE (85 marks)."],
         "sections": [
             {"id": "ga_1m", "name": "General Aptitude (1 Mark)", "subj": "general_aptitude", "types": ["single_mcq"], "tot": 5, "comp": 5, "mpq": 1.0, "neg": 0.33},
@@ -151,7 +151,7 @@ BASELINE_EXAM_SPECS: dict[str, dict[str, Any]] = {
         "sectional_timing_enabled": False,
         "optional_questions_enabled": False,
         "supported_languages": ["en"],
-        "official_source_urls": ["https://gate2026.iitg.ac.in/"],
+        "official_source_urls": ["https://gate2027.iitm.ac.in/"],
         "instructions": ["65 questions totaling 100 marks in 180 minutes: General Aptitude (15 marks) + Engineering Math & EE (85 marks)."],
         "sections": [
             {"id": "ga_1m", "name": "General Aptitude (1 Mark)", "subj": "general_aptitude", "types": ["single_mcq"], "tot": 5, "comp": 5, "mpq": 1.0, "neg": 0.33},
@@ -459,6 +459,15 @@ def sync_examinations_from_registry(session: Session, registry: ExamRegistry) ->
                     notes="Auto-generated from blueprint; requires administrator verification before Official-Pattern Mode.",
                 )
             session.add(pat)
+        else:
+            baseline = BASELINE_EXAM_SPECS.get(bp.exam_id)
+            if (
+                baseline
+                and existing_pat.config_version == "v1.0-baseline"
+                and existing_pat.verification_status == "unverified"
+            ):
+                # Keep stale official portal links refreshed on unverified baseline rows
+                existing_pat.official_source_urls_json = json.dumps(baseline["official_source_urls"])
 
         synced += 1
 
@@ -683,3 +692,67 @@ def set_pattern_verification(
     session.commit()
     session.refresh(pat)
     return _pattern_to_out(pat, exam.code)
+
+
+# Strictly limited to examinations whose 2027 official conducting-body bulletins/portals are verified live.
+CONFIRMED_2027_BULLETINS: dict[str, dict[str, Any]] = {
+    "jee_main": {
+        "urls": ["https://jeemain.nta.nic.in/", "https://www.nta.ac.in/"],
+        "notes": "Verified against NTA JEE Main 2027 Information Bulletin (Oct 24, 2026): 75 compulsory Qs, 300 marks, 180 mins, +4/-1.",
+    },
+    "gate_cs": {
+        "urls": ["https://gate2027.iitm.ac.in/"],
+        "notes": "Verified against IIT Madras GATE 2027 Information Brochure: 65 Qs (GA 10 + Core/Math 55), 100 marks, 180 mins.",
+    },
+    "gate_ece": {
+        "urls": ["https://gate2027.iitm.ac.in/"],
+        "notes": "Verified against IIT Madras GATE 2027 Information Brochure: 65 Qs, 100 marks, 180 mins.",
+    },
+    "gate_ee": {
+        "urls": ["https://gate2027.iitm.ac.in/"],
+        "notes": "Verified against IIT Madras GATE 2027 Information Brochure: 65 Qs, 100 marks, 180 mins.",
+    },
+    "clat_ug": {
+        "urls": ["https://consortiumofnlus.ac.in/"],
+        "notes": "Verified against Consortium of NLUs CLAT 2027 Official Brochure: 120 MCQs, 120 marks, 120 mins, +1/-0.25.",
+    },
+}
+
+
+def verify_confirmed_2027_patterns(session: Session, *, actor: str = "admin") -> dict[str, Any]:
+    """Verify ONLY examinations whose official 2027 conducting-body bulletins are confirmed live."""
+    verified_codes: list[str] = []
+    unverified_codes: list[str] = []
+
+    rows = session.execute(
+        select(ExaminationPattern, StudioExamination.code)
+        .join(StudioExamination, StudioExamination.id == ExaminationPattern.examination_id)
+        .where(ExaminationPattern.exam_year == 2027)
+        .order_by(StudioExamination.code.asc(), ExaminationPattern.id.desc())
+    ).all()
+
+    seen_exam_codes: set[str] = set()
+    for pat, code in rows:
+        if code in seen_exam_codes:
+            continue
+        seen_exam_codes.add(code)
+        bulletin = CONFIRMED_2027_BULLETINS.get(code)
+        if bulletin:
+            set_pattern_verification(
+                session,
+                pat.id,
+                verification_status="verified",
+                official_source_urls=bulletin["urls"],
+                notes=bulletin["notes"],
+                actor=actor,
+            )
+            verified_codes.append(code)
+        else:
+            unverified_codes.append(code)
+
+    return {
+        "verified_exam_codes": verified_codes,
+        "awaiting_bulletin_exam_codes": unverified_codes,
+        "verified_count": len(verified_codes),
+        "awaiting_count": len(unverified_codes),
+    }
