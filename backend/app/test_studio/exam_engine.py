@@ -508,49 +508,73 @@ def _pattern_to_out(pat: ExaminationPattern, exam_code: str) -> ExamPatternOut:
     )
 
 
-def list_studio_examinations(session: Session, include_inactive: bool = False) -> list[StudioExamSummaryOut]:
+def list_studio_examinations(
+    session: Session,
+    include_inactive: bool = False,
+    *,
+    exam_code: str | None = None,
+) -> list[StudioExamSummaryOut]:
     q = select(StudioExamination).order_by(StudioExamination.name.asc())
-    if not include_inactive:
+    if exam_code is not None:
+        q = q.where(StudioExamination.code == exam_code)
+    elif not include_inactive:
         q = q.where(StudioExamination.is_active.is_(True))
     exams = session.scalars(q).all()
+    if not exams:
+        return []
+
+    exam_ids = [e.id for e in exams]
+
+    # Bulk-load all subjects, chapter counts, and active patterns in 3 total round-trips (zero N+1 latency across remote Postgres).
+    subjects = session.scalars(
+        select(Subject)
+        .where(Subject.examination_id.in_(exam_ids))
+        .order_by(Subject.display_order.asc(), Subject.id.asc())
+    ).all()
+    subject_ids = [s.id for s in subjects]
+    chapter_counts: dict[int, int] = {}
+    if subject_ids:
+        chapter_counts = {
+            int(sid): int(cnt)
+            for sid, cnt in session.execute(
+                select(Chapter.subject_id, func.count(Chapter.id))
+                .where(Chapter.subject_id.in_(subject_ids))
+                .group_by(Chapter.subject_id)
+            ).all()
+        }
+
+    patterns = session.scalars(
+        select(ExaminationPattern)
+        .where(
+            ExaminationPattern.examination_id.in_(exam_ids),
+            ExaminationPattern.verification_status != "disabled",
+        )
+        .order_by(ExaminationPattern.exam_year.desc(), ExaminationPattern.id.desc())
+    ).all()
+
+    subjects_by_exam: dict[int, list[SubjectSummaryOut]] = {}
+    for s in subjects:
+        subjects_by_exam.setdefault(s.examination_id, []).append(
+            SubjectSummaryOut(
+                id=s.id,
+                code=s.code,
+                name=s.name,
+                blueprint_subject_id=s.blueprint_subject_id,
+                chapter_count=chapter_counts.get(s.id, 0),
+            )
+        )
+
+    best_verified_pat: dict[int, ExaminationPattern] = {}
+    best_fallback_pat: dict[int, ExaminationPattern] = {}
+    for pat in patterns:
+        if pat.verification_status == "verified":
+            best_verified_pat.setdefault(pat.examination_id, pat)
+        else:
+            best_fallback_pat.setdefault(pat.examination_id, pat)
 
     out: list[StudioExamSummaryOut] = []
     for exam in exams:
-        subjects = session.scalars(
-            select(Subject).where(Subject.examination_id == exam.id).order_by(Subject.display_order.asc())
-        ).all()
-        subj_outs: list[SubjectSummaryOut] = []
-        for s in subjects:
-            ch_cnt = session.scalar(
-                select(func.count(Chapter.id)).where(Chapter.subject_id == s.id)
-            ) or 0
-            subj_outs.append(
-                SubjectSummaryOut(
-                    id=s.id,
-                    code=s.code,
-                    name=s.name,
-                    blueprint_subject_id=s.blueprint_subject_id,
-                    chapter_count=int(ch_cnt),
-                )
-            )
-
-        # Prefer latest verified pattern; fallback to latest non-disabled pattern
-        verified_pat = session.scalar(
-            select(ExaminationPattern)
-            .where(
-                ExaminationPattern.examination_id == exam.id,
-                ExaminationPattern.verification_status == "verified",
-            )
-            .order_by(ExaminationPattern.exam_year.desc(), ExaminationPattern.id.desc())
-        )
-        latest_pat = verified_pat or session.scalar(
-            select(ExaminationPattern)
-            .where(
-                ExaminationPattern.examination_id == exam.id,
-                ExaminationPattern.verification_status != "disabled",
-            )
-            .order_by(ExaminationPattern.exam_year.desc(), ExaminationPattern.id.desc())
-        )
+        latest_pat = best_verified_pat.get(exam.id) or best_fallback_pat.get(exam.id)
         pat_out = _pattern_to_out(latest_pat, exam.code) if latest_pat else None
         out.append(
             StudioExamSummaryOut(
@@ -560,7 +584,7 @@ def list_studio_examinations(session: Session, include_inactive: bool = False) -
                 conducting_body=exam.conducting_body,
                 description=exam.description,
                 is_active=exam.is_active,
-                subjects=subj_outs,
+                subjects=subjects_by_exam.get(exam.id, []),
                 active_pattern=pat_out,
                 official_pattern_ready=bool(pat_out and pat_out.official_pattern_ready),
             )
@@ -569,10 +593,9 @@ def list_studio_examinations(session: Session, include_inactive: bool = False) -
 
 
 def get_studio_examination_detail(session: Session, exam_code: str) -> StudioExamSummaryOut:
-    exam = session.scalar(select(StudioExamination).where(StudioExamination.code == exam_code))
-    if exam is None:
+    items = list_studio_examinations(session, include_inactive=True, exam_code=exam_code)
+    if not items:
         raise ValueError(f"Unknown Test Studio examination '{exam_code}'.")
-    items = [item for item in list_studio_examinations(session, include_inactive=True) if item.code == exam_code]
     return items[0]
 
 
