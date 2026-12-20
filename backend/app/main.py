@@ -11,7 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.config import ALLOWED_ORIGINS, CONFIGS_DIR, MODELS_DIR, SCHEMA_PATH
@@ -93,13 +93,24 @@ def create_app() -> FastAPI:
     app.include_router(test_studio_dashboards.admin_router)
 
     @app.get("/health", tags=["health"])
-    def health(request: Request) -> dict[str, object]:
+    def health(
+        request: Request,
+        check_db: bool = Query(False, description="Run non-destructive database connectivity probe."),
+    ) -> dict[str, object]:
         summaries = request.app.state.registry.list_exams(include_inactive=True)
-        return {
+        payload: dict[str, object] = {
             "status": "ok",
             "exams_loaded": len(summaries),
             "models_ready": sum(1 for item in summaries if item.model_ready),
         }
+        if check_db:
+            from backend.app.test_studio.database import check_database_health
+
+            db_status = check_database_health()
+            payload["database"] = db_status
+            if not db_status.get("connected"):
+                raise HTTPException(status_code=503, detail="Database health check failed.")
+        return payload
 
     return app
 

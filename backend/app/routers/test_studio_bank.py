@@ -18,7 +18,7 @@ from backend.app.test_studio.ai_generator import (
     get_runtime_provider_config,
 )
 from backend.app.test_studio.bank_seed import seed_all_starter_banks
-from backend.app.test_studio.database import get_db_session, resolve_database_url
+from backend.app.test_studio.database import check_database_health, get_db_session, resolve_database_url
 from backend.app.test_studio.models import AIUsageLog, Question, StudioExamination
 from backend.app.test_studio.question_bank import (
     QuestionCreateInput,
@@ -267,6 +267,7 @@ def admin_get_environment_readiness() -> dict[str, Any]:
         rzp_mode = "unconfigured"
 
     provider_cfg = get_runtime_provider_config()
+    db_health = check_database_health()
     with get_db_session() as session:
         exams = session.scalars(select(StudioExamination).order_by(StudioExamination.name.asc())).all()
         bank_counts = dict(
@@ -289,6 +290,9 @@ def admin_get_environment_readiness() -> dict[str, Any]:
         "database": {
             "driver": "postgresql" if is_postgres else "sqlite",
             "persistent": is_postgres,
+            "connected": bool(db_health.get("connected")),
+            "latency_ms": db_health.get("latency_ms"),
+            "alembic_revision": db_health.get("alembic_revision"),
             "warning": None
             if is_postgres
             else "Running on ephemeral container SQLite (/tmp). Set DATABASE_URL or TEST_STUDIO_DATABASE_URL (PostgreSQL) in Vercel to persist user accounts, subscriptions, and bank data.",

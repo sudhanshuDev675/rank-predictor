@@ -7,7 +7,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import pool
 
-from backend.app.test_studio.database import create_studio_engine, resolve_database_url
+from backend.app.test_studio.database import create_studio_engine, resolve_migration_database_url
 from backend.app.test_studio.models import Base
 
 config = context.config
@@ -19,7 +19,7 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    url = config.get_main_option("sqlalchemy.url") or resolve_database_url()
+    url = config.get_main_option("sqlalchemy.url") or resolve_migration_database_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -32,7 +32,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    url = config.get_main_option("sqlalchemy.url") or resolve_database_url()
+    url = config.get_main_option("sqlalchemy.url") or resolve_migration_database_url()
     connectable = create_studio_engine(url)
     with connectable.connect() as connection:
         context.configure(

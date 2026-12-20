@@ -636,11 +636,16 @@ def test_admin_seed_12_exam_bank_verified_2027_bulletins_and_env_status(sub_clie
     assert by_code["upsc_prelims"]["official_pattern_ready"] is False
 
     # Env readiness diagnostics must expose booleans cleanly and NEVER expose secret keys
+    health_db = sub_client.get("/health?check_db=true")
+    assert health_db.status_code == 200
+    assert health_db.json()["database"]["connected"] is True
+
     env_res = sub_client.get("/api/admin/test-studio/env-status", headers=ADMIN_HEADERS)
     assert env_res.status_code == 200
     env_data = env_res.json()
     assert env_data["database"]["driver"] == "sqlite"
     assert env_data["database"]["persistent"] is False
+    assert env_data["database"]["connected"] is True
     assert env_data["security_secrets"]["auth_secret_dedicated"] is True
     assert env_data["total_validated_questions"] >= 60
     raw_dump = json.dumps(env_data)

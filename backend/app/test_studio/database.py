@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -16,23 +17,55 @@ from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.app.config import DATA_DIR
+from backend.app.config import DATA_DIR, ROOT_DIR
+
+_ENV_LOADED = False
+
+
+def _load_local_env_once() -> None:
+    """Safely load .env.local / .env for local dev CLI/Alembic runs without overriding explicit shell/test env vars."""
+    global _ENV_LOADED
+    if _ENV_LOADED or os.environ.get("VERCEL") or os.environ.get("PYTEST_CURRENT_TEST"):
+        _ENV_LOADED = True
+        return
+    _ENV_LOADED = True
+    for filename in (".env.local", ".env"):
+        env_file = ROOT_DIR / filename
+        if not env_file.is_file():
+            continue
+        for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+                val = val[1:-1]
+            if val and val != "[SENSITIVE]":
+                os.environ.setdefault(key, val)
+
+
+def _normalize_db_url(raw: str) -> str:
+    if raw.startswith("postgres://"):
+        return raw.replace("postgres://", "postgresql+psycopg://", 1)
+    if raw.startswith("postgresql://") and "+psycopg" not in raw:
+        return raw.replace("postgresql://", "postgresql+psycopg://", 1)
+    return raw
 
 
 def resolve_database_url(db_url: str | None = None) -> str:
+    _load_local_env_once()
     raw = (
         db_url
         or os.getenv("TEST_STUDIO_DATABASE_URL")
         or os.getenv("DATABASE_URL")
+        or os.getenv("POSTGRES_URL")
         or ""
     ).strip()
 
     if raw:
-        if raw.startswith("postgres://"):
-            return raw.replace("postgres://", "postgresql+psycopg://", 1)
-        if raw.startswith("postgresql://") and "+psycopg" not in raw:
-            return raw.replace("postgresql://", "postgresql+psycopg://", 1)
-        return raw
+        return _normalize_db_url(raw)
 
     if os.environ.get("VERCEL") or not os.access(DATA_DIR, os.W_OK):
         default_sqlite = Path("/tmp/examrank_test_studio.db")
@@ -40,6 +73,62 @@ def resolve_database_url(db_url: str | None = None) -> str:
         default_sqlite = Path(DATA_DIR) / "test_studio.db"
     default_sqlite.parent.mkdir(parents=True, exist_ok=True)
     return f"sqlite:///{default_sqlite.as_posix()}"
+
+
+def resolve_migration_database_url(db_url: str | None = None) -> str:
+    """Resolve unpooled/direct PostgreSQL URL for Alembic DDL when available, keeping runtime URL as fallback."""
+    _load_local_env_once()
+    raw = (
+        db_url
+        or os.getenv("TEST_STUDIO_DATABASE_URL")
+        or os.getenv("DATABASE_URL_UNPOOLED")
+        or os.getenv("POSTGRES_URL_NON_POOLING")
+        or os.getenv("DATABASE_URL")
+        or os.getenv("POSTGRES_URL")
+        or ""
+    ).strip()
+    if raw:
+        return _normalize_db_url(raw)
+    return resolve_database_url()
+
+
+def check_database_health() -> dict[str, Any]:
+    """Run a non-destructive SELECT 1 + schema readiness probe without returning any credentials."""
+    url = resolve_database_url()
+    is_postgres = url.startswith("postgresql")
+    t0 = time.perf_counter()
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+            alembic_rev: str | None = None
+            try:
+                alembic_rev = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).scalar()
+            except Exception:
+                alembic_rev = None
+            exam_count = 0
+            try:
+                exam_count = int(conn.execute(text("SELECT COUNT(*) FROM ts_examinations")).scalar() or 0)
+            except Exception:
+                exam_count = 0
+        return {
+            "driver": "postgresql" if is_postgres else "sqlite",
+            "persistent": is_postgres,
+            "connected": True,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            "alembic_revision": alembic_rev,
+            "examinations_count": exam_count,
+        }
+    except Exception as exc:
+        return {
+            "driver": "postgresql" if is_postgres else "sqlite",
+            "persistent": is_postgres,
+            "connected": False,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            "alembic_revision": None,
+            "examinations_count": 0,
+            "error_type": type(exc).__name__,
+        }
 
 
 def create_studio_engine(db_url: str | None = None) -> Engine:
