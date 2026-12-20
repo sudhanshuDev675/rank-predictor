@@ -7,9 +7,10 @@ and local SQLite (`DATA_DIR / test_studio.db`) for local development and tests.
 from __future__ import annotations
 
 import os
+import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Any, Iterator
 
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
@@ -64,25 +65,109 @@ def create_studio_engine(db_url: str | None = None) -> Engine:
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=10,
+        connect_args={"connect_timeout": 10},
         future=True,
     )
 
 
 _DEFAULT_ENGINE: Engine | None = None
 _DEFAULT_SESSION_FACTORY: sessionmaker[Session] | None = None
+_INIT_LOCK = threading.Lock()
+_INITIALIZED_ENGINE_IDS: set[int] = set()
+_SEEDED_ENGINE_IDS: set[int] = set()
+
+
+def ensure_schema_initialized(engine: Engine) -> None:
+    """Ensure ORM tables & additive columns exist cleanly using 1 fast probe query and Postgres advisory lock."""
+    eid = id(engine)
+    if eid in _INITIALIZED_ENGINE_IDS:
+        return
+    with _INIT_LOCK:
+        if id(engine) in _INITIALIZED_ENGINE_IDS:
+            return
+        try:
+            with engine.connect() as conn:
+                conn.execute(
+                    text(
+                        "SELECT (SELECT COUNT(*) FROM ts_examinations WHERE daily_test_limit IS NOT NULL) "
+                        "+ (SELECT COUNT(*) FROM ts_subscriptions WHERE is_legacy_all_exam IS NOT NULL) "
+                        "+ (SELECT COUNT(*) FROM ts_daily_test_allowances)"
+                    )
+                )
+            _INITIALIZED_ENGINE_IDS.add(id(engine))
+            return
+        except Exception:
+            pass
+
+        from backend.app.test_studio.models import Base
+
+        with engine.begin() as conn:
+            if engine.dialect.name == "postgresql":
+                conn.execute(text("SELECT pg_advisory_xact_lock(88421077)"))
+            Base.metadata.create_all(bind=conn)
+        ensure_non_destructive_schema_upgrades(engine)
+        _INITIALIZED_ENGINE_IDS.add(id(engine))
+
+
+def is_test_studio_seeded() -> bool:
+    return _DEFAULT_ENGINE is not None and id(_DEFAULT_ENGINE) in _SEEDED_ENGINE_IDS
+
+
+def ensure_test_studio_ready(registry: Any | None = None) -> None:
+    """Lazy, race-free Test Studio bootstrap invoked on first /api/test-studio request (never blocking $PORT)."""
+    engine = get_engine()
+    eid = id(engine)
+    if eid in _SEEDED_ENGINE_IDS:
+        return
+    with _INIT_LOCK:
+        if id(engine) in _SEEDED_ENGINE_IDS:
+            return
+        expected_exams = len(registry.list_exams(include_inactive=True)) if registry is not None else 12
+        try:
+            with engine.connect() as conn:
+                row = conn.execute(
+                    text(
+                        "SELECT (SELECT COUNT(*) FROM ts_examinations) AS ex_cnt, "
+                        "(SELECT COUNT(*) FROM ts_chapters) AS ch_cnt"
+                    )
+                ).first()
+                if row and int(row[0] or 0) >= expected_exams and int(row[1] or 0) >= 12:
+                    _SEEDED_ENGINE_IDS.add(id(engine))
+                    return
+        except Exception:
+            pass
+
+        if registry is None:
+            _SEEDED_ENGINE_IDS.add(id(engine))
+            return
+
+        from backend.app.test_studio.exam_engine import sync_examinations_from_registry
+        from backend.app.test_studio.syllabus import ensure_all_syllabuses_seeded
+
+        assert _DEFAULT_SESSION_FACTORY is not None
+        with _DEFAULT_SESSION_FACTORY() as session:
+            if engine.dialect.name == "postgresql":
+                session.execute(text("SELECT pg_advisory_xact_lock(88421078)"))
+            sync_examinations_from_registry(session, registry, commit=False)
+            ensure_all_syllabuses_seeded(session, commit=False)
+            session.commit()
+        _SEEDED_ENGINE_IDS.add(id(engine))
 
 
 def get_engine() -> Engine:
     global _DEFAULT_ENGINE, _DEFAULT_SESSION_FACTORY
     if _DEFAULT_ENGINE is None:
-        _DEFAULT_ENGINE = create_studio_engine()
-        _DEFAULT_SESSION_FACTORY = sessionmaker(
-            bind=_DEFAULT_ENGINE,
-            autoflush=False,
-            autocommit=False,
-            expire_on_commit=False,
-            future=True,
-        )
+        with _INIT_LOCK:
+            if _DEFAULT_ENGINE is None:
+                _DEFAULT_ENGINE = create_studio_engine()
+                _DEFAULT_SESSION_FACTORY = sessionmaker(
+                    bind=_DEFAULT_ENGINE,
+                    autoflush=False,
+                    autocommit=False,
+                    expire_on_commit=False,
+                    future=True,
+                )
+    ensure_schema_initialized(_DEFAULT_ENGINE)
     return _DEFAULT_ENGINE
 
 
@@ -93,6 +178,8 @@ def reset_engine_cache() -> None:
         _DEFAULT_ENGINE.dispose()
     _DEFAULT_ENGINE = None
     _DEFAULT_SESSION_FACTORY = None
+    _INITIALIZED_ENGINE_IDS.clear()
+    _SEEDED_ENGINE_IDS.clear()
 
 
 def ensure_non_destructive_schema_upgrades(engine: Engine) -> None:

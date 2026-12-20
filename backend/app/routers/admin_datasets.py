@@ -13,12 +13,6 @@ from backend.app.college_db import get_db_connection, utc_now_iso
 from backend.app.college_schemas import FeeUpsertPayload, InstitutionUpdatePayload
 from backend.app.config import COLLEGE_DB_PATH
 from backend.app.ingestion.normalizer import normalize_state
-from backend.app.ingestion.parsers import parse_uploaded_dataset
-from backend.app.ingestion.service import (
-    ingest_parsed_dataset,
-    publish_dataset_version,
-    rollback_dataset_version,
-)
 
 router = APIRouter(
     prefix="/api/admin/datasets",
@@ -97,6 +91,9 @@ async def upload_dataset(
         raise HTTPException(status_code=413, detail="Uploaded file exceeds 25 MB limit.")
 
     filename = file.filename or "dataset.csv"
+    from backend.app.ingestion.parsers import parse_uploaded_dataset
+    from backend.app.ingestion.service import ingest_parsed_dataset
+
     try:
         parsed = parse_uploaded_dataset(
             filename,
@@ -174,6 +171,8 @@ def preview_dataset_version(version_id: int) -> dict[str, Any]:
 
 @router.post("/versions/{version_id:int}/publish")
 def publish_dataset_endpoint(version_id: int) -> dict[str, Any]:
+    from backend.app.ingestion.service import publish_dataset_version
+
     try:
         return publish_dataset_version(version_id, db_path=COLLEGE_DB_PATH)
     except ValueError as exc:
@@ -182,6 +181,8 @@ def publish_dataset_endpoint(version_id: int) -> dict[str, Any]:
 
 @router.post("/versions/{version_id:int}/rollback")
 def rollback_dataset_endpoint(version_id: int) -> dict[str, Any]:
+    from backend.app.ingestion.service import rollback_dataset_version
+
     try:
         return rollback_dataset_version(version_id, db_path=COLLEGE_DB_PATH)
     except ValueError as exc:

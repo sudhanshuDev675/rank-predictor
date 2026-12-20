@@ -4,8 +4,8 @@ interface BrandLogoProps {
 
 export function BrandLogo({ compact = false }: BrandLogoProps) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#101B33] shadow-sm ring-1 ring-white/10 dark:bg-[#17274A]">
+    <span className="inline-flex items-center gap-2 sm:gap-2.5">
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#101B33] shadow-sm ring-1 ring-white/10 dark:bg-[#17274A] sm:h-9 sm:w-9">
         <svg
           width="22"
           height="22"
@@ -19,7 +19,7 @@ export function BrandLogo({ compact = false }: BrandLogoProps) {
         </svg>
       </span>
       <span className="flex flex-col leading-none">
-        <span className="font-display text-base font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-[17px]">
+        <span className="font-display text-[13.5px] font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-[17px]">
           ExamRank<span className="text-[#3478F6]">Predictor</span>
         </span>
         {!compact ? (

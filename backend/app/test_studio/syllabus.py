@@ -168,7 +168,12 @@ BASELINE_SYLLABUS: dict[str, dict[str, list[tuple[str, str, list[str]]]]] = {
 }
 
 
-def seed_baseline_syllabus_for_exam(session: Session, exam: StudioExamination) -> int:
+def seed_baseline_syllabus_for_exam(
+    session: Session,
+    exam: StudioExamination,
+    *,
+    commit: bool = True,
+) -> int:
     """Populate baseline Subject -> Chapter -> Topic hierarchy for an exam if chapters are missing."""
     spec = BASELINE_SYLLABUS.get(exam.code)
     subjects = session.scalars(
@@ -222,14 +227,38 @@ def seed_baseline_syllabus_for_exam(session: Session, exam: StudioExamination) -
                     )
                 )
 
-    session.commit()
+    session.flush()
+    if commit:
+        session.commit()
     return added
 
 
-def ensure_all_syllabuses_seeded(session: Session) -> None:
+def ensure_all_syllabuses_seeded(session: Session, *, commit: bool = True) -> None:
     exams = session.scalars(select(StudioExamination)).all()
+    if not exams:
+        return
+    # Pre-check subjects and chapter counts in bulk (2 queries total) to skip already-seeded exams cleanly.
+    all_subjects = session.scalars(select(Subject)).all()
+    chapter_counts = dict(
+        session.execute(
+            select(Chapter.subject_id, func.count(Chapter.id)).group_by(Chapter.subject_id)
+        ).all()
+    )
+    subjects_by_exam: dict[int, list[Subject]] = {}
+    for subj in all_subjects:
+        subjects_by_exam.setdefault(subj.examination_id, []).append(subj)
+
+    needs_seed = False
     for ex in exams:
-        seed_baseline_syllabus_for_exam(session, ex)
+        subjs = subjects_by_exam.get(ex.id, [])
+        if any(chapter_counts.get(s.id, 0) == 0 for s in subjs):
+            seed_baseline_syllabus_for_exam(session, ex, commit=False)
+            needs_seed = True
+
+    if needs_seed:
+        session.flush()
+        if commit:
+            session.commit()
 
 
 def get_syllabus_tree(session: Session, exam_code: str) -> dict[str, Any]:

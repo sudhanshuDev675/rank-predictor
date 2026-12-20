@@ -31,22 +31,15 @@ from backend.app.test_studio.models import (
     TestPaper,
     TestQuestion,
 )
-from backend.app.test_studio.pdf_generator import (
-    PDFLayout,
-    PDFDocType,
-    create_signed_pdf_token,
-    generate_test_paper_pdf,
-    get_pdf_export_job,
-    paper_set_seed,
-    submit_pdf_export_job,
-    verify_signed_pdf_token,
-)
 from backend.app.test_studio.question_bank import (
     QuestionCreateInput,
     QuestionOptionInput,
     create_question_record,
     serialize_question,
 )
+
+PDFDocType = Literal["question_paper", "answer_key", "detailed_solutions", "combined"]
+PDFLayout = Literal["single", "two_column"]
 
 router = APIRouter(prefix="/api/test-studio", tags=["test-studio-papers"])
 
@@ -196,6 +189,8 @@ def get_test_paper_by_set(
     clean_set = paper_set.strip().upper()
     if clean_set not in {"A", "B", "C", "D"}:
         raise HTTPException(status_code=422, detail="paper_set must be A, B, C, or D.")
+    from backend.app.test_studio.pdf_generator import paper_set_seed
+
     seed = paper_set_seed(public_uid, clean_set)
     with get_db_session() as session:
         paper = session.scalar(select(TestPaper).where(TestPaper.public_uid == public_uid))
@@ -227,6 +222,8 @@ def create_pdf_export_job(
             raise HTTPException(status_code=404, detail=f"Test paper '{paper_uid}' not found.")
         _require_paper_access(paper, student)
         owner_uid = None if paper.is_demo else paper.user_id
+
+    from backend.app.test_studio.pdf_generator import create_signed_pdf_token, submit_pdf_export_job
 
     job = submit_pdf_export_job(
         paper_uid,
@@ -270,6 +267,8 @@ def poll_pdf_export_job(
         _require_paper_access(paper, student)
         owner_uid = None if paper.is_demo else paper.user_id
 
+    from backend.app.test_studio.pdf_generator import create_signed_pdf_token, get_pdf_export_job
+
     job = get_pdf_export_job(job_id)
     if job is None or job.paper_uid != paper_uid:
         raise HTTPException(status_code=404, detail="PDF export job not found.")
@@ -309,6 +308,8 @@ def download_signed_pdf(
         owner_uid = None if paper.is_demo else paper.user_id
         if not paper.is_demo and student is not None and paper.user_id is not None and paper.user_id != student["id"]:
             raise HTTPException(status_code=403, detail="You do not have permission to download this test PDF.")
+
+        from backend.app.test_studio.pdf_generator import generate_test_paper_pdf, verify_signed_pdf_token
 
         if not verify_signed_pdf_token(
             paper_uid,

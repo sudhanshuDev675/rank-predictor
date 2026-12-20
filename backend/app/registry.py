@@ -13,8 +13,6 @@ from ml_pipeline.config_loader import (
     load_exam_config,
     validate_against_json_schema,
 )
-from ml_pipeline.predictor import load_model_bundle, predict_from_bundle
-from ml_pipeline.trainer import train_exam_model
 
 from backend.app.config import CONFIGS_DIR, MODELS_DIR, SCHEMA_PATH
 from backend.app.schemas import ExamDetailResponse, ExamSummary, PredictRequest
@@ -59,9 +57,10 @@ class ExamRegistry:
         self._lock = threading.RLock()
         self._configs: dict[str, CachedConfig] = {}
         self._models: dict[str, CachedModel] = {}
+        self._model_mtimes: dict[str, int] = {}
 
     def refresh(self) -> None:
-        """Reload modified configs and .joblib bundles from disk."""
+        """Reload modified configs and track .joblib availability without eager model unpickling."""
         with self._lock:
             self.configs_dir.mkdir(parents=True, exist_ok=True)
             self.models_dir.mkdir(parents=True, exist_ok=True)
@@ -86,12 +85,31 @@ class ExamRegistry:
                 model_path = self.models_dir / f"{exam_id}.joblib"
                 if model_path.exists():
                     mtime = model_path.stat().st_mtime_ns
+                    self._model_mtimes[exam_id] = mtime
                     cached_m = self._models.get(exam_id)
-                    if cached_m is None or cached_m.mtime_ns != mtime:
-                        bundle = load_model_bundle(model_path)
-                        self._models[exam_id] = CachedModel(mtime_ns=mtime, bundle=bundle)
+                    if cached_m is not None and cached_m.mtime_ns != mtime:
+                        # Drop stale in-memory bundle; next predict() will lazily reload
+                        self._models.pop(exam_id, None)
                 else:
+                    self._model_mtimes.pop(exam_id, None)
                     self._models.pop(exam_id, None)
+
+    def _get_or_load_bundle(self, exam_id: str) -> dict[str, Any] | None:
+        model_path = self.models_dir / f"{exam_id}.joblib"
+        if not model_path.exists():
+            self._model_mtimes.pop(exam_id, None)
+            self._models.pop(exam_id, None)
+            return None
+        mtime = model_path.stat().st_mtime_ns
+        self._model_mtimes[exam_id] = mtime
+        cached_m = self._models.get(exam_id)
+        if cached_m is not None and cached_m.mtime_ns == mtime:
+            return cached_m.bundle
+        from ml_pipeline.predictor import load_model_bundle
+
+        bundle = load_model_bundle(model_path)
+        self._models[exam_id] = CachedModel(mtime_ns=mtime, bundle=bundle)
+        return bundle
 
     def list_exams(self, include_inactive: bool = False) -> list[ExamSummary]:
         with self._lock:
@@ -103,6 +121,7 @@ class ExamRegistry:
                     continue
                 cached_model = self._models.get(exam_id)
                 bundle = cached_model.bundle if cached_model else None
+                model_ready = exam_id in self._model_mtimes
                 summaries.append(
                     ExamSummary(
                         exam_id=cfg.exam_id,
@@ -118,7 +137,7 @@ class ExamRegistry:
                         subject_count=len(cfg.subjects),
                         shift_count=len(cfg.shifts),
                         category_count=len(cfg.categories),
-                        model_ready=bundle is not None,
+                        model_ready=model_ready,
                         trained_at=bundle.get("trained_at") if bundle else None,
                         metrics=bundle.get("metrics", {}) if bundle else {},
                     )
@@ -135,7 +154,7 @@ class ExamRegistry:
             bundle = cached_model.bundle if cached_model else None
             return ExamDetailResponse(
                 blueprint=cached.config,
-                model_ready=bundle is not None,
+                model_ready=exam_id in self._model_mtimes,
                 trained_at=bundle.get("trained_at") if bundle else None,
                 metrics=bundle.get("metrics", {}) if bundle else {},
             )
@@ -188,15 +207,17 @@ class ExamRegistry:
             cached = self._configs.get(exam_id)
             if cached is None:
                 raise ExamNotFoundError(f"Exam blueprint '{exam_id}' not found.")
+            from ml_pipeline.trainer import train_exam_model
+
             result = train_exam_model(cached.config, self.models_dir)
             self._models.pop(exam_id, None)
             self.refresh()
-            bundle = self._models[exam_id].bundle
+            bundle = self._get_or_load_bundle(exam_id)
             return {
                 "exam_id": exam_id,
-                "model_ready": True,
+                "model_ready": bundle is not None,
                 "artifact_path": result["artifact_path"],
-                "trained_at": bundle.get("trained_at"),
+                "trained_at": bundle.get("trained_at") if bundle else None,
                 "metrics": result["metrics"],
             }
 
@@ -206,14 +227,16 @@ class ExamRegistry:
             cached_cfg = self._configs.get(exam_id)
             if cached_cfg is None:
                 raise ExamNotFoundError(f"Exam blueprint '{exam_id}' not found.")
-            cached_model = self._models.get(exam_id)
-            if cached_model is None:
+            bundle = self._get_or_load_bundle(exam_id)
+            if bundle is None:
                 raise ModelNotTrainedError(
                     f"Model artifact models/{exam_id}.joblib is not trained yet. "
                     f"Train via POST /api/admin/exams/{exam_id}/train or `python -m ml_pipeline.train_all --exam {exam_id}`."
                 )
+            from ml_pipeline.predictor import predict_from_bundle
+
             return predict_from_bundle(
-                bundle=cached_model.bundle,
+                bundle=bundle,
                 cfg=cached_cfg.config,
                 subject_scores=request.subject_scores,
                 shift_id=request.shift_id,

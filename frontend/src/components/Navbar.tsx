@@ -88,11 +88,11 @@ export function Navbar() {
         </div>
       </div>
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <Link
           href="/"
           aria-label="ExamRankPredictor Home"
-          className="shrink-0 transition-opacity hover:opacity-95"
+          className="min-w-0 shrink-0 transition-opacity hover:opacity-95"
         >
           <BrandLogo />
         </Link>
@@ -149,7 +149,7 @@ export function Navbar() {
         </nav>
 
         {/* Utility Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {hasActiveSub ? (
             <Link
               href="/test-studio/dashboard"
@@ -170,9 +170,9 @@ export function Navbar() {
           {/* Mobile Compact AI Studio Shortcut */}
           <Link
             href="/ai-test-paper-generator"
-            className="inline-flex items-center gap-1 rounded-xl bg-[#6366F1] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#4F46E5] md:hidden"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-[#6366F1] px-2 py-1 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#4F46E5] md:hidden"
           >
-            <Sparkles className="h-3 w-3" />
+            <Sparkles className="h-3 w-3 shrink-0" />
             <span>AI Studio</span>
           </Link>
 
@@ -183,7 +183,7 @@ export function Navbar() {
               mounted && theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
             }
             title={mounted && theme === "dark" ? "Light mode" : "Dark mode"}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0F172A] transition hover:border-slate-300 hover:bg-slate-50 dark:border-[#293147] dark:bg-[#171D30] dark:text-[#F8FAFC] dark:hover:bg-[#1E2640] cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0F172A] transition hover:border-slate-300 hover:bg-slate-50 dark:border-[#293147] dark:bg-[#171D30] dark:text-[#F8FAFC] dark:hover:bg-[#1E2640] sm:h-9 sm:w-9 cursor-pointer"
           >
             {mounted && theme === "dark" ? (
               <Sun className="h-4 w-4 text-amber-400" />
@@ -214,7 +214,7 @@ export function Navbar() {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0F172A] transition hover:bg-slate-50 dark:border-[#293147] dark:bg-[#171D30] dark:text-[#F8FAFC] md:hidden cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0F172A] transition hover:bg-slate-50 dark:border-[#293147] dark:bg-[#171D30] dark:text-[#F8FAFC] sm:h-9 sm:w-9 md:hidden cursor-pointer"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>

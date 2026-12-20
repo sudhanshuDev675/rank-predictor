@@ -1168,7 +1168,10 @@ export function PredictorWorkbench({
         onClose={() => setDemoModalOpen(false)}
       />
 
-      <FloatingHelpAssistant activeBlueprint={blueprint} />
+      <FloatingHelpAssistant
+        activeBlueprint={blueprint}
+        stickyCtaVisible={heroCtaOutOfView && !stickyDismissed && !demoModalOpen}
+      />
     </>
   );
 }

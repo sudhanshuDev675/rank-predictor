@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 import sys
 from pathlib import Path
@@ -25,25 +26,9 @@ async def lifespan(app: FastAPI):
         models_dir=MODELS_DIR,
         schema_path=SCHEMA_PATH,
     )
+    # Only scan light JSON blueprints & stat paths so Uvicorn binds $PORT immediately without blocking on DB/ML.
     registry.refresh()
     app.state.registry = registry
-
-    from backend.app.test_studio.database import (
-        ensure_non_destructive_schema_upgrades,
-        get_db_session,
-        get_engine,
-    )
-    from backend.app.test_studio.exam_engine import sync_examinations_from_registry
-    from backend.app.test_studio.models import Base
-    from backend.app.test_studio.syllabus import ensure_all_syllabuses_seeded
-
-    engine = get_engine()
-    Base.metadata.create_all(engine)
-    ensure_non_destructive_schema_upgrades(engine)
-    with get_db_session() as session:
-        sync_examinations_from_registry(session, registry)
-        ensure_all_syllabuses_seeded(session)
-
     yield
 
 
@@ -65,14 +50,20 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def add_security_and_noindex_headers(request: Request, call_next):  # type: ignore[no-untyped-def]
+        path = request.url.path
+        if path.startswith("/api/test-studio") or path.startswith("/api/admin/test-studio"):
+            from backend.app.test_studio.database import ensure_test_studio_ready, is_test_studio_seeded
+
+            if not is_test_studio_seeded():
+                await asyncio.to_thread(ensure_test_studio_ready, request.app.state.registry)
+
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        if request.url.path.startswith("/api/"):
+        if path.startswith("/api/"):
             response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
         return response
 
-    from backend.app.college_db import init_college_db
     from backend.app.routers import (
         admin_datasets,
         colleges,
@@ -84,8 +75,6 @@ def create_app() -> FastAPI:
         test_studio_exams,
         test_studio_papers,
     )
-
-    init_college_db()
     app.include_router(exams.router)
     app.include_router(predict.router)
     app.include_router(admin.router)

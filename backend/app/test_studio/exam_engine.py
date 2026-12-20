@@ -296,7 +296,12 @@ def _build_sections_from_blueprint(blueprint: Any) -> tuple[list[dict[str, Any]]
     return sections, total_max, total_q
 
 
-def sync_examinations_from_registry(session: Session, registry: ExamRegistry) -> int:
+def sync_examinations_from_registry(
+    session: Session,
+    registry: ExamRegistry,
+    *,
+    commit: bool = True,
+) -> int:
     """Ensure every blueprint in `configs/*.json` has a StudioExamination, Subjects, and Pattern row."""
     registry.refresh()
     synced = 0
@@ -471,7 +476,9 @@ def sync_examinations_from_registry(session: Session, registry: ExamRegistry) ->
 
         synced += 1
 
-    session.commit()
+    session.flush()
+    if commit:
+        session.commit()
     return synced
 
 

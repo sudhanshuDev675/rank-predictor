@@ -17,6 +17,7 @@ import type { ExamBlueprintConfig } from "@/lib/types";
 
 interface FloatingHelpAssistantProps {
   activeBlueprint: ExamBlueprintConfig | null;
+  stickyCtaVisible?: boolean;
 }
 
 const HELP_TOPICS = [
@@ -38,7 +39,10 @@ const HELP_TOPICS = [
   },
 ];
 
-export function FloatingHelpAssistant({ activeBlueprint }: FloatingHelpAssistantProps) {
+export function FloatingHelpAssistant({
+  activeBlueprint,
+  stickyCtaVisible = false,
+}: FloatingHelpAssistantProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [expandedIdx, setExpandedIdx] = useState<number | null>(0);
@@ -50,7 +54,11 @@ export function FloatingHelpAssistant({ activeBlueprint }: FloatingHelpAssistant
   });
 
   return (
-    <div className="no-print fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div
+      className={`no-print fixed right-4 z-50 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-5 ${
+        stickyCtaVisible ? "bottom-20 md:bottom-5" : "bottom-5"
+      }`}
+    >
       {open ? (
         <div
           role="dialog"
