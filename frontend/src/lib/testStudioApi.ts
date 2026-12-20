@@ -76,8 +76,9 @@ export function fetchExamSyllabus(examCode: string): Promise<ExamSyllabusTree> {
   return tsRequest<ExamSyllabusTree>(`/api/test-studio/exams/${encodeURIComponent(examCode)}/syllabus`);
 }
 
-export function bootstrapDemoPaper(): Promise<AssembledTestPaper> {
-  return tsRequest<AssembledTestPaper>("/api/test-studio/demo/bootstrap", {
+export function bootstrapDemoPaper(examCode?: string): Promise<AssembledTestPaper> {
+  const qs = examCode ? `?exam_code=${encodeURIComponent(examCode)}` : "";
+  return tsRequest<AssembledTestPaper>(`/api/test-studio/demo/bootstrap${qs}`, {
     method: "POST",
   });
 }
@@ -565,28 +566,48 @@ export function fetchDailyChallenge(examCode?: string): Promise<DailyChallengeDa
 
 export function submitDailyChallenge(
   istDate: string,
-  answers: Record<number, { keys?: string[]; value?: string }>
+  answers: Record<number, { keys?: string[]; value?: string }>,
+  options?: { question_ids?: number[]; examination_code?: string }
 ): Promise<DailyChallengeSubmitResponse> {
   return tsRequest("/api/test-studio/daily-challenge/submit", {
     method: "POST",
-    body: JSON.stringify({ ist_date: istDate, answers }),
+    body: JSON.stringify({
+      ist_date: istDate,
+      answers,
+      ...(options?.question_ids ? { question_ids: options.question_ids } : {}),
+      ...(options?.examination_code ? { examination_code: options.examination_code } : {}),
+    }),
   });
 }
 
+export type PrivacyFunnelEventName =
+  | "homepage_viewed"
+  | "hero_cta_clicked"
+  | "exam_selected"
+  | "subject_selected"
+  | "prompt_suggested"
+  | "demo_started"
+  | "demo_completed"
+  | "results_viewed"
+  | "pricing_viewed"
+  | "checkout_initiated"
+  | "payment_verified"
+  | "subscription_renewed"
+  | "subscription_cancelled"
+  | "daily_challenge_submitted";
+
 export function trackPrivacyEvent(
-  eventName:
-    | "demo_started"
-    | "demo_completed"
-    | "checkout_initiated"
-    | "payment_verified"
-    | "subscription_renewed"
-    | "subscription_cancelled"
-    | "daily_challenge_submitted",
-  examinationCode?: string
+  eventName: PrivacyFunnelEventName,
+  examinationCode?: string,
+  variant?: string
 ): Promise<{ recorded: boolean }> {
   return tsRequest<{ recorded: boolean }>("/api/test-studio/analytics/event", {
     method: "POST",
-    body: JSON.stringify({ event_name: eventName, examination_code: examinationCode }),
+    body: JSON.stringify({
+      event_name: eventName,
+      examination_code: examinationCode,
+      ...(variant ? { variant } : {}),
+    }),
   }).catch(() => ({ recorded: false }));
 }
 

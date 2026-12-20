@@ -26,7 +26,7 @@ export interface StudioExamPattern {
 }
 
 export interface StudioExamSummary {
-  id: number;
+  id?: number;
   code: string;
   name: string;
   short_name: string;
@@ -35,8 +35,15 @@ export interface StudioExamSummary {
   is_active: boolean;
   daily_test_limit?: number;
   official_pattern_ready: boolean;
-  latest_verified_pattern: StudioExamPattern | null;
-  latest_unverified_pattern: StudioExamPattern | null;
+  subjects?: Array<{
+    id?: number;
+    code: string;
+    name: string;
+    chapter_count?: number;
+  }>;
+  active_pattern?: StudioExamPattern | null;
+  latest_verified_pattern?: StudioExamPattern | null;
+  latest_unverified_pattern?: StudioExamPattern | null;
 }
 
 export interface SyllabusTopic {
@@ -477,6 +484,7 @@ export interface DailyChallengeSubmitResponse {
   maximum_marks: number;
   correct_count: number;
   incorrect_count: number;
+  unattempted_count?: number;
   results: Array<{
     question_id: number;
     is_correct?: boolean | null;

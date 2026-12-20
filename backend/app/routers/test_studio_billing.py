@@ -571,8 +571,15 @@ def get_student_billing_history(student: dict[str, Any] = Depends(require_studen
 
 class PrivacyAnalyticsPayload(BaseModel):
     event_name: Literal[
+        "homepage_viewed",
+        "hero_cta_clicked",
+        "exam_selected",
+        "subject_selected",
+        "prompt_suggested",
         "demo_started",
         "demo_completed",
+        "results_viewed",
+        "pricing_viewed",
         "checkout_initiated",
         "payment_verified",
         "subscription_renewed",
@@ -580,6 +587,7 @@ class PrivacyAnalyticsPayload(BaseModel):
         "daily_challenge_submitted",
     ]
     examination_code: str | None = Field(None, max_length=48)
+    variant: str | None = Field(None, max_length=32)
 
 
 @router.post("/analytics/event")
@@ -590,6 +598,7 @@ def record_privacy_analytics(payload: PrivacyAnalyticsPayload) -> dict[str, Any]
             session,
             payload.event_name,
             examination_code=payload.examination_code.strip().lower() if payload.examination_code else None,
+            metadata={"variant": payload.variant.strip()} if payload.variant else None,
         )
         session.commit()
     return {"recorded": True}

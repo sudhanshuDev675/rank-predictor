@@ -125,7 +125,7 @@ export default function RootLayout({
             {children}
           </main>
 
-          <footer className="no-print border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0B1221]">
+          <footer className="no-print border-t border-slate-200 bg-white dark:border-[#293147] dark:bg-[#080B16]">
             <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
               <div className="grid gap-6 md:grid-cols-12 md:items-center">
                 <div className="space-y-2 md:col-span-7">

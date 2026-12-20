@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, CheckCircle2, HelpCircle } from "lucide-react";
+import { ArrowRight, Building2, CheckCircle2, HelpCircle, Sparkles } from "lucide-react";
 
 import { CollegePredictorWorkbench } from "@/components/CollegePredictorWorkbench";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { getTestGeneratorPathForExam } from "@/lib/testGeneratorSeo";
 import type { ExamCollegeCode } from "@/lib/types";
 
 interface FaqItem {
@@ -163,6 +164,38 @@ export function CollegePredictorPageShell({
       >
         <CollegePredictorWorkbench defaultExam={defaultExam} lockExam={lockExam} />
       </Suspense>
+
+      {/* Contextual AI Practice CTA for College Aspirants */}
+      <section className="no-print rounded-3xl border border-[#6366F1]/30 bg-gradient-to-r from-[#101526] to-[#171D30] p-6 text-white shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-2xl space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-indigo-200">
+              <Sparkles className="h-3.5 w-3.5 text-[#8B5CF6]" /> ExamRank AI Studio · ₹49/month per Exam
+            </span>
+            <h2 className="font-display text-xl font-extrabold sm:text-2xl">
+              Prepare for your target college with personalized practice.
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Generate up to 10 custom mock tests every day targeting weak chapters, solve worked
+              numericals, and aim higher before next counselling.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Link
+              href={getTestGeneratorPathForExam(defaultExam)}
+              className="rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95"
+            >
+              Try Free 5-Q Sample
+            </Link>
+            <Link
+              href={`/test-generator/pricing?exam=${encodeURIComponent(defaultExam)}`}
+              className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20"
+            >
+              Unlock AI Pro (₹49/mo)
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* Related Rank Predictors */}
       <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-3 dark:border-slate-800 dark:bg-[#111C33]">

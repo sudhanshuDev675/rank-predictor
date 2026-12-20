@@ -441,6 +441,8 @@ def bootstrap_public_demo_paper(
 class DailyChallengeSubmission(BaseModel):
     ist_date: str = Field(..., min_length=10, max_length=10)
     answers: dict[int, dict[str, Any]] = Field(default_factory=dict)
+    question_ids: list[int] | None = None
+    examination_code: str | None = None
 
 
 @router.get("/daily-challenge")
@@ -502,26 +504,36 @@ def get_verified_daily_challenge(
 
 @router.post("/daily-challenge/submit")
 def submit_verified_daily_challenge(payload: DailyChallengeSubmission) -> dict[str, Any]:
-    """Score today's Daily Practice Challenge server-side and return detailed solutions without leaking upfront."""
+    """Score today's Daily Practice Challenge or Free Demo set server-side without leaking answers upfront."""
     with get_db_session() as session:
-        q_ids = [int(qid) for qid in payload.answers.keys() if int(qid) > 0]
-        questions = (
-            list(
-                session.scalars(
+        raw_ids = list(payload.question_ids or []) + list(payload.answers.keys())
+        seen: set[int] = set()
+        q_ids: list[int] = []
+        for qid in raw_ids:
+            iv = int(qid)
+            if iv > 0 and iv not in seen:
+                seen.add(iv)
+                q_ids.append(iv)
+        questions_map = (
+            {
+                q.id: q
+                for q in session.scalars(
                     select(Question).where(
                         Question.id.in_(q_ids),
                         Question.is_active.is_(True),
                         Question.validation_status == "validated",
                     )
                 ).all()
-            )
+            }
             if q_ids
-            else []
+            else {}
         )
+        questions = [questions_map[qid] for qid in q_ids if qid in questions_map]
         total_score = 0.0
         max_marks = 0.0
         correct = 0
         incorrect = 0
+        unattempted = 0
         results = []
         for q in questions:
             tq_stub = TestQuestion(
@@ -540,6 +552,8 @@ def submit_verified_daily_challenge(payload: DailyChallengeSubmission) -> dict[s
                 correct += 1
             elif is_ok is False:
                 incorrect += 1
+            else:
+                unattempted += 1
             full_q = serialize_question(session, q.id, include_answers=True)
             results.append(
                 {
@@ -554,6 +568,7 @@ def submit_verified_daily_challenge(payload: DailyChallengeSubmission) -> dict[s
         record_analytics_event(
             session,
             "daily_challenge_submitted",
+            examination_code=payload.examination_code.strip().lower() if payload.examination_code else None,
             metadata={"ist_date": payload.ist_date, "answered_count": len(results)},
         )
         session.commit()
@@ -563,5 +578,6 @@ def submit_verified_daily_challenge(payload: DailyChallengeSubmission) -> dict[s
             "maximum_marks": round(max_marks, 2),
             "correct_count": correct,
             "incorrect_count": incorrect,
+            "unattempted_count": unattempted,
             "results": results,
         }

@@ -9,11 +9,14 @@ const rawProductionUrl =
 export const SITE_URL = rawProductionUrl.replace(/\/$/, "");
 
 export const SITE_NAME = "ExamRankPredictor";
-export const SITE_TITLE = "Exam Rank Predictor 2027 – JEE, NEET, GATE & More";
+export const SITE_TITLE = "ExamRankPredictor 2027 — AI Mock Tests, Rank & College Predictors";
 export const SITE_DESCRIPTION =
-  "Predict expected All-India Rank, category rank & percentile for JEE, NEET, GATE, CAT, CLAT, CUET, UPSC & SSC CGL. Free calculators with zero signup.";
+  "Prepare for JEE, NEET, GATE and other competitive exams with personalized AI mock tests. Generate up to 10 tests daily for your chosen exam at ₹49/month. Explore free rank and college predictors.";
 export const SITE_KEYWORDS = [
   "ExamRankPredictor",
+  "ExamRank AI Studio",
+  "AI mock test generator",
+  "exam test paper generator",
   "exam rank predictor",
   "JEE Main rank predictor",
   "JEE Advanced rank predictor",

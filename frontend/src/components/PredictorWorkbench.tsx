@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -13,21 +14,26 @@ import {
   Layers,
   Loader2,
   Radio,
-  RefreshCw,
-  Search,
-  ShieldCheck,
   Sliders,
   Sparkles,
 } from "lucide-react";
 
+import { AdSlot } from "@/components/AdSlot";
 import { CountdownAndHistoryBar } from "@/components/CountdownAndHistoryBar";
 import { DynamicSubjectInputs } from "@/components/DynamicSubjectInputs";
 import { ExamGuideAndFaq } from "@/components/ExamGuideAndFaq";
-import { ExamIcon } from "@/components/ExamIcon";
 import { FloatingHelpAssistant } from "@/components/FloatingHelpAssistant";
+import { AICommandCenter } from "@/components/home/AICommandCenter";
+import { DailyChallengeHomeCard } from "@/components/home/DailyChallengeHomeCard";
+import { ExamDiscoveryGrid } from "@/components/home/ExamDiscoveryGrid";
+import { PreparationEcosystemSection } from "@/components/home/PreparationEcosystemSection";
+import { ProductBentoShowcase } from "@/components/home/ProductBentoShowcase";
+import { ProductWalkthroughTabs } from "@/components/home/ProductWalkthroughTabs";
+import { SingleExamPricingSection } from "@/components/home/SingleExamPricingSection";
+import { TrustAndFaqSection } from "@/components/home/TrustAndFaqSection";
 import { PredictionResultCard } from "@/components/PredictionResultCard";
+import { RankTrendsAndCutoffs } from "@/components/RankTrendsAndCutoffs";
 import { ResponseSheetImporter } from "@/components/ResponseSheetImporter";
-import { ReviewedSampleShowcase } from "@/components/test-studio/ReviewedSampleShowcase";
 import { TooltipInfo } from "@/components/TooltipInfo";
 import {
   ADMIN_AUTH_EVENT,
@@ -40,7 +46,6 @@ import {
 import {
   adjustSubjectScoresByDelta,
   allocateSubjectScoresForTarget,
-  formatCandidatesCompact,
 } from "@/lib/blueprintUtils";
 import {
   clearPredictionHistory,
@@ -48,20 +53,30 @@ import {
   savePredictionToHistory,
   type PredictionHistoryItem,
 } from "@/lib/historyStorage";
-import { formatExamDisplayName } from "@/lib/testStudioApi";
-import { getExamPath } from "@/lib/examCatalog";
+import { ADSENSE_SLOT_HOME } from "@/lib/site";
+import {
+  fetchCurrentStudent,
+  fetchStudioExams,
+  formatExamDisplayName,
+  trackPrivacyEvent,
+  type StudentSessionData,
+} from "@/lib/testStudioApi";
+import type { StudioExamSummary } from "@/lib/testStudioTypes";
 import { getShiftDifficultyTone } from "@/lib/themeUtils";
 import type {
   ExamBlueprintConfig,
   ExamDetailResponse,
   ExamSummary,
   PredictResponse,
-  RankScale,
   ResponseAnalysisSummary,
   ResponseSheetPredictionResponse,
 } from "@/lib/types";
 
-type ScaleFilter = "ALL" | RankScale;
+const FreeDemoModal = dynamic(
+  () => import("@/components/home/FreeDemoModal").then((m) => m.FreeDemoModal),
+  { ssr: false }
+);
+
 type InputMode = "manual" | "response_sheet";
 
 interface PendingDeepLink {
@@ -73,6 +88,7 @@ interface PendingDeepLink {
 
 interface PredictorWorkbenchProps {
   initialExams?: ExamSummary[];
+  initialStudioExams?: StudioExamSummary[];
   initialDetail?: ExamDetailResponse | null;
   lockedExamId?: string;
   examOptions?: ExamSummary[];
@@ -121,6 +137,7 @@ function resolveDefaultInputs(
 
 export function PredictorWorkbench({
   initialExams = [],
+  initialStudioExams = [],
   initialDetail = null,
   lockedExamId,
   examOptions,
@@ -133,10 +150,19 @@ export function PredictorWorkbench({
   const seededDefaults = initialBp ? resolveDefaultInputs(initialBp, null, null) : null;
 
   const [exams, setExams] = useState<ExamSummary[]>(initialExams);
+  const [studioExams, setStudioExams] = useState<StudioExamSummary[]>(initialStudioExams);
+  const [studentSession, setStudentSession] = useState<StudentSessionData | null>(null);
+  const [studioExamCode, setStudioExamCode] = useState<string>(initialSelectionId || "jee_main");
+  const [demoModalOpen, setDemoModalOpen] = useState<boolean>(false);
+  const [demoConfigSummary, setDemoConfigSummary] = useState({
+    subjectName: "All Subjects",
+    chapterName: "Mixed Syllabus Chapters",
+    difficulty: "mixed",
+    testTypeLabel: "Personalized Practice",
+  });
+  const [heroCtaOutOfView, setHeroCtaOutOfView] = useState<boolean>(false);
+  const [stickyDismissed, setStickyDismissed] = useState<boolean>(false);
   const [selectedExamId, setSelectedExamId] = useState<string>(initialSelectionId);
-  const [heroExamId, setHeroExamId] = useState<string>(initialSelectionId);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [scaleFilter, setScaleFilter] = useState<ScaleFilter>("ALL");
 
   const [blueprint, setBlueprint] = useState<ExamBlueprintConfig | null>(initialBp);
   const [modelReady, setModelReady] = useState<boolean>(initialDetail?.model_ready ?? false);
@@ -159,6 +185,10 @@ export function PredictorWorkbench({
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
   const calculatorSectionRef = useRef<HTMLElement | null>(null);
+  const heroPrimaryCtaRef = useRef<HTMLButtonElement | null>(null);
+  const commandCenterRef = useRef<HTMLDivElement | null>(null);
+  const pricingObserverRef = useRef<HTMLDivElement | null>(null);
+  const pricingTrackedRef = useRef<boolean>(false);
   const activeRequestAbortRef = useRef<AbortController | null>(null);
   const skipNextAutoPredictRef = useRef<boolean>(false);
   const pendingTargetMarksRef = useRef<{ examId: string; targetMarks: number } | null>(null);
@@ -234,15 +264,8 @@ export function PredictorWorkbench({
               ? prev
               : examOptions?.[0]?.exam_id || list[0].exam_id;
           });
-          setHeroExamId((prev) => {
-            if (matchedDeep) return matchedDeep.exam_id;
-            return prev && list.some((e) => e.exam_id === prev)
-              ? prev
-              : examOptions?.[0]?.exam_id || list[0].exam_id;
-          });
         } else if (!silent) {
           setSelectedExamId("");
-          setHeroExamId("");
           setBlueprint(null);
         }
       } catch (err) {
@@ -264,6 +287,66 @@ export function PredictorWorkbench({
     void loadExams(initialExams.length > 0);
   }, [loadExams, initialExams.length]);
 
+  // Flagship homepage hydration: live Test Studio exams, student session personalization, funnel tracking, sticky CTA observer
+  useEffect(() => {
+    if (isFocusedPage) return;
+    let active = true;
+    void trackPrivacyEvent("homepage_viewed");
+
+    Promise.all([
+      fetchStudioExams().catch(() => []),
+      fetchCurrentStudent().catch(() => null),
+    ]).then(([stList, me]) => {
+      if (!active) return;
+      if (stList.length > 0) setStudioExams(stList);
+      setStudentSession(me);
+      if (
+        me?.authenticated &&
+        me.subscription?.active &&
+        !me.subscription.is_legacy_all_exam &&
+        me.subscription.subscribed_examination?.code
+      ) {
+        const subCode = me.subscription.subscribed_examination.code;
+        setStudioExamCode(subCode);
+        setSelectedExamId(subCode);
+      }
+    });
+
+    const ctaEl = heroPrimaryCtaRef.current;
+    let ctaObserver: IntersectionObserver | null = null;
+    if (ctaEl && typeof IntersectionObserver !== "undefined") {
+      ctaObserver = new IntersectionObserver(
+        ([entry]) => {
+          setHeroCtaOutOfView(!entry.isIntersecting);
+        },
+        { threshold: 0.1 }
+      );
+      ctaObserver.observe(ctaEl);
+    }
+
+    const pricingEl = pricingObserverRef.current;
+    let pricingObserver: IntersectionObserver | null = null;
+    if (pricingEl && typeof IntersectionObserver !== "undefined") {
+      pricingObserver = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting && !pricingTrackedRef.current) {
+            pricingTrackedRef.current = true;
+            void trackPrivacyEvent("pricing_viewed", studioExamCode);
+          }
+        },
+        { threshold: 0.2 }
+      );
+      pricingObserver.observe(pricingEl);
+    }
+
+    return () => {
+      active = false;
+      ctaObserver?.disconnect();
+      pricingObserver?.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFocusedPage]);
+
   useEffect(() => {
     if (!selectedExamId) return;
     let cancelled = false;
@@ -275,7 +358,7 @@ export function PredictorWorkbench({
     }
     setErrorMsg(null);
     setHasInputErrors(false);
-    setHeroExamId(selectedExamId);
+    setStudioExamCode((prev) => (prev === selectedExamId ? prev : selectedExamId));
 
     fetchExamDetail(selectedExamId)
       .then((detail) => {
@@ -422,21 +505,6 @@ export function PredictorWorkbench({
     };
   }, []);
 
-  const filteredExams = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return exams.filter((exam) => {
-      const matchesScale = scaleFilter === "ALL" || exam.scoring.rank_scale === scaleFilter;
-      if (!matchesScale) return false;
-      if (!q) return true;
-      return (
-        exam.short_name.toLowerCase().includes(q) ||
-        exam.display_name.toLowerCase().includes(q) ||
-        exam.conducting_body.toLowerCase().includes(q) ||
-        exam.description.toLowerCase().includes(q)
-      );
-    });
-  }, [exams, searchQuery, scaleFilter]);
-
   const subjectIndexMap = useMemo(() => {
     const map: Record<string, number> = {};
     blueprint?.subjects.forEach((s, idx) => {
@@ -449,25 +517,32 @@ export function PredictorWorkbench({
     calculatorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
-  const handleSelectExamAndScroll = useCallback(
-    (examId: string) => {
-      setSelectedExamId(examId);
-      setHeroExamId(examId);
-      scrollToCalculator();
+  const handleOpenDemoForExam = useCallback(
+    (
+      examCode: string,
+      summary?: {
+        subjectName: string;
+        chapterName: string;
+        difficulty: string;
+        testTypeLabel: string;
+      }
+    ) => {
+      setStudioExamCode(examCode);
+      setSelectedExamId(examCode);
+      if (summary) {
+        setDemoConfigSummary(summary);
+      } else {
+        setDemoConfigSummary({
+          subjectName: "All Subjects",
+          chapterName: "Mixed Syllabus Chapters",
+          difficulty: "mixed",
+          testTypeLabel: "Personalized Practice",
+        });
+      }
+      setDemoModalOpen(true);
     },
-    [scrollToCalculator]
+    []
   );
-
-  const handleHeroPredictClick = () => {
-    const targetId = heroExamId || selectedExamId || exams[0]?.exam_id;
-    if (!targetId) return;
-    if (targetId !== selectedExamId) {
-      setSelectedExamId(targetId);
-    } else if (blueprint && modelReady && !hasInputErrors) {
-      void runPrediction(blueprint.exam_id, scores, shiftId, categoryId);
-    }
-    scrollToCalculator();
-  };
 
   const handleParsedResponse = useCallback(
     (res: ResponseSheetPredictionResponse) => {
@@ -537,356 +612,60 @@ export function PredictorWorkbench({
       <div className="space-y-10">
         {!isFocusedPage ? (
           <>
-            {/* HERO SECTION */}
-            <section
-              id="top"
-              className="no-print relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8 lg:p-10"
-            >
-          <div className="grid items-center gap-8 lg:grid-cols-12">
-            {/* Hero Copy & Value Badges */}
-            <div className="space-y-5 lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3478F6]/10 px-3 py-1 text-xs font-bold text-[#3478F6] dark:bg-[#4F8BFF]/15 dark:text-[#4F8BFF]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  100% Free Prediction Tool
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-[#16A36A] dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-300">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  No Registration Required · Zero Phone/OTP
-                </span>
-              </div>
-
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-4xl lg:text-[42px] lg:leading-[1.14]">
-                Your Exam Score. Your Future.{" "}
-                <span className="text-[#3478F6] dark:text-[#4F8BFF]">Your Rank.</span>
-              </h1>
-
-              <p className="max-w-2xl text-sm leading-relaxed text-[#5A677D] dark:text-slate-300 sm:text-base">
-                Predict your expected All-India Rank, percentile and admission possibilities with
-                our intelligent exam prediction tools.
-              </p>
-
-              {/* Verified System Capabilities Strip */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-semibold text-[#202B3C] dark:text-slate-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-[#16A36A]" />
-                  {exams.length > 0 ? `${exams.length} Supported Exam Models` : "Multi-Exam Configs"}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-[#16A36A]" />
-                  P10 / P50 / P90 Confidence Bounds
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-[#16A36A]" />
-                  Equipercentile Shift Normalization
-                </span>
-              </div>
-
-              {/* ExamRank AI Test Studio Announcement Strip */}
-              <div className="rounded-2xl border border-blue-200/80 bg-[#F5F7FB] p-3.5 dark:border-blue-900/50 dark:bg-[#0D1629]">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div>
-                    <span className="font-bold text-[#101B33] dark:text-white">
-                      Your Exam. Your AI Preparation. Just ₹49/month.
-                    </span>
-                    <p className="mt-0.5 text-[#5A677D] dark:text-slate-300">
-                      Choose your competitive examination and generate up to 10 personalized mock tests every day.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Link
-                      href="/test-generator/pricing"
-                      className="rounded-lg bg-[#3478F6] px-3 py-1.5 font-semibold text-white hover:bg-blue-600"
-                    >
-                      Choose Exam (₹49/mo)
-                    </Link>
-                    <Link
-                      href="/ai-test-paper-generator"
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-[#101B33] hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    >
-                      Try Free Demo
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive Quick Launch SaaS Widget */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-slate-200 bg-[#F5F7FB] p-5 shadow-xs dark:border-slate-700/80 dark:bg-[#0B1221]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#5A677D] dark:text-slate-400">
-                    Quick Start Estimator
-                  </span>
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#101B33] ring-1 ring-slate-200 dark:bg-[#16233F] dark:text-slate-200 dark:ring-slate-700">
-                    Instant Results
-                  </span>
-                </div>
-
-                <div className="mt-4 space-y-3.5">
-                  <div>
-                    <label
-                      htmlFor="hero-exam-dropdown"
-                      className="mb-1.5 block text-xs font-bold text-[#101B33] dark:text-white"
-                    >
-                      Select Your Competitive Exam
-                    </label>
-                    <select
-                      id="hero-exam-dropdown"
-                      disabled={loadingExams || exams.length === 0}
-                      value={heroExamId}
-                      onChange={(e) => setHeroExamId(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold text-[#101B33] shadow-2xs focus:border-[#3478F6] focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-[#111C33] dark:text-white"
-                    >
-                      {loadingExams ? (
-                        <option value="">Loading supported exams...</option>
-                      ) : exams.length === 0 ? (
-                        <option value="">No active exams configured</option>
-                      ) : (
-                        exams.map((exam) => (
-                          <option key={exam.exam_id} value={exam.exam_id}>
-                            {exam.short_name} — {exam.display_name} ({exam.scoring.total_max_marks}{" "}
-                            Marks)
-                          </option>
-                        ))
-                      )}
-                    </select>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={loadingExams || exams.length === 0}
-                    onClick={handleHeroPredictClick}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#3478F6] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#2563EB] disabled:opacity-50 cursor-pointer"
-                  >
-                    <span>Predict My Rank</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-
-                  <p className="text-center text-[11px] font-medium text-[#5A677D] dark:text-slate-400">
-                    Supports manual marks entry &amp; official response sheet auto-calculation
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* FLAGSHIP PRODUCT SHOWCASE: AI TEST GENERATOR + REVIEWED SAMPLES */}
-        <ReviewedSampleShowcase />
-
-        {/* POPULAR EXAMS CATALOG */}
-        <section
-          id="exams"
-          aria-label="Popular Competitive Exams"
-          className="no-print rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-8"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="font-display text-xl font-extrabold tracking-tight text-[#101B33] dark:text-white sm:text-2xl">
-                Popular Competitive Exam Predictors
-              </h2>
-              <p className="mt-1 text-sm text-[#5A677D] dark:text-slate-400">
-                Choose an exam card to launch its dedicated rank calculator and shift normalizer.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/exams"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#3478F6]/30 bg-[#3478F6]/8 px-3 py-2 text-xs font-bold text-[#3478F6] transition hover:bg-[#3478F6] hover:text-white dark:border-[#4F8BFF]/40 dark:text-blue-300"
-              >
-                All Exam Pages
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => void loadExams(false)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#5A677D] transition hover:border-slate-300 hover:text-[#101B33] dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-300 cursor-pointer"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loadingExams ? "animate-spin" : ""}`} />
-                Refresh
-              </button>
-              {isAdmin ? (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#101B33] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#3478F6] dark:bg-[#3478F6]"
-                >
-                  Manage Exams
-                </Link>
-              ) : null}
-            </div>
-          </div>
-
-          {/* Filters & Search */}
-          {exams.length > 0 ? (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    { id: "ALL", label: `All Exams (${exams.length})` },
-                    { id: "AIR", label: "All-India Rank" },
-                    { id: "PERCENTILE_FIRST", label: "Percentile Focus" },
-                  ] as const
-                ).map((tab) => {
-                  const active = scaleFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setScaleFilter(tab.id)}
-                      className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                        active
-                          ? "bg-[#101B33] text-white dark:bg-[#3478F6]"
-                          : "bg-[#F5F7FB] text-[#5A677D] hover:bg-slate-200/70 hover:text-[#101B33] dark:bg-[#16233F] dark:text-slate-300"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="relative w-full sm:w-72">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A677D]" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search JEE, NEET, GATE, CAT, UPSC..."
-                  className="w-full rounded-xl border border-slate-200 bg-[#F5F7FB] py-2 pl-9 pr-3 text-xs font-medium text-[#101B33] placeholder:text-slate-400 focus:border-[#3478F6] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#0B1221] dark:text-white"
-                />
-              </div>
-            </div>
-          ) : null}
-
-          {/* Exam Grid or Loading Skeletons */}
-          {loadingExams ? (
-            <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {Array.from({ length: 10 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-[#F5F7FB] p-4 dark:border-slate-800 dark:bg-[#16233F]"
-                />
-              ))}
-            </div>
-          ) : filteredExams.length > 0 ? (
-            <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {filteredExams.map((exam) => {
-                const isSelected = exam.exam_id === selectedExamId;
-                return (
-                  <div
-                    key={exam.exam_id}
-                    className={`group flex flex-col justify-between rounded-2xl border p-4 transition-all ${
-                      isSelected
-                        ? "border-[#3478F6] bg-[#3478F6]/5 ring-1 ring-[#3478F6]/30 dark:border-[#4F8BFF] dark:bg-[#3478F6]/15"
-                        : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-[#0B1221] dark:hover:border-slate-700"
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
-                              isSelected
-                                ? "bg-[#3478F6] text-white"
-                                : "bg-[#EEF2F9] text-[#101B33] group-hover:bg-[#3478F6] group-hover:text-white dark:bg-[#16233F] dark:text-slate-200"
-                            }`}
-                          >
-                            <ExamIcon
-                              shortName={exam.short_name}
-                              conductingBody={exam.conducting_body}
-                              description={exam.description}
-                              className="h-4 w-4"
-                            />
-                          </span>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A677D] dark:text-slate-400">
-                            {exam.conducting_body}
-                          </span>
-                        </div>
-                        {isSelected ? (
-                          <span className="rounded-full bg-[#16A36A] px-2 py-0.5 text-[10px] font-bold text-white">
-                            Active
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <h3 className="mt-3 font-display text-sm font-extrabold text-[#101B33] dark:text-white">
-                        <Link
-                          href={getExamPath(exam.exam_id)}
-                          className="transition hover:text-[#3478F6] dark:hover:text-[#4F8BFF]"
-                        >
-                          {exam.short_name}
-                        </Link>
-                      </h3>
-                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#5A677D] dark:text-slate-400">
-                        {exam.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-3 space-y-2 pt-2">
-                      <div className="flex flex-wrap gap-1 text-[10px] font-semibold text-[#5A677D] dark:text-slate-300 tabular-nums">
-                        <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 dark:bg-[#16233F]">
-                          {exam.scoring.total_max_marks} Max
-                        </span>
-                        <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 dark:bg-[#16233F]">
-                          {formatCandidatesCompact(exam.total_candidates)} Est.
-                        </span>
-                        <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 dark:bg-[#16233F]">
-                          {exam.subject_count} Sec
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectExamAndScroll(exam.exam_id)}
-                          className={`flex flex-1 items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
-                            isSelected
-                              ? "bg-[#101B33] text-white dark:bg-[#3478F6]"
-                              : "bg-[#EEF2F9] text-[#101B33] hover:bg-[#3478F6] hover:text-white dark:bg-[#16233F] dark:text-slate-200 dark:hover:bg-[#3478F6]"
-                          }`}
-                        >
-                          <span>{isSelected ? "Active" : "Predict"}</span>
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </button>
-                        <Link
-                          href={getExamPath(exam.exam_id)}
-                          title={`Open dedicated ${exam.short_name} Rank Predictor page`}
-                          className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-bold text-[#5A677D] transition hover:border-[#3478F6] hover:text-[#3478F6] dark:border-slate-700 dark:bg-[#16233F] dark:text-slate-300"
-                        >
-                          Page
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : exams.length > 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-[#F5F7FB] p-6 text-center text-sm text-[#5A677D] dark:border-slate-700 dark:bg-[#0B1221]">
-              No exams match &ldquo;{searchQuery}&rdquo;.{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setScaleFilter("ALL");
+            {/* 1. SIGNATURE AI COMMAND CENTER HERO */}
+            <div ref={commandCenterRef}>
+              <AICommandCenter
+                studioExams={studioExams}
+                selectedExamCode={studioExamCode}
+                onChangeExamCode={(code) => {
+                  setStudioExamCode(code);
+                  if (exams.some((e) => e.exam_id === code)) {
+                    setSelectedExamId(code);
+                  }
                 }}
-                className="font-bold text-[#3478F6] underline cursor-pointer"
-              >
-                Show all exams
-              </button>
+                studentSession={studentSession}
+                onLaunchFreeDemo={handleOpenDemoForExam}
+                onExploreRankPredictors={scrollToCalculator}
+                primaryCtaRef={heroPrimaryCtaRef}
+              />
             </div>
-          ) : (
-            <div className="mt-5 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-[#5A677D] dark:border-slate-700">
-              No active exams available.{" "}
-              <Link href="/admin" className="font-bold text-[#3478F6] underline">
-                Open Admin Manager
-              </Link>{" "}
-              to configure exams.
-            </div>
-          )}
-        </section>
+
+            {/* 2. PRODUCT CAPABILITY BENTO SHOWCASE */}
+            <ProductBentoShowcase
+              selectedExamCode={studioExamCode}
+              onTryFreeDemo={() => handleOpenDemoForExam(studioExamCode)}
+            />
+
+            {/* 3. INTERACTIVE EXAMINATION DISCOVERY */}
+            <ExamDiscoveryGrid
+              studioExams={studioExams}
+              selectedExamCode={studioExamCode}
+              studentSession={studentSession}
+              onSelectExamInStudio={(code) => {
+                setStudioExamCode(code);
+                if (exams.some((e) => e.exam_id === code)) {
+                  setSelectedExamId(code);
+                }
+                commandCenterRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              onTryFreeExamDemo={(code) => handleOpenDemoForExam(code)}
+            />
+
+            {/* 4. INTERACTIVE PRODUCT WALKTHROUGH TABS */}
+            <ProductWalkthroughTabs selectedExamCode={studioExamCode} />
+
+            {/* 5. TODAY'S PRACTICE CHALLENGE */}
+            <DailyChallengeHomeCard
+              selectedExamCode={studioExamCode}
+              onTryInlineDemo={() => handleOpenDemoForExam(studioExamCode)}
+            />
+
+            {/* 6. CONNECTED PREPARATION ECOSYSTEM */}
+            <PreparationEcosystemSection
+              selectedExamCode={studioExamCode}
+              onScrollToCalculator={scrollToCalculator}
+              onTryFreeDemo={() => handleOpenDemoForExam(studioExamCode)}
+            />
           </>
         ) : null}
 
@@ -965,6 +744,31 @@ export function PredictorWorkbench({
                 {/* LEFT COLUMN: Structured Predictor Form */}
                 <div className="no-print min-w-0 space-y-6 lg:col-span-6">
                   <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111C33] sm:p-6">
+                    {/* Homepage Rank Predictor Switcher when not locked to an exam route */}
+                    {!isFocusedPage && exams.length > 1 ? (
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 dark:border-[#293147] dark:bg-[#080B16]">
+                        <label
+                          htmlFor="calculator-exam-switch"
+                          className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]"
+                        >
+                          Switch Free Rank Predictor
+                        </label>
+                        <select
+                          id="calculator-exam-switch"
+                          disabled={loadingExams}
+                          value={selectedExamId}
+                          onChange={(e) => setSelectedExamId(e.target.value)}
+                          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0F172A] dark:border-[#293147] dark:bg-[#171D30] dark:text-white"
+                        >
+                          {exams.map((ex) => (
+                            <option key={ex.exam_id} value={ex.exam_id}>
+                              {ex.short_name} — {ex.display_name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : null}
+
                     {/* Optional Paper / Branch Switcher for Multi-Branch Hubs (e.g. GATE) */}
                     {examOptions && examOptions.length > 1 ? (
                       <div className="mb-5">
@@ -1323,8 +1127,32 @@ export function PredictorWorkbench({
           </div>
         </section>
 
-        {/* HOW IT WORKS, TRENDS, WHY US, METHODOLOGY, FAQ */}
-        {!hideGuideAndFaq ? (
+        {/* HOW IT WORKS, TRENDS, PRICING, TRUST & FAQ */}
+        {!isFocusedPage ? (
+          <>
+            <RankTrendsAndCutoffs
+              exams={exams}
+              activeBlueprint={blueprint}
+              onSimulateBenchmark={handleSimulateBenchmark}
+            />
+
+            <AdSlot slot={ADSENSE_SLOT_HOME} format="horizontal" />
+
+            <div ref={pricingObserverRef}>
+              <SingleExamPricingSection
+                selectedExamCode={studioExamCode}
+                onLaunchDemo={() => handleOpenDemoForExam(studioExamCode)}
+              />
+            </div>
+
+            <TrustAndFaqSection
+              selectedExamCode={studioExamCode}
+              onLaunchDemo={() => handleOpenDemoForExam(studioExamCode)}
+              showStickyMobileCta={heroCtaOutOfView && !stickyDismissed && !demoModalOpen}
+              onDismissStickyMobileCta={() => setStickyDismissed(true)}
+            />
+          </>
+        ) : !hideGuideAndFaq ? (
           <ExamGuideAndFaq
             exams={exams}
             activeBlueprint={blueprint}
@@ -1332,6 +1160,13 @@ export function PredictorWorkbench({
           />
         ) : null}
       </div>
+
+      <FreeDemoModal
+        open={demoModalOpen}
+        examCode={studioExamCode}
+        configSummary={demoConfigSummary}
+        onClose={() => setDemoModalOpen(false)}
+      />
 
       <FloatingHelpAssistant activeBlueprint={blueprint} />
     </>

@@ -646,3 +646,31 @@ def test_admin_seed_12_exam_bank_verified_2027_bulletins_and_env_status(sub_clie
     raw_dump = json.dumps(env_data)
     assert "super-long-jwt-signing-secret" not in raw_dump
     assert "test-admin-passkey" not in raw_dump
+
+    # Privacy-conscious homepage funnel events & partial/unattempted demo grading
+    for ev_name in ("homepage_viewed", "hero_cta_clicked", "exam_selected", "prompt_suggested", "pricing_viewed"):
+        ev_res = sub_client.post(
+            "/api/test-studio/analytics/event",
+            json={"event_name": ev_name, "examination_code": "jee_main", "variant": "command_center"},
+        )
+        assert ev_res.status_code == 200
+        assert ev_res.json()["recorded"] is True
+
+    demo_res = sub_client.post("/api/test-studio/demo/bootstrap?exam_code=neet_ug")
+    assert demo_res.status_code == 200
+    demo_qs = demo_res.json()["questions"]
+    assert len(demo_qs) == 5
+    partial_sub = sub_client.post(
+        "/api/test-studio/daily-challenge/submit",
+        json={
+            "ist_date": "2027-01-15",
+            "examination_code": "neet_ug",
+            "question_ids": [q["id"] for q in demo_qs],
+            "answers": {demo_qs[0]["id"]: {"keys": ["B"]}},
+        },
+    )
+    assert partial_sub.status_code == 200
+    ps_data = partial_sub.json()
+    assert ps_data["maximum_marks"] == 20.0
+    assert ps_data["unattempted_count"] == 4
+    assert len(ps_data["results"]) == 5

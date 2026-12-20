@@ -160,25 +160,31 @@ export function ExamLandingView({
       <AdSlot slot={ADSENSE_SLOT_HOME} format="horizontal" />
 
       {/* Contextual Exam-Specific AI Practice Promotion */}
-      <section className="no-print rounded-3xl border border-[#3478F6]/25 bg-gradient-to-r from-[#101B33] to-[#1A2B4C] p-6 text-white shadow-sm sm:p-8">
+      <section className="no-print rounded-3xl border border-[#6366F1]/30 bg-gradient-to-r from-[#101526] to-[#171D30] p-6 text-white shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-blue-200">
-              <Sparkles className="h-3.5 w-3.5" /> {bp.short_name} AI Practice Studio · ₹49/month
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-indigo-200">
+              <Sparkles className="h-3.5 w-3.5 text-[#8B5CF6]" /> {bp.short_name} AI Practice Studio · ₹49/month
             </span>
             <h2 className="font-display text-xl font-extrabold sm:text-2xl">
-              Generate Up to 10 {bp.short_name} Mock Tests Daily
+              {bp.exam_id === "jee_main"
+                ? "Preparing for JEE Main? Generate personalized practice tests."
+                : bp.exam_id === "neet_ug"
+                ? "Practice Physics, Chemistry and Biology with personalized AI tests."
+                : bp.exam_id.startsWith("gate_")
+                ? "Generate topic-wise and full-length GATE practice tests."
+                : `Generate Up to 10 ${bp.short_name} Mock Tests Daily`}
             </h2>
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
-              Turn your target {bp.short_name} score into real practice: generate chapter-wise drills,
-              subject tests, and A4 PDF papers with step-by-step solutions for ₹49/month, or try a
-              free 5-question sample first without signup.
+              Turn your target {bp.short_name} score into focused practice: generate chapter-wise
+              drills, subject tests, and A4 PDF papers with step-by-step solutions for ₹49/month,
+              or try a free 5-question sample first without signup.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link
               href={getTestGeneratorPathForExam(bp.exam_id)}
-              className="rounded-xl bg-[#3478F6] px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-500"
+              className="rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95"
             >
               Open {bp.short_name} AI Generator
             </Link>
@@ -190,7 +196,7 @@ export function ExamLandingView({
             </Link>
             <Link
               href="/chapters"
-              className="rounded-xl border border-white/20 px-3.5 py-2.5 text-xs font-semibold text-blue-100 hover:bg-white/10"
+              className="rounded-xl border border-white/20 px-3.5 py-2.5 text-xs font-semibold text-indigo-100 hover:bg-white/10"
             >
               Chapter Guides
             </Link>
