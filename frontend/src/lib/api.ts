@@ -35,7 +35,7 @@ export function notifyAdminAuthChanged(): void {
   }
 }
 
-async function requestJson<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
+async function requestJson<T>(path: string, init?: RequestInit, timeoutMs = 20000): Promise<T> {
   const timeoutCtrl = new AbortController();
   const externalSignal = init?.signal;
   const onExternalAbort = () => timeoutCtrl.abort();
