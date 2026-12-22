@@ -79,6 +79,7 @@ class AIGenerateBatchPayload(BaseModel):
 @public_router.get("/exams/{exam_code}/syllabus")
 def get_exam_syllabus(exam_code: str, response: Response) -> dict[str, Any]:
     response.headers["Cache-Control"] = "public, max-age=120"
+    response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=120"
     with get_db_session() as session:
         try:
             return get_syllabus_tree(session, exam_code)

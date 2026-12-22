@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.config import ALLOWED_ORIGINS, CONFIGS_DIR, MODELS_DIR, SCHEMA_PATH
 from backend.app.registry import ExamRegistry
 from backend.app.routers import admin, exams, predict
+from backend.app.test_studio.auth_student import STUDENT_COOKIE_NAME
 
 
 @asynccontextmanager
@@ -51,13 +52,23 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def add_security_and_noindex_headers(request: Request, call_next):  # type: ignore[no-untyped-def]
         path = request.url.path
-        if path.startswith("/api/test-studio") or path.startswith("/api/admin/test-studio"):
+        # An anonymous session lookup returns a constant response. Leave token
+        # resolution to the normal auth dependency, including Bearer clients.
+        guest_lookup = (
+            request.method == "GET"
+            and path == "/api/test-studio/auth/me"
+            and STUDENT_COOKIE_NAME not in request.cookies
+            and "authorization" not in request.headers
+        )
+        if not guest_lookup and request.method != "OPTIONS" and path.startswith(("/api/test-studio", "/api/admin/test-studio")):
             from backend.app.test_studio.database import ensure_test_studio_ready, is_test_studio_seeded
 
             if not is_test_studio_seeded():
                 await asyncio.to_thread(ensure_test_studio_ready, request.app.state.registry)
 
         response = await call_next(request)
+        if path in ("/api/test-studio/auth/me", "/api/admin/auth/status"):
+            response.headers["Cache-Control"] = "private, no-store"
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if path.startswith("/api/"):

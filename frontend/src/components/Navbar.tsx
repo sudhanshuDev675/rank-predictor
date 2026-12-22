@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   Menu,
@@ -17,7 +17,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme } from "@/components/ThemeProvider";
 import { ADMIN_AUTH_EVENT, fetchAdminAuthStatus } from "@/lib/api";
 import { DAILY_MOCK_TEST_LIMIT } from "@/lib/site";
-import { fetchCurrentStudent, type StudentSessionData } from "@/lib/testStudioApi";
+import { fetchCurrentStudent, STUDENT_AUTH_EVENT, type StudentSessionData } from "@/lib/testStudioApi";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -34,34 +34,50 @@ export function Navbar() {
   const [adminUnlocked, setAdminUnlocked] = useState<boolean>(false);
   const [studentSession, setStudentSession] = useState<StudentSessionData | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const checkIfStale = useRef<() => void>(() => {});
 
   useEffect(() => {
-    let active = true;
+    let adminRead = 0;
+    let studentRead = 0;
     const syncAuth = () => {
+      const read = ++adminRead;
       fetchAdminAuthStatus()
         .then((status) => {
-          if (active) setAdminUnlocked(status.authenticated);
+          if (read === adminRead) setAdminUnlocked(status.authenticated);
         })
         .catch(() => {
-          if (active) setAdminUnlocked(false);
+          if (read === adminRead) setAdminUnlocked(false);
         });
     };
-    syncAuth();
-    fetchCurrentStudent()
-      .then((me) => {
-        if (active) setStudentSession(me);
-      })
-      .catch(() => {
-        if (active) setStudentSession(null);
-      });
+    const syncStudent = () => {
+      const read = ++studentRead;
+      fetchCurrentStudent()
+        .then((me) => {
+          if (read === studentRead) setStudentSession(me);
+        })
+        .catch(() => {
+          if (read === studentRead) setStudentSession(null);
+        });
+    };
+    let lastCheck = 0;
+    checkIfStale.current = () => {
+      if (Date.now() - lastCheck < 60_000) return;
+      lastCheck = Date.now();
+      syncAuth();
+      syncStudent();
+    };
+    window.addEventListener(STUDENT_AUTH_EVENT, syncStudent);
     window.addEventListener(ADMIN_AUTH_EVENT, syncAuth);
     return () => {
-      active = false;
+      adminRead++;
+      studentRead++;
+      window.removeEventListener(STUDENT_AUTH_EVENT, syncStudent);
       window.removeEventListener(ADMIN_AUTH_EVENT, syncAuth);
     };
-  }, [pathname]);
+  }, []);
 
   useEffect(() => {
+    checkIfStale.current();
     setMobileMenuOpen(false);
   }, [pathname]);
 

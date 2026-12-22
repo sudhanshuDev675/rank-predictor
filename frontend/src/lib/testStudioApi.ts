@@ -1,4 +1,5 @@
 import { ApiError } from "./api";
+import { sessionLookup } from "./sessionLookup";
 import type {
   AdminEnvStatusData,
   AdminReviewQueueData,
@@ -65,7 +66,12 @@ async function tsRequest<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new TestStudioApiError(response.status, detail, errorCode, extra);
   }
-  return (await response.json()) as T;
+  const result = (await response.json()) as T;
+  if (init?.method && init.method !== "GET" &&
+      /^\/api\/test-studio\/(auth\/|billing\/(verify|switch-exam|cancel)|student\/profile|tests\/assemble)/.test(path)) {
+    studentStatus.invalidate();
+  }
+  return result;
 }
 
 export function fetchStudioExams(): Promise<StudioExamSummary[]> {
@@ -257,9 +263,12 @@ export function fetchPricingPlan(): Promise<{
   return tsRequest("/api/test-studio/pricing");
 }
 
-export function fetchCurrentStudent(): Promise<StudentSessionData> {
-  return tsRequest("/api/test-studio/auth/me");
-}
+export const STUDENT_AUTH_EVENT = "rp-student-auth-changed";
+const studentStatus = sessionLookup(
+  () => tsRequest<StudentSessionData>("/api/test-studio/auth/me", { cache: "no-store" }),
+  STUDENT_AUTH_EVENT
+);
+export const fetchCurrentStudent = studentStatus.read;
 
 export function signupStudent(payload: {
   email: string;
@@ -622,19 +631,51 @@ export type PrivacyFunnelEventName =
   | "subscription_cancelled"
   | "daily_challenge_submitted";
 
+type PendingEvent = {
+  payload: { event_name: PrivacyFunnelEventName; examination_code?: string; variant?: string };
+  finish: (result: { recorded: boolean }) => void;
+};
+// Match the existing backend analytics allowlist. Other UI signals were
+// posted on every visit but discarded by record_analytics_event.
+const recordedEvents = new Set<PrivacyFunnelEventName>([
+  "demo_started", "demo_completed", "checkout_initiated", "payment_verified",
+  "subscription_renewed", "subscription_cancelled", "daily_challenge_submitted",
+]);
+const eventQueue: PendingEvent[] = [];
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+
+function flushEvents() {
+  clearTimeout(flushTimer);
+  if (typeof window !== "undefined") window.removeEventListener("pagehide", flushEvents);
+  const batch = eventQueue.splice(0);
+  if (!batch.length) return;
+  const single = batch.length === 1;
+  void tsRequest<{ recorded: boolean }>(single ? "/api/test-studio/analytics/event" : "/api/test-studio/analytics/events", {
+    method: "POST",
+    keepalive: true,
+    body: JSON.stringify(single ? batch[0].payload : batch.map(({ payload }) => payload)),
+  }).catch(() => ({ recorded: false })).then((result) => {
+    for (const event of batch) event.finish(result);
+  });
+}
+
 export function trackPrivacyEvent(
   eventName: PrivacyFunnelEventName,
   examinationCode?: string,
   variant?: string
 ): Promise<{ recorded: boolean }> {
-  return tsRequest<{ recorded: boolean }>("/api/test-studio/analytics/event", {
-    method: "POST",
-    body: JSON.stringify({
-      event_name: eventName,
-      examination_code: examinationCode,
-      ...(variant ? { variant } : {}),
-    }),
-  }).catch(() => ({ recorded: false }));
+  if (!recordedEvents.has(eventName)) return Promise.resolve({ recorded: false });
+  return new Promise((finish) => {
+    eventQueue.push({
+      payload: { event_name: eventName, examination_code: examinationCode, ...(variant ? { variant } : {}) },
+      finish,
+    });
+    if (eventQueue.length === 1) {
+      flushTimer = setTimeout(flushEvents, 750);
+      if (typeof window !== "undefined") window.addEventListener("pagehide", flushEvents);
+    }
+    if (eventQueue.length >= 10) flushEvents();
+  });
 }
 
 const FRIENDLY_EXAM_NAMES: Record<string, string> = {

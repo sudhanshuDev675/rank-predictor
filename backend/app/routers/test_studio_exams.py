@@ -36,6 +36,8 @@ def list_exams_for_test_studio(
     include_inactive: bool = Query(False),
 ) -> list[StudioExamSummaryOut]:
     response.headers["Cache-Control"] = "public, max-age=120"
+    if not include_inactive:
+        response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=120"
     with get_db_session() as session:
         return list_studio_examinations(session, include_inactive=include_inactive)
 
@@ -43,6 +45,7 @@ def list_exams_for_test_studio(
 @public_router.get("/exams/{exam_code}", response_model=StudioExamSummaryOut)
 def get_exam_for_test_studio(exam_code: str, response: Response) -> StudioExamSummaryOut:
     response.headers["Cache-Control"] = "public, max-age=120"
+    response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=120"
     with get_db_session() as session:
         try:
             return get_studio_examination_detail(session, exam_code)

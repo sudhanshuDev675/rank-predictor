@@ -249,17 +249,25 @@ def _build_student_me_response(user_id: int) -> dict[str, Any]:
 
 
 @router.get("/pricing")
-def get_exam_specific_pricing() -> dict[str, Any]:
+def get_exam_specific_pricing(response: Response) -> dict[str, Any]:
     """Single ₹49/month per-exam subscription built dynamically from registered active examinations."""
+    response.headers["Cache-Control"] = "public, max-age=30"
+    response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=120"
     with get_db_session() as session:
         exams = session.scalars(
             select(StudioExamination).where(StudioExamination.is_active.is_(True)).order_by(StudioExamination.id.asc())
         ).all()
+        subjects_by_exam: dict[int, list[Subject]] = {}
+        if exams:
+            for subject in session.scalars(
+                select(Subject)
+                .where(Subject.examination_id.in_([exam.id for exam in exams]))
+                .order_by(Subject.examination_id, Subject.display_order, Subject.id)
+            ):
+                subjects_by_exam.setdefault(subject.examination_id, []).append(subject)
         exam_cards = []
         for ex in exams:
-            subjects = session.scalars(
-                select(Subject).where(Subject.examination_id == ex.id).order_by(Subject.display_order.asc())
-            ).all()
+            subjects = subjects_by_exam.get(ex.id, [])
             seen_subject_codes: set[str] = set()
             unique_subjects: list[dict[str, str]] = []
             for s in subjects:
@@ -592,14 +600,22 @@ class PrivacyAnalyticsPayload(BaseModel):
 
 @router.post("/analytics/event")
 def record_privacy_analytics(payload: PrivacyAnalyticsPayload) -> dict[str, Any]:
+    return record_privacy_events([payload])
+
+
+@router.post("/analytics/events")
+def record_privacy_events(payloads: list[PrivacyAnalyticsPayload]) -> dict[str, Any]:
     """Record strictly PII-free conversion/engagement counters without cookies or IP storage."""
+    if not 1 <= len(payloads) <= 10:
+        raise HTTPException(status_code=422, detail="Expected 1 to 10 events.")
     with get_db_session() as session:
-        record_analytics_event(
-            session,
-            payload.event_name,
-            examination_code=payload.examination_code.strip().lower() if payload.examination_code else None,
-            metadata={"variant": payload.variant.strip()} if payload.variant else None,
-        )
+        for payload in payloads:
+            record_analytics_event(
+                session,
+                payload.event_name,
+                examination_code=payload.examination_code.strip().lower() if payload.examination_code else None,
+                metadata={"variant": payload.variant.strip()} if payload.variant else None,
+            )
         session.commit()
     return {"recorded": True}
 

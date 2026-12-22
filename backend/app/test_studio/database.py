@@ -166,7 +166,7 @@ _INITIALIZED_ENGINE_IDS: set[int] = set()
 _SEEDED_ENGINE_IDS: set[int] = set()
 
 
-def ensure_schema_initialized(engine: Engine) -> None:
+def ensure_schema_initialized(engine: Engine, *, expected_exams: int | None = None) -> None:
     """Ensure ORM tables & additive columns exist cleanly using 1 fast probe query and Postgres advisory lock."""
     eid = id(engine)
     if eid in _INITIALIZED_ENGINE_IDS:
@@ -176,13 +176,18 @@ def ensure_schema_initialized(engine: Engine) -> None:
             return
         try:
             with engine.connect() as conn:
-                conn.execute(
+                # Check required columns without scanning subscriptions or usage
+                # history. On cold starts also check the seed in this round trip.
+                row = conn.execute(
                     text(
-                        "SELECT (SELECT COUNT(*) FROM ts_examinations WHERE daily_test_limit IS NOT NULL) "
-                        "+ (SELECT COUNT(*) FROM ts_subscriptions WHERE is_legacy_all_exam IS NOT NULL) "
-                        "+ (SELECT COUNT(*) FROM ts_daily_test_allowances)"
+                        "SELECT (SELECT COUNT(daily_test_limit) FROM ts_examinations), "
+                        "(SELECT COUNT(*) FROM (SELECT 1 FROM ts_chapters LIMIT 12) AS sample), "
+                        "(SELECT is_legacy_all_exam FROM ts_subscriptions LIMIT 1), "
+                        "(SELECT 1 FROM ts_daily_test_allowances LIMIT 1)"
                     )
-                )
+                ).one()
+                if expected_exams is not None and row[0] >= expected_exams and row[1] >= 12:
+                    _SEEDED_ENGINE_IDS.add(eid)
             _INITIALIZED_ENGINE_IDS.add(id(engine))
             return
         except Exception:
@@ -204,14 +209,14 @@ def is_test_studio_seeded() -> bool:
 
 def ensure_test_studio_ready(registry: Any | None = None) -> None:
     """Lazy, race-free Test Studio bootstrap invoked on first /api/test-studio request (never blocking $PORT)."""
-    engine = get_engine()
+    expected_exams = len(registry.list_exams(include_inactive=True)) if registry is not None else 12
+    engine = get_engine(expected_exams=expected_exams)
     eid = id(engine)
     if eid in _SEEDED_ENGINE_IDS:
         return
     with _INIT_LOCK:
         if id(engine) in _SEEDED_ENGINE_IDS:
             return
-        expected_exams = len(registry.list_exams(include_inactive=True)) if registry is not None else 12
         try:
             with engine.connect() as conn:
                 row = conn.execute(
@@ -243,7 +248,7 @@ def ensure_test_studio_ready(registry: Any | None = None) -> None:
         _SEEDED_ENGINE_IDS.add(id(engine))
 
 
-def get_engine() -> Engine:
+def get_engine(*, expected_exams: int | None = None) -> Engine:
     global _DEFAULT_ENGINE, _DEFAULT_SESSION_FACTORY
     if _DEFAULT_ENGINE is None:
         with _INIT_LOCK:
@@ -256,7 +261,7 @@ def get_engine() -> Engine:
                     expire_on_commit=False,
                     future=True,
                 )
-    ensure_schema_initialized(_DEFAULT_ENGINE)
+    ensure_schema_initialized(_DEFAULT_ENGINE, expected_exams=expected_exams)
     return _DEFAULT_ENGINE
 
 

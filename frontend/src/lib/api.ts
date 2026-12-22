@@ -1,3 +1,4 @@
+import { sessionLookup } from "./sessionLookup";
 import type {
   ExamBlueprintConfig,
   ExamDetailResponse,
@@ -29,11 +30,11 @@ export interface AdminAuthStatus {
 
 export const ADMIN_AUTH_EVENT = "rp-admin-auth-changed";
 
-export function notifyAdminAuthChanged(): void {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
-  }
-}
+const adminStatus = sessionLookup(
+  () => requestJson<AdminAuthStatus>("/api/admin/auth/status", { cache: "no-store" }),
+  ADMIN_AUTH_EVENT
+);
+export const notifyAdminAuthChanged = adminStatus.invalidate;
 
 async function requestJson<T>(path: string, init?: RequestInit, timeoutMs = 20000): Promise<T> {
   const timeoutCtrl = new AbortController();
@@ -126,7 +127,7 @@ export function predictFromResponseSheet(
 }
 
 export function fetchAdminAuthStatus(): Promise<AdminAuthStatus> {
-  return requestJson<AdminAuthStatus>("/api/admin/auth/status");
+  return adminStatus.read();
 }
 
 export async function adminLogin(adminKey: string): Promise<AdminAuthStatus> {

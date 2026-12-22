@@ -472,7 +472,8 @@ export function PredictorWorkbench({
       return;
     }
 
-    const delayMs = result && result.exam_id === blueprint.exam_id ? 220 : 60;
+    // Wait for a short pause in typing before starting server-side inference.
+    const delayMs = result && result.exam_id === blueprint.exam_id ? 400 : 250;
     const timer = window.setTimeout(() => {
       void runPrediction(blueprint.exam_id, scores, shiftId, categoryId);
     }, delayMs);
