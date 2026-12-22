@@ -450,6 +450,12 @@ def serialize_questions_map(
     """Batch-load and serialize questions without N+1 queries over remote Postgres."""
     if not question_ids:
         return {}
+    if len(question_ids) > 128:
+        # Bound temporary ORM objects and query parameters for long notebooks.
+        out = {}
+        for offset in range(0, len(question_ids), 128):
+            out.update(serialize_questions_map(session, question_ids[offset:offset + 128], include_answers))
+        return out
     rows = session.scalars(
         select(Question)
         .options(joinedload(Question.options))

@@ -1,0 +1,116 @@
+{
+  "cat": {
+    "subject_scores": {
+      "varc": 17,
+      "dilr": 16,
+      "qa": 16
+    },
+    "shift_id": "slot_1",
+    "category_id": "GEN"
+  },
+  "clat_ug": {
+    "subject_scores": {
+      "english_language": 16.25,
+      "current_affairs_gk": 20.25,
+      "legal_reasoning": 20.25,
+      "logical_reasoning": 16.25,
+      "quantitative_techniques": 8
+    },
+    "shift_id": "clat_standard",
+    "category_id": "GEN"
+  },
+  "cuet_ug": {
+    "subject_scores": {
+      "language": 221,
+      "domain_1": 222,
+      "domain_2": 221,
+      "domain_3": 221
+    },
+    "shift_id": "slot_moderate",
+    "category_id": "GEN"
+  },
+  "gate_cs": {
+    "subject_scores": {
+      "general_aptitude": 5.5,
+      "engineering_math": 4.75,
+      "core_cs": 25.75
+    },
+    "shift_id": "set_1_baseline",
+    "category_id": "GEN"
+  },
+  "gate_ece": {
+    "subject_scores": {
+      "general_aptitude": 5,
+      "engineering_math": 4.5,
+      "core_ece": 24.5
+    },
+    "shift_id": "ec_baseline",
+    "category_id": "GEN"
+  },
+  "gate_ee": {
+    "subject_scores": {
+      "general_aptitude": 6,
+      "engineering_math": 5.25,
+      "core_ee": 28.75
+    },
+    "shift_id": "ee_baseline",
+    "category_id": "GEN"
+  },
+  "jee_adv": {
+    "subject_scores": {
+      "physics": 39,
+      "chemistry": 39,
+      "mathematics": 40
+    },
+    "shift_id": "adv_standard",
+    "category_id": "CRL"
+  },
+  "jee_main": {
+    "subject_scores": {
+      "physics": 39,
+      "chemistry": 39,
+      "mathematics": 40
+    },
+    "shift_id": "shift_moderate",
+    "category_id": "GEN"
+  },
+  "neet_ug": {
+    "subject_scores": {
+      "physics": 113,
+      "chemistry": 114,
+      "botany": 114,
+      "zoology": 114
+    },
+    "shift_id": "single_standard",
+    "category_id": "GEN"
+  },
+  "ssc_cgl": {
+    "subject_scores": {
+      "reasoning": 35.5,
+      "general_awareness": 35.5,
+      "quant_aptitude": 35.5,
+      "english": 35.5
+    },
+    "shift_id": "shift_moderate",
+    "category_id": "UR"
+  },
+  "ugc_net": {
+    "subject_scores": {
+      "paper_1": 60,
+      "paper_2": 120
+    },
+    "shift_id": "shift_balanced",
+    "category_id": "GEN"
+  },
+  "upsc_prelims": {
+    "subject_scores": {
+      "polity_governance": 16,
+      "economy_current": 19.75,
+      "history_culture": 16,
+      "geography_env": 17.5,
+      "science_tech": 10.75
+    },
+    "shift_id": "gs1_standard",
+    "category_id": "GEN"
+  }
+}

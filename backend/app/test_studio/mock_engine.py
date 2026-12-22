@@ -29,7 +29,7 @@ from backend.app.test_studio.models import (
     TestQuestion,
     Topic,
 )
-from backend.app.test_studio.question_bank import serialize_question
+from backend.app.test_studio.question_bank import serialize_questions_map
 from backend.app.test_studio.subscriptions import (
     enforce_student_entitlement,
     finalize_daily_test_slot,
@@ -663,12 +663,16 @@ def list_mistake_notebook(
         q = q.where(MistakeNotebookEntry.chapter_id.in_(chap_ids))
 
     now = datetime.now(timezone.utc)
+    if due_only:
+        q = q.where(
+            MistakeNotebookEntry.mastered.is_(False),
+            MistakeNotebookEntry.next_review_at.is_(None) | (MistakeNotebookEntry.next_review_at <= now),
+        )
     entries = session.scalars(q).all()
+    questions = serialize_questions_map(session, [e.question_id for e in entries], include_answers=True)
     out: list[dict[str, Any]] = []
     for e in entries:
-        if due_only and (e.mastered or (e.next_review_at and _as_utc(e.next_review_at) > now)):
-            continue
-        q_data = serialize_question(session, e.question_id, include_answers=True)
+        q_data = questions[e.question_id]
         out.append(
             {
                 "id": e.id,

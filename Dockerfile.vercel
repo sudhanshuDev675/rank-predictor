@@ -11,11 +11,15 @@ RUN pip install --no-cache-dir -r requirements.txt "uvicorn[standard]>=0.30.0"
 COPY configs ./configs
 COPY models ./models
 COPY data ./data
-RUN if [ -f data/college_predictor.db.gz ] && [ ! -f data/college_predictor.db ]; then gunzip -k data/college_predictor.db.gz; fi
+COPY backend/college_read_indexes.sql ./college_read_indexes.sql
+RUN if [ -f data/college_predictor.db.gz ] && [ ! -f data/college_predictor.db ]; then gunzip -k data/college_predictor.db.gz; fi \
+    && if [ -f data/college_predictor.db ]; then python -c "import sqlite3; db = sqlite3.connect('data/college_predictor.db'); db.executescript(open('college_read_indexes.sql').read()); db.close()"; fi
 COPY ml_pipeline ./ml_pipeline
 COPY alembic.ini ./alembic.ini
 COPY backend/migrations ./backend/migrations
 COPY backend/app ./backend/app
+COPY backend/example_inputs.json ./backend/example_inputs.json
+RUN OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python -m backend.app.rank_examples
 COPY backend/assets ./backend/assets
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

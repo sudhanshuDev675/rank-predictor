@@ -21,7 +21,7 @@ from backend.app.test_studio.mock_engine import (
     update_mistake_entry,
 )
 from backend.app.test_studio.models import Bookmark
-from backend.app.test_studio.question_bank import serialize_question
+from backend.app.test_studio.question_bank import serialize_questions_map
 from backend.app.test_studio.subscriptions import EntitlementError, UsageAllowanceExceededError
 
 router = APIRouter(prefix="/api/test-studio", tags=["test-studio-attempts-mistakes"])
@@ -212,13 +212,14 @@ def api_list_student_bookmarks(
         rows = session.scalars(
             select(Bookmark).where(Bookmark.user_id == student["id"]).order_by(Bookmark.id.desc())
         ).all()
+        questions = serialize_questions_map(session, [b.question_id for b in rows], include_answers=True)
         return [
             {
                 "id": b.id,
                 "question_id": b.question_id,
                 "notes": b.notes,
                 "created_at": b.created_at.isoformat() if b.created_at else None,
-                "question": serialize_question(session, b.question_id, include_answers=True),
+                "question": questions[b.question_id],
             }
             for b in rows
         ]

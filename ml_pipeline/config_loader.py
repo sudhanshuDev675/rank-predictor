@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
@@ -173,10 +174,22 @@ def _ensure_unique(items: list[str], kind: str) -> None:
         seen.add(item)
 
 
+@lru_cache(maxsize=4)
+def _schema_validator(schema_bytes: bytes):
+    # All exam blueprints share a schema. Still validate every blueprint, and
+    # compile a fresh validator whenever the underlying schema changes.
+    schema = json.loads(schema_bytes)
+    validator = jsonschema.validators.validator_for(schema)
+    validator.check_schema(schema)
+    return validator(schema)
+
+
 def validate_against_json_schema(raw: dict[str, Any], schema_path: Path = SCHEMA_PATH) -> None:
     if schema_path.exists():
-        schema = json.loads(schema_path.read_text(encoding="utf-8"))
-        jsonschema.validate(instance=raw, schema=schema)
+        validator = _schema_validator(schema_path.read_bytes())
+        error = jsonschema.exceptions.best_match(validator.iter_errors(raw))
+        if error is not None:
+            raise error
 
 
 def load_exam_config(path: Path) -> ExamBlueprintConfig:

@@ -262,81 +262,58 @@ def ensure_all_syllabuses_seeded(session: Session, *, commit: bool = True) -> No
 
 
 def get_syllabus_tree(session: Session, exam_code: str) -> dict[str, Any]:
-    exam = session.scalar(select(StudioExamination).where(StudioExamination.code == exam_code))
-    if exam is None:
-        raise ValueError(f"Unknown examination '{exam_code}'.")
-
-    subjects = session.scalars(
-        select(Subject).where(Subject.examination_id == exam.id).order_by(Subject.display_order.asc())
-    ).all()
-    subject_ids = [s.id for s in subjects]
-    chapters = (
-        session.scalars(
-            select(Chapter)
-            .where(Chapter.subject_id.in_(subject_ids))
-            .order_by(Chapter.display_order.asc(), Chapter.id.asc())
-        ).all()
-        if subject_ids
-        else []
-    )
-    if subjects and len({c.subject_id for c in chapters}) < len(subjects):
-        seed_baseline_syllabus_for_exam(session, exam)
-        chapters = session.scalars(
-            select(Chapter)
-            .where(Chapter.subject_id.in_(subject_ids))
-            .order_by(Chapter.display_order.asc(), Chapter.id.asc())
-        ).all()
-
-    chapter_ids = [c.id for c in chapters]
-    topics = (
-        session.scalars(
-            select(Topic).where(Topic.chapter_id.in_(chapter_ids)).order_by(Topic.id.asc())
-        ).all()
-        if chapter_ids
-        else []
-    )
-
-    topics_by_chapter: dict[int, list[dict[str, Any]]] = {}
-    for t in topics:
-        topics_by_chapter.setdefault(t.chapter_id, []).append(
-            {
-                "id": t.id,
-                "code": t.code,
-                "name": t.name,
-                "learning_objectives": t.learning_objectives,
-            }
+    # Select only public fields. Outer joins preserve empty subjects, chapters
+    # and exams, while one ordered result replaces four database round trips.
+    query = (
+        select(
+            StudioExamination.id.label("exam_id"), StudioExamination.name.label("exam_name"),
+            Subject.id.label("subject_id"), Subject.code.label("subject_code"),
+            Subject.name.label("subject_name"), Subject.blueprint_subject_id,
+            Chapter.id.label("chapter_id"), Chapter.code.label("chapter_code"),
+            Chapter.name.label("chapter_name"), Chapter.syllabus_weight, Chapter.class_level, Chapter.is_official,
+            Topic.id.label("topic_id"), Topic.code.label("topic_code"), Topic.name.label("topic_name"),
+            Topic.learning_objectives,
         )
-
-    chapters_by_subject: dict[int, list[dict[str, Any]]] = {}
-    for ch in chapters:
-        chapters_by_subject.setdefault(ch.subject_id, []).append(
-            {
-                "id": ch.id,
-                "code": ch.code,
-                "name": ch.name,
-                "syllabus_weight": ch.syllabus_weight,
-                "class_level": ch.class_level,
-                "is_official": ch.is_official,
-                "topics": topics_by_chapter.get(ch.id, []),
-            }
-        )
-
-    subj_list: list[dict[str, Any]] = [
-        {
-            "id": subj.id,
-            "code": subj.code,
-            "name": subj.name,
-            "blueprint_subject_id": subj.blueprint_subject_id,
-            "chapters": chapters_by_subject.get(subj.id, []),
-        }
-        for subj in subjects
-    ]
-
-    return {
-        "examination_code": exam.code,
-        "examination_name": exam.name,
-        "subjects": subj_list,
-    }
+        .select_from(StudioExamination)
+        .outerjoin(StudioExamination.subjects)
+        .outerjoin(Subject.chapters)
+        .outerjoin(Chapter.topics)
+        .where(StudioExamination.code == exam_code)
+        .order_by(Subject.display_order, Subject.id, Chapter.display_order, Chapter.id, Topic.id)
+    )
+    for initial_read in (True, False):
+        subjects: list[dict[str, Any]] = []
+        exam_id = None
+        for row in session.execute(query):
+            exam_id, exam_name = row.exam_id, row.exam_name
+            if row.subject_id is None:
+                continue
+            if not subjects or subjects[-1]["id"] != row.subject_id:
+                subjects.append({
+                    "id": row.subject_id, "code": row.subject_code, "name": row.subject_name,
+                    "blueprint_subject_id": row.blueprint_subject_id, "chapters": [],
+                })
+            if row.chapter_id is None:
+                continue
+            chapters = subjects[-1]["chapters"]
+            if not chapters or chapters[-1]["id"] != row.chapter_id:
+                chapters.append({
+                    "id": row.chapter_id, "code": row.chapter_code, "name": row.chapter_name,
+                    "syllabus_weight": row.syllabus_weight, "class_level": row.class_level,
+                    "is_official": row.is_official, "topics": [],
+                })
+            if row.topic_id is not None:
+                chapters[-1]["topics"].append({
+                    "id": row.topic_id, "code": row.topic_code, "name": row.topic_name,
+                    "learning_objectives": row.learning_objectives,
+                })
+        if exam_id is None:
+            raise ValueError(f"Unknown examination '{exam_code}'.")
+        if initial_read and any(not subject["chapters"] for subject in subjects):
+            seed_baseline_syllabus_for_exam(session, session.get(StudioExamination, exam_id))
+            continue
+        break
+    return {"examination_code": exam_code, "examination_name": exam_name, "subjects": subjects}
 
 
 def upsert_chapter(

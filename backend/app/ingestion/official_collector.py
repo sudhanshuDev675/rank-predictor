@@ -21,7 +21,6 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-import pypdf
 
 from backend.app.college_db import get_db_connection, init_college_db, utc_now_iso
 from backend.app.config import BUNDLED_DATA_DIR
@@ -488,6 +487,8 @@ def collect_nirf_2025(db_path: Path) -> None:
                     pdf_cache = CACHE_DIR / f"nirf_2025_{nirf_id}.pdf"
                     if pdf_cache.exists():
                         try:
+                            import pypdf
+
                             pdf_txt = "\n".join((pg.extract_text() or "") for pg in pypdf.PdfReader(pdf_cache).pages)
                             ay_rows = re.findall(
                                 r"(2023-24|2022-23)\s+(\d{1,5})\s+(\d{1,5})\s+(\d{5,9})\s*\(",

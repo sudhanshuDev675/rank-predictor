@@ -35,6 +35,9 @@ def _resolve_runtime_dirs() -> tuple[Path, Path, Path]:
                 shutil.copy2(src, dst)
         if BUNDLED_DATA_DIR.exists():
             for src in BUNDLED_DATA_DIR.glob("*.db"):
+                if src.name == "college_predictor.db":
+                    # college_db opens the packaged snapshot read-only until an admin writes.
+                    continue
                 dst = tmp_data / src.name
                 if not dst.exists():
                     shutil.copy2(src, dst)

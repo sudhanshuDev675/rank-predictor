@@ -152,6 +152,7 @@ def create_studio_engine(db_url: str | None = None) -> Engine:
     return create_engine(
         url,
         pool_pre_ping=True,
+        pool_use_lifo=True,
         pool_size=5,
         max_overflow=10,
         connect_args={"connect_timeout": 10},

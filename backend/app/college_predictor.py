@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import heapq
+import sqlite3
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -525,161 +528,87 @@ def predict_colleges(
             JOIN seat_pools sp ON sp.id = ocr.seat_pool_id
             WHERE {where_sql}
         """
-        raw_rows = conn.execute(sql, params).fetchall()
+        cursor = conn.execute(sql, params)
+        start_idx = max(0, (page - 1) * page_size)
+        counts_by_likelihood = dict.fromkeys(("Safe", "Moderate", "Ambitious", "Unlikely"), 0)
+        saw_rows = False
+        total_matches = 0
 
-        # Fetch multi-year historical cutoffs for trend display & classification stability (index-backed, no subquery)
-        hist_rows: list[Any] = []
-        if raw_rows and all_final_round_ids:
-            matched_cat_ids = sorted({int(r["category_id"]) for r in raw_rows})
-            matched_pool_ids = sorted({int(r["seat_pool_id"]) for r in raw_rows})
-            hr_r_ph = ",".join("?" for _ in all_final_round_ids)
-            hr_c_ph = ",".join("?" for _ in matched_cat_ids)
-            hr_p_ph = ",".join("?" for _ in matched_pool_ids)
-            hist_rows = conn.execute(
-                f"""
-                SELECT
-                    ocr.institution_id,
-                    ocr.programme_id,
-                    ocr.authority_id,
-                    ca.code AS authority_code,
-                    ocr.category_id,
-                    ocr.quota_id,
-                    ocr.seat_pool_id,
-                    ocr.rank_type,
-                    cy.year,
-                    cr.round_number,
-                    cr.round_label,
-                    ocr.opening_rank,
-                    ocr.closing_rank
-                FROM opening_closing_ranks ocr
-                JOIN dataset_versions dv ON dv.id = ocr.version_id AND dv.status = 'published'
-                JOIN counselling_authorities ca ON ca.id = ocr.authority_id
-                JOIN counselling_years cy ON cy.id = ocr.year_id
-                JOIN counselling_rounds cr ON cr.id = ocr.round_id
-                WHERE ocr.examination_id = ?
-                  AND ocr.is_preparatory = 0
-                  AND ocr.round_id IN ({hr_r_ph})
-                  AND ocr.category_id IN ({hr_c_ph})
-                  AND ocr.seat_pool_id IN ({hr_p_ph})
-                ORDER BY cy.year DESC, cr.round_number DESC
-                """,
-                [exam_id, *all_final_round_ids, *matched_cat_ids, *matched_pool_ids],
-            ).fetchall()
+        def candidates() -> Iterator[dict[str, Any]]:
+            nonlocal saw_rows, total_matches
+            # Keep only one batch of cutoffs and the leading rows through the
+            # requested page. Every eligible row still contributes to the totals.
+            while rows := cursor.fetchmany(96):
+                saw_rows = True
+                histories = _cutoff_history(conn, rows, exam_id, all_final_round_ids)
+                for r in rows:
+                    result = evaluate(r, histories.get(_history_key(r), []))
+                    if result is None:
+                        continue
+                    total_matches += 1
+                    label = result["likelihood"]
+                    if label in counts_by_likelihood:
+                        counts_by_likelihood[label] += 1
+                    yield result
 
-        # Key history strictly WITH authority_id and deduplicate to the latest final round per (authority, year)
-        hist_by_year: dict[tuple[int, int, int, int, int, int, str], dict[int, dict[str, Any]]] = {}
-        for hr in hist_rows:
-            k = (
-                int(hr["institution_id"]),
-                int(hr["programme_id"]),
-                int(hr["authority_id"]),
-                int(hr["category_id"]),
-                int(hr["quota_id"]),
-                int(hr["seat_pool_id"]),
-                str(hr["rank_type"]),
-            )
-            yr = int(hr["year"])
-            per_yr = hist_by_year.setdefault(k, {})
-            existing_yr = per_yr.get(yr)
-            rn = int(hr["round_number"])
-            if existing_yr is None or rn > int(existing_yr["round_number"]):
-                per_yr[yr] = {
-                    "year": yr,
-                    "opening_rank": int(hr["opening_rank"]),
-                    "closing_rank": int(hr["closing_rank"]),
-                    "authority_code": str(hr["authority_code"]),
-                    "round_number": rn,
-                    "round_label": str(hr["round_label"]),
-                }
-        hist_map: dict[tuple[int, int, int, int, int, int, str], list[dict[str, Any]]] = {
-            k: [yr_map[y] for y in sorted(yr_map.keys(), reverse=True)]
-            for k, yr_map in hist_by_year.items()
-        }
+        def evaluate(r: sqlite3.Row, hist_list: list[dict[str, Any]]) -> dict[str, Any] | None:
+            q_code = r["quota_code"]
+            inst_state_code = r["state_code"]
+            auth_code = r["authority_code"]
+            r_type = r["rank_type"]
 
-    # Track whether state quota medical data is missing when requested
-    if examination_code == "neet_ug" and (
-        (quota and quota.upper() == "STATE") or (authority and authority.upper() == "STATE_MEDICAL")
-    ):
-        if len(raw_rows) == 0:
-            notices.append(
-                f"Data unavailable: Verified state-quota cutoff datasets for {home_state_name or 'the selected state'} have not been imported yet. Official MCC AIQ, AIIMS, JIPMER, Central, and Deemed datasets are available under All / MCC."
+            # Fee budget filter (excludes verified higher fees; keeps 'Data unavailable' fees unless explicitly filtered? Wait: if budget specified, filter out verified > budget; mark unknown)
+            fee_val = r["annual_fee_inr"]
+            if max_fee_inr is not None and fee_val is not None and fee_val > max_fee_inr:
+                return None
+
+            # Enforce Home State / Domicile & Institutional Quota eligibility rules
+            if examination_code == "jee_main":
+                if q_code == "HS":
+                    if not nit_home_state_code or inst_state_code != nit_home_state_code:
+                        return None
+                elif q_code == "OS":
+                    if nit_home_state_code and inst_state_code == nit_home_state_code:
+                        return None
+                elif q_code in {"GO", "JK", "LA"}:
+                    if home_state_code != q_code:
+                        return None
+
+            elif examination_code == "neet_ug":
+                if q_code in {"CENTRAL_DU", "CENTRAL_IP"} and home_state_code != "DL":
+                    return None
+                if q_code == "JIPMER_PUDUCHERRY" and home_state_code != "PY":
+                    return None
+                if q_code == "STATE" and home_state_code and inst_state_code != home_state_code:
+                    return None
+
+            # Resolve which user rank applies to THIS exact row
+            if r_type in {"CRL", "CRL_PWD", "NEET_AIR"}:
+                applicable_rank = crl_rank
+                applicable_rank_label = "NEET All-India Rank" if r_type == "NEET_AIR" else ("CSAB CRL Rank" if auth_code == "CSAB" else "CRL Rank")
+            else:
+                applicable_rank = category_rank
+                applicable_rank_label = f"{r['category_code']} Category Rank"
+
+            if applicable_rank is None or applicable_rank < 1:
+                return None
+
+            hist_closings = [item["closing_rank"] for item in hist_list]
+            distinct_hist_years = len({int(item["year"]) for item in hist_list})
+
+            likelihood, explanation = classify_rank_chance(
+                user_rank=applicable_rank,
+                closing_rank=int(r["closing_rank"]),
+                opening_rank=int(r["opening_rank"]),
+                hist_closings=hist_closings,
+                thresholds=thresholds,
+                distinct_years=distinct_hist_years,
             )
 
-    if examination_code in {"jee_main", "jee_adv"} and base_cat != "OPEN" and category_rank is None:
-        notices.append(
-            f"Category rank was not entered for {cat_code}; JoSAA category-reserved seats require your Category Rank (showing CRL-based OPEN seats and CSAB CRL seats where applicable)."
-        )
+            if not include_unlikely and likelihood == "Unlikely":
+                return None
 
-    evaluated: list[dict[str, Any]] = []
-    for r in raw_rows:
-        q_code = r["quota_code"]
-        inst_state_code = r["state_code"]
-        auth_code = r["authority_code"]
-        r_type = r["rank_type"]
-
-        # Fee budget filter (excludes verified higher fees; keeps 'Data unavailable' fees unless explicitly filtered? Wait: if budget specified, filter out verified > budget; mark unknown)
-        fee_val = r["annual_fee_inr"]
-        if max_fee_inr is not None and fee_val is not None and fee_val > max_fee_inr:
-            continue
-
-        # Enforce Home State / Domicile & Institutional Quota eligibility rules
-        if examination_code == "jee_main":
-            if q_code == "HS":
-                if not nit_home_state_code or inst_state_code != nit_home_state_code:
-                    continue
-            elif q_code == "OS":
-                if nit_home_state_code and inst_state_code == nit_home_state_code:
-                    continue
-            elif q_code in {"GO", "JK", "LA"}:
-                if home_state_code != q_code:
-                    continue
-
-        elif examination_code == "neet_ug":
-            if q_code in {"CENTRAL_DU", "CENTRAL_IP"} and home_state_code != "DL":
-                continue
-            if q_code == "JIPMER_PUDUCHERRY" and home_state_code != "PY":
-                continue
-            if q_code == "STATE" and home_state_code and inst_state_code != home_state_code:
-                continue
-
-        # Resolve which user rank applies to THIS exact row
-        if r_type in {"CRL", "CRL_PWD", "NEET_AIR"}:
-            applicable_rank = crl_rank
-            applicable_rank_label = "NEET All-India Rank" if r_type == "NEET_AIR" else ("CSAB CRL Rank" if auth_code == "CSAB" else "CRL Rank")
-        else:
-            applicable_rank = category_rank
-            applicable_rank_label = f"{r['category_code']} Category Rank"
-
-        if applicable_rank is None or applicable_rank < 1:
-            continue
-
-        h_key = (
-            int(r["institution_id"]),
-            int(r["programme_id"]),
-            int(r["authority_id"]),
-            int(r["category_id"]),
-            int(r["quota_id"]),
-            int(r["seat_pool_id"]),
-            str(r_type),
-        )
-        hist_list = hist_map.get(h_key, [])
-        hist_closings = [item["closing_rank"] for item in hist_list]
-        distinct_hist_years = len({int(item["year"]) for item in hist_list})
-
-        likelihood, explanation = classify_rank_chance(
-            user_rank=applicable_rank,
-            closing_rank=int(r["closing_rank"]),
-            opening_rank=int(r["opening_rank"]),
-            hist_closings=hist_closings,
-            thresholds=thresholds,
-            distinct_years=distinct_hist_years,
-        )
-
-        if not include_unlikely and likelihood == "Unlikely":
-            continue
-
-        evaluated.append(
-            {
+            return {
                 "ocr_id": int(r["ocr_id"]),
                 "institution_id": int(r["institution_id"]),
                 "institute_code": r["institute_code"],
@@ -720,49 +649,23 @@ def predict_colleges(
                 "source_url": r["source_url"],
                 "last_updated_at": r["last_updated_at"],
             }
-        )
 
-    # Deterministic sorting
-    if sort_by == "closing_rank":
-        evaluated.sort(key=lambda x: (x["closing_rank"], CLASSIFICATION_ORDER[x["likelihood"]], x["college_name"]))
-    elif sort_by == "fees":
-        evaluated.sort(
-            key=lambda x: (
-                x["annual_tuition_fee_inr"] is None,
-                x["annual_tuition_fee_inr"] or 10**9,
-                CLASSIFICATION_ORDER[x["likelihood"]],
-                x["closing_rank"],
-            )
-        )
-    elif sort_by == "nirf":
-        evaluated.sort(
-            key=lambda x: (
-                x["nirf_rank"] is None,
-                x["nirf_rank"] or 10**9,
-                CLASSIFICATION_ORDER[x["likelihood"]],
-                x["closing_rank"],
-            )
-        )
-    else:
-        # Default: likelihood (Safe -> Moderate -> Ambitious), then NIRF/closing_rank proximity
-        evaluated.sort(
-            key=lambda x: (
-                CLASSIFICATION_ORDER[x["likelihood"]],
-                abs(x["closing_rank"] - x["user_applicable_rank"]),
-                x["closing_rank"],
-            )
-        )
+        leading = heapq.nsmallest(start_idx + page_size, candidates(), key=_sort_key(sort_by))
+        results = leading[start_idx:]
 
-    counts_by_likelihood = {
-        "Safe": sum(1 for x in evaluated if x["likelihood"] == "Safe"),
-        "Moderate": sum(1 for x in evaluated if x["likelihood"] == "Moderate"),
-        "Ambitious": sum(1 for x in evaluated if x["likelihood"] == "Ambitious"),
-        "Unlikely": sum(1 for x in evaluated if x["likelihood"] == "Unlikely"),
-    }
+    # Track whether state quota medical data is missing when requested
+    if examination_code == "neet_ug" and (
+        (quota and quota.upper() == "STATE") or (authority and authority.upper() == "STATE_MEDICAL")
+    ):
+        if not saw_rows:
+            notices.append(
+                f"Data unavailable: Verified state-quota cutoff datasets for {home_state_name or 'the selected state'} have not been imported yet. Official MCC AIQ, AIIMS, JIPMER, Central, and Deemed datasets are available under All / MCC."
+            )
 
-    total_matches = len(evaluated)
-    start_idx = max(0, (page - 1) * page_size)
-    end_idx = start_idx + page_size
+    if examination_code in {"jee_main", "jee_adv"} and base_cat != "OPEN" and category_rank is None:
+        notices.append(
+            f"Category rank was not entered for {cat_code}; JoSAA category-reserved seats require your Category Rank (showing CRL-based OPEN seats and CSAB CRL seats where applicable)."
+        )
 
     return {
         "examination_code": examination_code,
@@ -777,5 +680,61 @@ def predict_colleges(
             "Historical opening and closing ranks are reference benchmarks only, not guaranteed seat allotments. "
             "Classification bands (Safe, Moderate, Ambitious, Unlikely) are deterministic rank-ratio heuristics rather than calibrated statistical probabilities."
         ),
-        "results": evaluated[start_idx:end_idx],
+        "results": results,
     }
+
+def _sort_key(sort_by: str):
+    if sort_by == "closing_rank":
+        return lambda x: (x["closing_rank"], CLASSIFICATION_ORDER[x["likelihood"]], x["college_name"])
+    if sort_by in ("fees", "nirf"):
+        field = "annual_tuition_fee_inr" if sort_by == "fees" else "nirf_rank"
+        return lambda x: (x[field] is None, x[field] or 10**9, CLASSIFICATION_ORDER[x["likelihood"]], x["closing_rank"])
+    return lambda x: (
+        CLASSIFICATION_ORDER[x["likelihood"]],
+        abs(x["closing_rank"] - x["user_applicable_rank"]),
+        x["closing_rank"],
+    )
+
+
+def _history_key(row: sqlite3.Row) -> tuple:
+    return (row["institution_id"], row["programme_id"], row["authority_id"],
+            row["category_id"], row["quota_id"], row["seat_pool_id"], row["rank_type"])
+
+
+def _cutoff_history(
+    conn: sqlite3.Connection, rows: list[sqlite3.Row], exam_id: int, rounds: list[int]
+) -> dict[tuple, list[dict[str, Any]]]:
+    """Look up only the current batch's historical cutoffs in the local SQLite index."""
+    if not rounds:
+        return {}
+    keys = list(dict.fromkeys(_history_key(row) for row in rows))
+    values = ",".join(["(?,?,?,?,?,?,?)"] * len(keys))
+    round_params = ",".join("?" for _ in rounds)
+    # Keep the small VALUES relation first so SQLite can seek by institution,
+    # programme and exam in idx_ocr_inst_prog instead of scanning the exam.
+    query = f"""
+        WITH wanted(institution_id,programme_id,authority_id,category_id,quota_id,seat_pool_id,rank_type)
+            AS (VALUES {values})
+        SELECT w.*, cy.year, cr.round_number, cr.round_label, ca.code AS authority_code,
+               ocr.opening_rank, ocr.closing_rank
+        FROM wanted w
+        CROSS JOIN opening_closing_ranks ocr
+            USING(institution_id,programme_id,authority_id,category_id,quota_id,seat_pool_id,rank_type)
+        JOIN dataset_versions dv ON dv.id = ocr.version_id AND dv.status = 'published'
+        JOIN counselling_authorities ca ON ca.id = ocr.authority_id
+        JOIN counselling_years cy ON cy.id = ocr.year_id
+        JOIN counselling_rounds cr ON cr.id = ocr.round_id
+        WHERE ocr.examination_id = ? AND ocr.is_preparatory = 0 AND ocr.round_id IN ({round_params})
+        ORDER BY cy.year DESC, cr.round_number DESC
+    """
+    params = [value for key in keys for value in key]
+    history: dict[tuple, list[dict[str, Any]]] = {}
+    for row in conn.execute(query, [*params, exam_id, *rounds]):
+        items = history.setdefault(_history_key(row), [])
+        if items and items[-1]["year"] == row["year"]:
+            continue  # latest final round for this authority and year already present
+        items.append({
+            "year": row["year"], "opening_rank": row["opening_rank"], "closing_rank": row["closing_rank"],
+            "authority_code": row["authority_code"], "round_number": row["round_number"], "round_label": row["round_label"],
+        })
+    return history

@@ -107,12 +107,6 @@ def get_student_dashboard(
             else None
         )
 
-        attempts = session.scalars(
-            select(TestAttempt)
-            .where(TestAttempt.user_id == uid, TestAttempt.status == "submitted")
-            .order_by(TestAttempt.submitted_at.desc(), TestAttempt.id.desc())
-        ).all()
-
         papers = session.scalars(
             select(TestPaper)
             .where(TestPaper.user_id == uid)
@@ -120,20 +114,14 @@ def get_student_dashboard(
             .limit(25)
         ).all()
 
-        mastery_rows = session.scalars(
-            select(ChapterMastery)
+        mastery_rows = session.execute(
+            select(ChapterMastery, Chapter.code, Chapter.name, Subject.name)
+            .outerjoin(Chapter, Chapter.id == ChapterMastery.chapter_id)
+            .outerjoin(Subject, Subject.id == Chapter.subject_id)
             .where(ChapterMastery.user_id == uid)
             .order_by(ChapterMastery.accuracy_pct.asc())
         ).all()
 
-        chapter_map = {
-            c.id: c
-            for c in session.scalars(select(Chapter)).all()
-        }
-        subj_map = {
-            s.id: s
-            for s in session.scalars(select(Subject)).all()
-        }
         exam_map = {
             e.id: e
             for e in session.scalars(select(StudioExamination)).all()
@@ -145,8 +133,35 @@ def get_student_dashboard(
         subj_totals: dict[str, dict[str, float]] = defaultdict(lambda: {"score": 0.0, "max": 0.0})
 
         recent_attempts_out: list[dict[str, Any]] = []
+        # Stream narrow rows in the original order. TestAnalytics is unique
+        # per attempt, so neither join can multiply a student's scores.
+        attempts = session.execute(
+            select(
+                TestAttempt.id, TestAttempt.score_summary_json, TestAttempt.accuracy_pct,
+                TestAttempt.total_score, TestAttempt.maximum_marks, TestAttempt.time_spent_seconds,
+                TestAttempt.submitted_at, TestPaper.public_uid, TestPaper.title,
+                TestPaper.examination_id, TestPaper.is_official_pattern_eligible,
+                TestAnalytics.subject_breakdown_json,
+            )
+            .select_from(TestAttempt)
+            .outerjoin(TestPaper, TestPaper.id == TestAttempt.test_paper_id)
+            .outerjoin(TestAnalytics, TestAnalytics.attempt_id == TestAttempt.id)
+            .where(TestAttempt.user_id == uid, TestAttempt.status == "submitted")
+            .order_by(TestAttempt.submitted_at.desc(), TestAttempt.id.desc())
+            .execution_options(yield_per=128)
+        )
+        attempt_count = 0
+        practice_dates: set[str] = set()
+        latest_official_attempt = None
         for a in attempts:
-            paper = session.get(TestPaper, a.test_paper_id)
+            attempt_count += 1
+            if a.submitted_at is not None:
+                submitted = a.submitted_at
+                if not submitted.tzinfo:
+                    submitted = submitted.replace(tzinfo=timezone.utc)
+                practice_dates.add(get_ist_date_and_next_reset(submitted)[0])
+            if latest_official_attempt is None and a.is_official_pattern_eligible:
+                latest_official_attempt = a
             summary = json.loads(a.score_summary_json or "{}")
             solved = int(summary.get("correct_count", 0)) + int(summary.get("incorrect_count", 0))
             total_questions_solved += solved
@@ -155,9 +170,8 @@ def get_student_dashboard(
             if a.total_score is not None and a.maximum_marks and a.maximum_marks > 0:
                 score_pct_list.append((a.total_score / a.maximum_marks) * 100.0)
 
-            analytics = session.scalar(select(TestAnalytics).where(TestAnalytics.attempt_id == a.id))
-            if analytics:
-                for sb in json.loads(analytics.subject_breakdown_json or "[]"):
+            if a.subject_breakdown_json:
+                for sb in json.loads(a.subject_breakdown_json):
                     sname = sb.get("subject_name") or sb.get("subject_code") or "General"
                     subj_totals[sname]["score"] += float(sb.get("score", 0.0))
                     subj_totals[sname]["max"] += float(sb.get("max_marks", 0.0))
@@ -166,9 +180,9 @@ def get_student_dashboard(
                 recent_attempts_out.append(
                     {
                         "attempt_id": a.id,
-                        "paper_uid": paper.public_uid if paper else "",
-                        "paper_title": paper.title if paper else "Practice Paper",
-                        "examination_code": exam_map[paper.examination_id].code if (paper and paper.examination_id in exam_map) else "",
+                        "paper_uid": a.public_uid or "",
+                        "paper_title": a.title if a.public_uid is not None else "Practice Paper",
+                        "examination_code": exam_map[a.examination_id].code if a.examination_id in exam_map else "",
                         "total_score": a.total_score,
                         "maximum_marks": a.maximum_marks,
                         "accuracy_pct": a.accuracy_pct,
@@ -197,15 +211,13 @@ def get_student_dashboard(
 
         chapter_mastery_out = []
         weak_chapters_out = []
-        for cm in mastery_rows:
-            ch = chapter_map.get(cm.chapter_id)
-            sub = subj_map.get(ch.subject_id) if ch else None
+        for cm, chapter_code, chapter_name, subject_name in mastery_rows:
             ex = exam_map.get(cm.examination_id)
             item = {
                 "chapter_id": cm.chapter_id,
-                "chapter_code": ch.code if ch else "",
-                "chapter_name": ch.name if ch else f"Chapter #{cm.chapter_id}",
-                "subject_name": sub.name if sub else "",
+                "chapter_code": chapter_code or "",
+                "chapter_name": chapter_name if chapter_name is not None else f"Chapter #{cm.chapter_id}",
+                "subject_name": subject_name or "",
                 "examination_code": ex.code if ex else "",
                 "attempts_count": cm.attempts_count,
                 "correct_count": cm.correct_count,
@@ -216,19 +228,16 @@ def get_student_dashboard(
             if cm.mastery_level == "weak" or cm.accuracy_pct < 60.0:
                 weak_chapters_out.append(item)
 
-        due_mistakes = session.scalar(
-            select(func.count(MistakeNotebookEntry.id)).where(
-                MistakeNotebookEntry.user_id == uid,
-                MistakeNotebookEntry.mastered.is_(False),
-                (MistakeNotebookEntry.next_review_at.is_(None) | (MistakeNotebookEntry.next_review_at <= now)),
-            )
-        ) or 0
-        total_mistakes = session.scalar(
-            select(func.count(MistakeNotebookEntry.id)).where(MistakeNotebookEntry.user_id == uid)
-        ) or 0
-        bookmarks_cnt = session.scalar(
-            select(func.count(Bookmark.id)).where(Bookmark.user_id == uid)
-        ) or 0
+        due_mistakes, total_mistakes, bookmarks_cnt = session.execute(
+            select(
+                func.count(MistakeNotebookEntry.id).filter(
+                    MistakeNotebookEntry.mastered.is_(False),
+                    MistakeNotebookEntry.next_review_at.is_(None) | (MistakeNotebookEntry.next_review_at <= now),
+                ),
+                func.count(MistakeNotebookEntry.id),
+                select(func.count(Bookmark.id)).where(Bookmark.user_id == uid).scalar_subquery(),
+            ).where(MistakeNotebookEntry.user_id == uid)
+        ).one()
 
         recommended_next = None
         if weak_chapters_out:
@@ -265,10 +274,6 @@ def get_student_dashboard(
                 daily_usage = get_daily_usage_status(session, user_id=uid, examination_id=eid_for_daily)
 
         if registry is not None and score_pct_list:
-            latest_official_attempt = next(
-                (a for a in attempts if (session.get(TestPaper, a.test_paper_id) or object()).__dict__.get("is_official_pattern_eligible")),
-                None,
-            )
             if latest_official_attempt and latest_official_attempt.total_score is not None:
                 bridge = predict_indicative_rank_from_attempt(
                     registry,
@@ -287,16 +292,7 @@ def get_student_dashboard(
         headline = f"Welcome to {sub_exam.short_name} AI Pro" if sub_exam else "Welcome to ExamRank Test Studio"
 
         # Compute authentic IST study streak from recorded submitted attempts (never fabricated)
-        attempt_ist_dates = sorted(
-            {
-                get_ist_date_and_next_reset(
-                    a.submitted_at if a.submitted_at and a.submitted_at.tzinfo else (a.submitted_at.replace(tzinfo=timezone.utc) if a.submitted_at else now)
-                )[0]
-                for a in attempts
-                if a.submitted_at is not None
-            },
-            reverse=True,
-        )
+        attempt_ist_dates = sorted(practice_dates, reverse=True)
         today_ist_str, _ = get_ist_date_and_next_reset(now)
         yesterday_ist_str, _ = get_ist_date_and_next_reset(now - timedelta(days=1))
         practiced_today_ist = today_ist_str in attempt_ist_dates
@@ -332,7 +328,7 @@ def get_student_dashboard(
                 "preferred_language": profile.preferred_language if profile else "en",
             },
             "overview": {
-                "total_tests_attempted": len(attempts),
+                "total_tests_attempted": attempt_count,
                 "total_questions_solved": total_questions_solved,
                 "average_accuracy_pct": round(sum(acc_list) / len(acc_list), 2) if acc_list else None,
                 "average_score_pct": round(sum(score_pct_list) / len(score_pct_list), 2) if score_pct_list else None,

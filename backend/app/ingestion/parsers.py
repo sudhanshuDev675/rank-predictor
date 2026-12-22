@@ -9,9 +9,6 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-import openpyxl
-import pypdf
-
 from backend.app.ingestion.normalizer import (
     classify_college_type,
     extract_city_state_from_address,
@@ -443,6 +440,8 @@ def parse_xlsx_bytes(
     default_year: int,
     default_round: int,
 ) -> ParsedDatasetResult:
+    import openpyxl
+
     wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     ws = wb.active
     rows_iter = ws.iter_rows(values_only=True)
@@ -686,6 +685,8 @@ def parse_pdf_bytes(
     default_year: int,
     default_round: int,
 ) -> ParsedDatasetResult:
+    import pypdf
+
     reader = pypdf.PdfReader(io.BytesIO(data))
     full_text = "\n".join((page.extract_text() or "") for page in reader.pages)
 

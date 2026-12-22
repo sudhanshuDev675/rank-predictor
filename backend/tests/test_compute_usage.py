@@ -70,3 +70,71 @@ def test_event_batch_preserves_single_event_api_and_validates_all(client):
         rows = session.scalars(select(AnalyticsEvent).order_by(AnalyticsEvent.id)).all()
         assert [r.event_name for r in rows] == ["demo_completed", "demo_completed", "checkout_initiated"]
         assert rows[1].examination_code == "jee_main"
+
+
+def test_catalog_round_trips(client):
+    client.get("/api/test-studio/exams").raise_for_status()
+    engine = database.get_engine()
+    queries = []
+
+    def record(conn, cursor, statement, *args):
+        queries.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        client.get("/api/test-studio/exams").raise_for_status()
+        assert len(queries) == 2
+        queries.clear()
+        client.get("/api/test-studio/exams/jee_main/syllabus").raise_for_status()
+        assert len(queries) == 1
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+
+def test_example_falls_back_for_new_scores_or_changed_model(monkeypatch, tmp_path):
+    import json
+    import shutil
+    from backend.app import rank_examples, registry
+    from backend.app.config import BUNDLED_CONFIGS_DIR, BUNDLED_MODELS_DIR
+    from backend.app.schemas import PredictRequest
+
+    model = tmp_path / "jee_main.joblib"
+    shutil.copy2(BUNDLED_MODELS_DIR / model.name, model)
+    monkeypatch.setattr(rank_examples, "BUNDLED_MODELS_DIR", tmp_path)
+    monkeypatch.setattr(registry, "BUNDLED_MODELS_DIR", tmp_path)
+    rank_examples.build_examples()
+    request = PredictRequest(**json.loads((tmp_path / "examples.json").read_text())["jee_main"]["input"])
+    reg = registry.ExamRegistry(configs_dir=BUNDLED_CONFIGS_DIR, models_dir=tmp_path)
+    cached = reg.predict("jee_main", request)
+    assert not reg._models
+    custom = request.model_copy(deep=True)
+    custom.subject_scores["physics"] += 1
+    assert reg.predict("jee_main", custom)["subject_breakdown"] != cached["subject_breakdown"]
+    assert "jee_main" in reg._models
+    reg._examples["jee_main"]["model"] = "old"
+    reg._examples["jee_main"]["result"]["exam_id"] = "stale"
+    assert reg.predict("jee_main", request) == cached
+
+
+def test_college_snapshot_copy_on_write(monkeypatch, tmp_path):
+    import sqlite3
+    from backend.app import college_db
+
+    snapshot = tmp_path / "packaged.db"
+    runtime = tmp_path / "college_predictor.db"
+    with sqlite3.connect(snapshot) as conn:
+        conn.execute("CREATE TABLE sample(value INTEGER)")
+        conn.execute("INSERT INTO sample VALUES (1)")
+    conn.close()
+    monkeypatch.setattr(college_db, "_SNAPSHOT", snapshot)
+    monkeypatch.setattr(college_db, "DATA_DIR", tmp_path)
+    with college_db.get_db_connection(runtime, read_only=True) as conn:
+        assert conn.execute("SELECT value FROM sample").fetchone()[0] == 1
+    assert not runtime.exists()
+    with college_db.get_db_connection(runtime) as conn:
+        conn.execute("UPDATE sample SET value=2")
+        conn.commit()
+    with college_db.get_db_connection(runtime, read_only=True) as conn:
+        assert conn.execute("SELECT value FROM sample").fetchone()[0] == 2
+    with college_db.get_db_connection(snapshot, read_only=True) as conn:
+        assert conn.execute("SELECT value FROM sample").fetchone()[0] == 1

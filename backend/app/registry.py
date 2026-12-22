@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,8 @@ from ml_pipeline.config_loader import (
     validate_against_json_schema,
 )
 
-from backend.app.config import CONFIGS_DIR, MODELS_DIR, SCHEMA_PATH
+from backend.app.config import BUNDLED_MODELS_DIR, CONFIGS_DIR, MODELS_DIR, SCHEMA_PATH
+from backend.app.rank_examples import fingerprint
 from backend.app.schemas import ExamDetailResponse, ExamSummary, PredictRequest
 
 
@@ -58,6 +60,9 @@ class ExamRegistry:
         self._configs: dict[str, CachedConfig] = {}
         self._models: dict[str, CachedModel] = {}
         self._model_mtimes: dict[str, int] = {}
+        examples = BUNDLED_MODELS_DIR / "examples.json"
+        self._examples = json.loads(examples.read_text(encoding="utf-8")) if examples.is_file() else {}
+        self._example_metadata: dict[str, dict[str, Any]] = {}
 
     def refresh(self) -> None:
         """Reload modified configs and track .joblib availability without eager model unpickling."""
@@ -74,6 +79,7 @@ class ExamRegistry:
                 mtime = cfg_path.stat().st_mtime_ns
                 cached = self._configs.get(exam_id)
                 if cached is None or cached.mtime_ns != mtime:
+                    self._example_metadata.pop(exam_id, None)
                     cfg = load_exam_config(cfg_path)
                     self._configs[exam_id] = CachedConfig(mtime_ns=mtime, config=cfg)
 
@@ -85,12 +91,15 @@ class ExamRegistry:
                 model_path = self.models_dir / f"{exam_id}.joblib"
                 if model_path.exists():
                     mtime = model_path.stat().st_mtime_ns
+                    if self._model_mtimes.get(exam_id) != mtime:
+                        self._example_metadata.pop(exam_id, None)
                     self._model_mtimes[exam_id] = mtime
                     cached_m = self._models.get(exam_id)
                     if cached_m is not None and cached_m.mtime_ns != mtime:
                         # Drop stale in-memory bundle; next predict() will lazily reload
                         self._models.pop(exam_id, None)
                 else:
+                    self._example_metadata.pop(exam_id, None)
                     self._model_mtimes.pop(exam_id, None)
                     self._models.pop(exam_id, None)
 
@@ -120,7 +129,7 @@ class ExamRegistry:
                 if not include_inactive and not cfg.is_active:
                     continue
                 cached_model = self._models.get(exam_id)
-                bundle = cached_model.bundle if cached_model else None
+                bundle = cached_model.bundle if cached_model else self._example_metadata.get(exam_id)
                 model_ready = exam_id in self._model_mtimes
                 summaries.append(
                     ExamSummary(
@@ -151,7 +160,7 @@ class ExamRegistry:
             if cached is None:
                 raise ExamNotFoundError(f"Exam blueprint '{exam_id}' not found.")
             cached_model = self._models.get(exam_id)
-            bundle = cached_model.bundle if cached_model else None
+            bundle = cached_model.bundle if cached_model else self._example_metadata.get(exam_id)
             return ExamDetailResponse(
                 blueprint=cached.config,
                 model_ready=exam_id in self._model_mtimes,
@@ -227,6 +236,15 @@ class ExamRegistry:
             cached_cfg = self._configs.get(exam_id)
             if cached_cfg is None:
                 raise ExamNotFoundError(f"Exam blueprint '{exam_id}' not found.")
+            example = self._examples.get(exam_id)
+            if (
+                example and exam_id in self._model_mtimes
+                and example["input"] == request.model_dump()
+                and example["config"] == fingerprint(self.configs_dir / f"{exam_id}.json")
+                and example["model"] == fingerprint(self.models_dir / f"{exam_id}.joblib")
+            ):
+                self._example_metadata[exam_id] = example["result"]["model_metadata"]
+                return deepcopy(example["result"])
             bundle = self._get_or_load_bundle(exam_id)
             if bundle is None:
                 raise ModelNotTrainedError(

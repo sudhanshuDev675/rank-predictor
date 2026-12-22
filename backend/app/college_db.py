@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import shutil
 import sqlite3
+import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
-from backend.app.config import COLLEGE_DB_PATH
+from backend.app.config import BUNDLED_DATA_DIR, COLLEGE_DB_PATH, DATA_DIR
+
+_SNAPSHOT = BUNDLED_DATA_DIR / "college_predictor.db"
+_COPY_LOCK = threading.Lock()
 
 SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;
@@ -296,7 +301,6 @@ def init_college_db(db_path: Path = COLLEGE_DB_PATH) -> Path:
         gz_path = Path(f"{db_path}.gz")
         if gz_path.exists():
             import gzip
-            import shutil
 
             with gzip.open(gz_path, "rb") as f_in, db_path.open("wb") as f_out:
                 shutil.copyfileobj(f_in, f_out)
@@ -328,10 +332,24 @@ def init_college_db(db_path: Path = COLLEGE_DB_PATH) -> Path:
 
 @contextmanager
 def get_db_connection(db_path: Path = COLLEGE_DB_PATH, read_only: bool = False) -> Iterator[sqlite3.Connection]:
-    if not db_path.exists():
+    # A packaged Vercel snapshot is immutable. Only materialize the writable
+    # runtime DB for the first admin write. Never replace a modified copy.
+    snapshot = (
+        db_path == DATA_DIR / "college_predictor.db"
+        and db_path != _SNAPSHOT and not db_path.exists() and _SNAPSHOT.is_file()
+    )
+    if snapshot and not read_only:
+        with _COPY_LOCK:
+            if not db_path.exists():
+                db_path.parent.mkdir(parents=True, exist_ok=True)
+                temporary = db_path.with_suffix(".db.copying")
+                shutil.copyfile(_SNAPSHOT, temporary)
+                temporary.replace(db_path)
+    if not snapshot and not db_path.exists():
         init_college_db(db_path)
     if read_only:
-        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False)
+        uri = _SNAPSHOT.resolve().as_uri() + "?mode=ro&immutable=1" if snapshot else db_path.resolve().as_uri() + "?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
     else:
         conn = sqlite3.connect(db_path, timeout=30.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
