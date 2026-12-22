@@ -7,6 +7,10 @@
     "dev": "node scripts/sync-blueprints.mjs && next dev --turbopack",
     "prebuild": "node scripts/sync-blueprints.mjs",
     "build": "next build",
+    "cf:build": "node scripts/build-cloudflare.mjs && opennextjs-cloudflare populateCache local",
+    "cf:preview": "wrangler dev --local --ip 127.0.0.1 --port 8787",
+    "cf:check": "wrangler deploy --dry-run",
+    "cf:deploy": "npm run cf:build && wrangler deploy",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit"
@@ -22,6 +26,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.20",
     "@tailwindcss/postcss": "^4.0.9",
     "@types/node": "^22.13.5",
     "@types/react": "^19.0.10",
@@ -29,6 +34,7 @@
     "eslint": "^9.21.0",
     "eslint-config-next": "^15.2.3",
     "tailwindcss": "^4.0.9",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "wrangler": "4.176.2"
   }
 }

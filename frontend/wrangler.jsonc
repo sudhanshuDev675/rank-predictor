@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "examrankpredictor-preview",
+  "main": "cloudflare-worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "examrankpredictor-preview" }
+  ],
+  "vars": {
+    "BACKEND_URL": "https://rank-predictor-git-main-sikkuyadav377-4505.vercel.app",
+    "NEXT_PUBLIC_SITE_URL": "https://examrankpredictor.in",
+    "NEXT_PUBLIC_API_BASE_URL": "",
+    "NEXT_PUBLIC_CONTACT_EMAIL": "examrankpredictor@gmail.com",
+    "NEXT_PUBLIC_ADSENSE_CLIENT": "ca-pub-3016519532816803",
+    "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION": "4eHWfp-zF6_-b182i96ejc2mLgm1eZ0kj_HjnNXSVQ8,w0Zp8bYwN_fFdO99FiqT3yK1DJs1jdtBs3TwTVek3aI"
+  }
+}
